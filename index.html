@@ -4477,6 +4477,11 @@ aside, #inspector-panel {
                         if (parsed.unlocked[k]) multiverseSave.unlocked[k] = true;
                     }
                 }
+                if (parsed.unlocked) {
+                    for (const k of Object.keys(parsed.unlocked)) {
+                        if (parsed.unlocked[k]) multiverseSave.unlocked[k] = true;
+                    }
+                }
                 multiverseSave.unlocked.yuji = true;
                 multiverseSave.stars = (parsed.stars && typeof parsed.stars === 'object') ? parsed.stars : { yuji: 1 };
                 multiverseSave.enchants = (parsed.enchants && typeof parsed.enchants === 'object') ? parsed.enchants : {};
@@ -33936,8 +33941,8 @@ aside, #inspector-panel {
 </script>
 <!-- CHRISTMAS_EVENT_V8_END -->
 
-<!-- CHRISTMAS_PASS_V17_START -->
-<script id="christmas-pass-v17">
+<!-- CHRISTMAS_PASS_V18_START -->
+<script id="christmas-pass-v18">
 (function () {
   // =========================================================================
   // 1. PODWÓJNA OCHRONA ZAPISU POSTACI CHRISTMAS + STAN CHRISTMAS SEASON PASS
@@ -34670,7 +34675,7 @@ aside, #inspector-panel {
     return { tier: 30, intoXp: 1000, needXp: 1000 };
   }
 
-  // Zbuduj 30 tierów (DÓŁ = FREE, GÓRA = VIP 25 000 🎄)
+  // Zbuduj 30 tierów (DÓŁ = FREE, GÓRA = VIP 25 000 🎄 • Zbuffowane Gemy/Dusze/Korony, lekki buff Coinów!)
   const PASS_TIERS = [];
   for (let t = 1; t <= 30; t++) {
     let freeRew, vipRew;
@@ -34678,22 +34683,29 @@ aside, #inspector-panel {
       freeRew = { kind: 'hero', id: 'xmas_titan_tv_man', label: 'Christmas Titan TV Man', sub: 'LIMITED MYTHIC', icon: '📺' };
       vipRew  = { kind: 'hero', id: 'xmas_1x1x1x1',      label: '1x1x1x1 Christmas',      sub: 'LIMITED MYTHIC', icon: '🍬' };
     } else if (t === 15) {
-      freeRew = { kind: 'xmas', amt: 2000, label: '2 000 🎄', sub: 'Xmas Coins', icon: '🎄' };
+      freeRew = { kind: 'xmas', amt: 2350, label: '2 350 🎄', sub: 'Xmas Coins', icon: '🎄' };
       vipRew  = { kind: 'hero', id: 'xmas_rudolph_bonnie', label: 'Rudolph Withered Bonnie', sub: 'LIMITED EXCLUSIVE', icon: '🦌' };
     } else {
       const m = t % 4;
       if (m === 1) {
-        freeRew = { kind: 'gems',   amt: 8 + Math.floor(t * 1.5),  label: `+${8 + Math.floor(t * 1.5)} 💎`,  sub: 'Gemy',        icon: '💎' };
-        vipRew  = { kind: 'gems',   amt: 22 + t * 3,               label: `+${22 + t * 3} 💎`,               sub: 'VIP Gemy',    icon: '💎' };
+        const fg = 18 + t * 3;
+        const vg = 50 + t * 6;
+        freeRew = { kind: 'gems',   amt: fg, label: `+${fg} 💎`, sub: 'Gemy',       icon: '💎' };
+        vipRew  = { kind: 'gems',   amt: vg, label: `+${vg} 💎`, sub: 'VIP Gemy',   icon: '💎' };
       } else if (m === 2) {
-        freeRew = { kind: 'souls',  amt: 6 + Math.floor(t * 1.2),  label: `+${6 + Math.floor(t * 1.2)} 👻`,  sub: 'Dusze',       icon: '👻' };
-        vipRew  = { kind: 'souls',  amt: 16 + t * 2,               label: `+${16 + t * 2} 👻`,               sub: 'VIP Dusze',   icon: '👻' };
+        const fs = 14 + Math.floor(t * 2.5);
+        const vs = 36 + t * 4;
+        freeRew = { kind: 'souls',  amt: fs, label: `+${fs} 👻`, sub: 'Dusze',      icon: '👻' };
+        vipRew  = { kind: 'souls',  amt: vs, label: `+${vs} 👻`, sub: 'VIP Dusze',  icon: '👻' };
       } else if (m === 3) {
-        freeRew = { kind: 'crowns', amt: 2 + Math.floor(t / 3),    label: `+${2 + Math.floor(t / 3)} 👑`,    sub: 'Korony',      icon: '👑' };
-        vipRew  = { kind: 'crowns', amt: 6 + Math.floor(t * 0.9),  label: `+${6 + Math.floor(t * 0.9)} 👑`,  sub: 'VIP Korony',  icon: '👑' };
+        const fc = 5 + Math.floor(t * 0.8);
+        const vc = 15 + Math.floor(t * 1.8);
+        freeRew = { kind: 'crowns', amt: fc, label: `+${fc} 👑`, sub: 'Korony',     icon: '👑' };
+        vipRew  = { kind: 'crowns', amt: vc, label: `+${vc} 👑`, sub: 'VIP Korony', icon: '👑' };
       } else {
-        const freeAmt = Math.min(2000, Math.round((800 + t * 45) / 50) * 50);
-        const vipAmt  = Math.min(7000, Math.round((2500 + t * 165) / 100) * 100);
+        // Coiny zbuffowane tylko lekko (~15%)
+        const freeAmt = Math.min(2350, Math.round((950 + t * 50) / 50) * 50);
+        const vipAmt  = Math.min(8000, Math.round((2900 + t * 185) / 100) * 100);
         freeRew = { kind: 'xmas',   amt: freeAmt, label: `+${freeAmt.toLocaleString('pl-PL')} 🎄`, sub: 'Xmas Coins', icon: '🎄' };
         vipRew  = { kind: 'xmas',   amt: vipAmt,  label: `+${vipAmt.toLocaleString('pl-PL')} 🎄`,  sub: 'VIP Coins',  icon: '🎄' };
       }
@@ -34714,19 +34726,55 @@ aside, #inspector-panel {
     }
   }
 
-  // +250 XP za każdą wygraną w Christmas Evencie!
+  function addXmasPassXp(amount, reasonLabel) {
+    if (!amount || amount <= 0) return;
+    xmasPassSave.xp += amount;
+    saveXmasPassSave();
+    const pr = getPassProgress(xmasPassSave.xp);
+    setTimeout(() => {
+      showBanner(`🎟️ CHRISTMAS PASS (${reasonLabel}): +${amount} XP! Tier: ${pr.tier}/30 (${pr.intoXp}/${pr.needXp} XP)`);
+    }, 120);
+  }
+
+  // XP do Passa za wygraną ze WSZYSTKICH trybów:
+  // Christmas Event: +250 XP | Watchman of Doom: +125 XP | Easy: +1 | Medium/Normal: +2 | Hard: +3 | Extreme: +4
   if (typeof endGame === 'function') {
     const _origEndPass = endGame;
     endGame = function (isVictory) {
-      if (isVictory && typeof state !== 'undefined' && state.diff && state.diff.id === 'christmas_event' && state.hp > 0) {
-        xmasPassSave.xp += 250;
-        saveXmasPassSave();
-        const pr = getPassProgress(xmasPassSave.xp);
-        setTimeout(() => {
-          showBanner(`🎟️ CHRISTMAS PASS: +250 XP! Aktualny Tier: ${pr.tier}/30 (${pr.intoXp}/${pr.needXp} XP)`);
-        }, 120);
+      if (isVictory && typeof state !== 'undefined' && state.diff && state.hp > 0) {
+        const dId = state.diff.id;
+        if (dId === 'christmas_event') addXmasPassXp(250, 'Christmas Event');
+        else if (dId === 'watchman_doom') addXmasPassXp(125, 'Watchman of Doom');
+        else if (dId === 'easy') addXmasPassXp(1, 'Easy');
+        else if (dId === 'normal' || dId === 'medium') addXmasPassXp(2, 'Medium');
+        else if (dId === 'hard') addXmasPassXp(3, 'Hard');
+        else if (dId === 'extreme') addXmasPassXp(4, 'Extreme');
       }
       return _origEndPass.apply(this, arguments);
+    };
+  }
+
+  // XP co 10 fal dla Boss Rush (+10 XP) oraz Endless (+5 XP)!
+  if (typeof updateStep === 'function') {
+    const _origUpdPassXp = updateStep;
+    updateStep = function (dt) {
+      const r = _origUpdPassXp.apply(this, arguments);
+      if (typeof state !== 'undefined' && state.running && state.diff) {
+        const dId = state.diff.id;
+        if (state.wave === 0) {
+          state._passRewardedTens = 0;
+        } else if ((dId === 'boss_rush' || dId === 'endless') && state.hp > 0) {
+          const completedWave = state.waveActive ? Math.max(0, state.wave - 1) : state.wave;
+          const completedTens = Math.floor(completedWave / 10);
+          if (completedTens > (state._passRewardedTens || 0)) {
+            const delta = completedTens - (state._passRewardedTens || 0);
+            state._passRewardedTens = completedTens;
+            const xpPer10 = (dId === 'boss_rush') ? 10 : 5;
+            addXmasPassXp(delta * xpPer10, `${dId === 'boss_rush' ? 'Boss Rush' : 'Endless'} Fala ${completedTens * 10}`);
+          }
+        }
+      }
+      return r;
     };
   }
 
@@ -34736,7 +34784,7 @@ aside, #inspector-panel {
     const balEl = document.getElementById('xmas-pass-coins-badge');
     if (balEl) balEl.textContent = coins.toLocaleString('pl-PL') + ' 🎄';
     const tierEl = document.getElementById('xmas-pass-tier-text');
-    if (tierEl) tierEl.textContent = `TIER ${pr.tier} / 30 • XP: ${pr.intoXp} / ${pr.needXp} (Łącznie: ${xmasPassSave.xp} XP • +250 XP za wygraną w Christmas Evencie)`;
+    if (tierEl) tierEl.textContent = `TIER ${pr.tier} / 30 • XP: ${pr.intoXp} / ${pr.needXp} (Łącznie: ${xmasPassSave.xp} XP • XP ze wszystkich trybów!)`;
     const barEl = document.getElementById('xmas-pass-xp-bar');
     if (barEl) barEl.style.width = `${Math.min(100, Math.round((pr.intoXp / Math.max(1, pr.needXp)) * 100))}%`;
 
@@ -34879,7 +34927,7 @@ aside, #inspector-panel {
               <h3 class="font-jjk text-lg sm:text-xl font-black text-amber-200">🎟️ CHRISTMAS SEASON PASS (30 TIERÓW)</h3>
               <span id="xmas-pass-coins-badge" class="px-3 py-0.5 rounded-full bg-slate-950 border border-amber-300 text-emerald-300 text-xs font-black">0 🎄</span>
             </div>
-            <p class="text-[11px] text-slate-300 mt-0.5"><strong>GÓRA = VIP PASS (25 000 🎄)</strong> • <strong>DÓŁ = FREE PASS (Za darmo)</strong> • Tiery 1–10: 200 XP • 11–20: 500 XP • 21–30: 1000 XP • <strong>+250 XP za wygraną w Christmas Evencie!</strong></p>
+            <p class="text-[11px] text-slate-300 mt-0.5"><strong>GÓRA = VIP PASS (25 000 🎄)</strong> • <strong>DÓŁ = FREE PASS (Za darmo)</strong> • Tiery 1–10: 200 XP • 11–20: 500 XP • 21–30: 1000 XP • <strong>XP:</strong> Xmas Event +250 • Watchman of Doom +125 • Boss Rush +10/10 fal • Endless +5/10 fal • Easy +1 / Med +2 / Hard +3 / Ext +4</p>
           </div>
           <button id="btn-close-xmas-pass" type="button" class="text-slate-300 hover:text-white p-1.5"><i class="fa-solid fa-xmark text-2xl"></i></button>
         </div>
@@ -37456,9 +37504,9 @@ aside, #inspector-panel {
     }, true);
   }
 
-  console.log('%c✨ PATCHER v17: NOWY WYGLĄD 2D SCYTHES NDJA (1:1 Z RYSUNKU: KAPELUSZ, MASKA, POMARAŃCZOWE OCZY, PAS Z KLAMRĄ, PODWÓJNE ZĄBKOWANE KOSY)! (ROBLOX 3D v4 PRO: 1:1 z 2D • Ozdobiona Mapa • Brak Q/E) (Roblox 3D v2: Chodzenie Graczem WASD+Spacja • Skybox & Mapa • Foxy, Chica, Curses, Astro Toilets 3D)! ZAŁADOWANY (FIX wyboru trybu Online: brak difficulty dla Christmas Event i osobny Multiverse Boss Rush)! (Swing tylko u Titan TV 2.5 • Nerf Coinów Passa 7k VIP / 2k Free • Przyciski & Scroll Karnetu) (Gładkie modele 3 postaci + Pełna animacja tańca!) (FIX klikania XMAS PASS) (FIX Rudolph Sleigh Lag • Animacje Ataków & Mocy dla KAŻDEJ Postaci: Sword Swing, Titan TV Sword TP, Fuga Fire Arrow, Domain Hand Sign!) (Clean Patch na bazie index_4.html) ZAŁADOWANY! FIX zapisu Xmas Coins • 30 Tierów (Free + VIP 25k) • Rudolph Withered Bonnie • Christmas Titan TV Man • 1x1x1x1 Christmas!', 'color:#fde047;font-weight:bold');
+  console.log('%c✨ PATCHER v18: XP DO PASSA ZE WSZYSTKICH TRYBÓW + ZBUFFOWANE NAGRODY W PASSIE (COINY LEKKO)! (ROBLOX 3D v4 PRO: 1:1 z 2D • Ozdobiona Mapa • Brak Q/E) (Roblox 3D v2: Chodzenie Graczem WASD+Spacja • Skybox & Mapa • Foxy, Chica, Curses, Astro Toilets 3D)! ZAŁADOWANY (FIX wyboru trybu Online: brak difficulty dla Christmas Event i osobny Multiverse Boss Rush)! (Swing tylko u Titan TV 2.5 • Nerf Coinów Passa 7k VIP / 2k Free • Przyciski & Scroll Karnetu) (Gładkie modele 3 postaci + Pełna animacja tańca!) (FIX klikania XMAS PASS) (FIX Rudolph Sleigh Lag • Animacje Ataków & Mocy dla KAŻDEJ Postaci: Sword Swing, Titan TV Sword TP, Fuga Fire Arrow, Domain Hand Sign!) (Clean Patch na bazie index_4.html) ZAŁADOWANY! FIX zapisu Xmas Coins • 30 Tierów (Free + VIP 25k) • Rudolph Withered Bonnie • Christmas Titan TV Man • 1x1x1x1 Christmas!', 'color:#fde047;font-weight:bold');
 })();
 </script>
-<!-- CHRISTMAS_PASS_V17_END -->
+<!-- CHRISTMAS_PASS_V18_END -->
 </body>
 </html>
