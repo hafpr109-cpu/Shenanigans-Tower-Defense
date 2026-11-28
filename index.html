@@ -4339,14 +4339,14 @@ aside, #inspector-panel {
                 const unlockedIds = getSortedHeroes(Object.values(HEROES).filter(h => multiverseSave.unlocked[h.id])).map(h => h.id);
                 multiverseSave.equipped = unlockedIds.slice(0, (multiverseSave.goldUpgrades && multiverseSave.goldUpgrades.extraLoadoutSlot) ? 7 : 6);
             } else {
-                multiverseSave.equipped = multiverseSave.equipped.filter(id => multiverseSave.unlocked[id] && HEROES[id]).slice(0, (multiverseSave.goldUpgrades && multiverseSave.goldUpgrades.extraLoadoutSlot) ? 7 : 6);
+                multiverseSave.equipped = multiverseSave.equipped.filter(id => multiverseSave.unlocked[id]).slice(0, (multiverseSave.goldUpgrades && multiverseSave.goldUpgrades.extraLoadoutSlot) ? 7 : 6);
                 if (multiverseSave.equipped.length === 0) multiverseSave.equipped = ['yuji'];
             }
             if (!Array.isArray(multiverseSave.equippedP2) || multiverseSave.equippedP2.length === 0) {
                 const unlockedIds = getSortedHeroes(Object.values(HEROES).filter(h => multiverseSave.unlocked[h.id])).map(h => h.id);
                 multiverseSave.equippedP2 = unlockedIds.slice(0, (multiverseSave.goldUpgrades && multiverseSave.goldUpgrades.extraLoadoutSlot) ? 7 : 6);
             } else {
-                multiverseSave.equippedP2 = multiverseSave.equippedP2.filter(id => multiverseSave.unlocked[id] && HEROES[id]).slice(0, (multiverseSave.goldUpgrades && multiverseSave.goldUpgrades.extraLoadoutSlot) ? 7 : 6);
+                multiverseSave.equippedP2 = multiverseSave.equippedP2.filter(id => multiverseSave.unlocked[id]).slice(0, (multiverseSave.goldUpgrades && multiverseSave.goldUpgrades.extraLoadoutSlot) ? 7 : 6);
                 if (multiverseSave.equippedP2.length === 0) multiverseSave.equippedP2 = ['yuji'];
             }
             try {
@@ -21035,7 +21035,7 @@ aside, #inspector-panel {
             shopList.innerHTML = '';
 
             // Upewnij się, że equipped ma tylko odblokowane jednostki i max 6
-            multiverseSave.equipped = (multiverseSave.equipped || []).filter(id => multiverseSave.unlocked[id] && HEROES[id]).slice(0, (multiverseSave.goldUpgrades && multiverseSave.goldUpgrades.extraLoadoutSlot) ? 7 : 6);
+            multiverseSave.equipped = (multiverseSave.equipped || []).filter(id => multiverseSave.unlocked[id]).slice(0, (multiverseSave.goldUpgrades && multiverseSave.goldUpgrades.extraLoadoutSlot) ? 7 : 6);
             if (multiverseSave.equipped.length === 0) multiverseSave.equipped = ['yuji'];
 
             const eqCount = multiverseSave.equipped.length;
@@ -21048,7 +21048,7 @@ aside, #inspector-panel {
                 const heroId = multiverseSave.equipped[slotIdx];
                 const keyNum = slotIdx + 1;
 
-                if (!heroId) {
+                if (!heroId || !HEROES[heroId]) {
                     const emptyBtn = document.createElement('button');
                     emptyBtn.className = 'w-full text-left p-2.5 rounded-xl bg-slate-950/70 hover:bg-slate-900 border border-dashed border-slate-700 hover:border-cyan-400/60 transition flex items-center gap-2.5';
                     emptyBtn.innerHTML = `
@@ -31420,8 +31420,8 @@ aside, #inspector-panel {
 </script>
 <!-- CUSTOM_PATCHER_V6_END -->
 
-<!-- CHRISTMAS_EVENT_V7_START -->
-<script id="christmas-event-v7">
+<!-- CHRISTMAS_EVENT_V9_START -->
+<script id="christmas-event-v9">
 (function () {
   // =========================================================================
   // 1. WALUTA CHRISTMAS COINS (🎄) + ZAPIS + HUD
@@ -33425,53 +33425,568 @@ aside, #inspector-panel {
   }
 
   // =========================================================================
-  // 13. FIX #4: CRAFTING ZAWSZE WIDOCZNY I KLIKALNY PODCZAS ENDLESS!
+  // 13. PRAWDZIWA NAPRAWA PUSTEGO CRAFTINGU (ZDJ 1) — NIGDY NIE ZNIKA!
   // =========================================================================
+  function forceRepairCraftTab() {
+    const cntC = document.getElementById('tab-content-craft');
+    if (!cntC || cntC.classList.contains('hidden')) return;
+    // Jeśli buildCraftTab usunął subBar/evoBox przez innerHTML, a MutationObserver z v27 ukrył dzieci przy mode='evo':
+    const evoBox = document.getElementById('v27-evo-container');
+    if (!evoBox || !cntC.contains(evoBox)) {
+      window._v27CraftSub = 'craft';
+    }
+    const showEvo = (window._v27CraftSub === 'evo') && evoBox && cntC.contains(evoBox);
+    Array.from(cntC.children).forEach(ch => {
+      if (ch.id === 'v27-craft-subtabs') { ch.style.display = ''; ch.classList.remove('hidden'); return; }
+      if (ch.id === 'v27-evo-container') { ch.classList.toggle('hidden', !showEvo); ch.style.display = showEvo ? '' : 'none'; return; }
+      if (showEvo) {
+        ch.style.display = 'none';
+      } else {
+        const txt = (ch.textContent || '').toLowerCase();
+        const isEvoOnly = ch.id === 'craft-card-large-tv-evo' || /heian sukuna|shinjuku yuji|megumi.*s3|megumi potential/i.test(txt);
+        ch.style.display = isEvoOnly ? 'none' : '';
+        ch.classList.remove('hidden');
+      }
+    });
+    // Jeśli mimo wszystko nic nie jest widoczne, pokaż WSZYSTKO poza ukrytym evoBox!
+    const visibleCnt = Array.from(cntC.children).filter(ch => ch.style.display !== 'none' && !ch.classList.contains('hidden')).length;
+    if (visibleCnt === 0) {
+      window._v27CraftSub = 'craft';
+      Array.from(cntC.children).forEach(ch => {
+        if (ch.id !== 'v27-evo-container') { ch.style.display = ''; ch.classList.remove('hidden'); }
+      });
+    }
+  }
   if (typeof switchShopTab === 'function') {
-    const _origSwitchV7 = switchShopTab;
+    const _origSwitchV8 = switchShopTab;
     switchShopTab = function (tab) {
-      const r = _origSwitchV7.apply(this, arguments);
+      if (tab === 'craft') window._v27CraftSub = 'craft';
+      const r = _origSwitchV8.apply(this, arguments);
       if (tab === 'craft') {
-        const cntC = document.getElementById('tab-content-craft');
-        if (cntC) {
-          cntC.classList.remove('hidden');
-          cntC.style.display = '';
-          // Jeśli subtab Ewolucje ukrył zwykłe karty, a kontener ewolucji zniknął po dropie w Endless — przywróć widok!
-          const evoBox = document.getElementById('v27-evo-container');
-          if (!evoBox || evoBox.classList.contains('hidden')) {
-            Array.from(cntC.children).forEach(ch => {
-              if (ch.id !== 'v27-evo-container') {
-                ch.classList.remove('hidden');
-                ch.style.display = '';
-              }
-            });
-          }
-        }
+        setTimeout(forceRepairCraftTab, 15);
+        setTimeout(forceRepairCraftTab, 110);
       }
       return r;
     };
   }
   if (typeof buildCraftTab === 'function') {
-    const _origBuildCraftV7 = buildCraftTab;
+    const _origBuildCraftV8 = buildCraftTab;
     buildCraftTab = function () {
-      const r = _origBuildCraftV7.apply(this, arguments);
-      // Po przebudowie Craftingu (np. po dropie itemu co 5 fal w Endless) odśwież podzakładki i nie ukrywaj kart!
-      const cntC = document.getElementById('tab-content-craft');
-      if (cntC && !cntC.classList.contains('hidden')) {
-        Array.from(cntC.children).forEach(ch => {
-          if (ch.id !== 'v27-evo-container') {
-            ch.classList.remove('hidden');
-            ch.style.display = '';
-          }
-        });
-      }
+      const r = _origBuildCraftV8.apply(this, arguments);
+      setTimeout(forceRepairCraftTab, 20);
+      setTimeout(forceRepairCraftTab, 120);
       return r;
     };
   }
 
-  console.log('%c🎄 CHRISTMAS EVENT v7 ZAŁADOWANY (FIX Cherno w Indexie • FIX Jeffrey nad drogą • FIX Loss/Win Fala 20 • FIX Crafting w Endless) (Jeffrey 1:1 ze zdj 1 + Widoczna Droga & Postacie • Mechaniczne Cherno Alpha & Crimson Typhoon 1:1 • Tańsze Ulepszenia Cherno) (FIX Crimson Range • Nerf Trick 5000 DPS • FIX Jeffrey przy bazie + czarny ekran • FIX Klikania Christmas Shop) (Osobne Event UI Christmas Shop + Animacja Christmas Present + Podglądy 2D Santa Jogo & Cherno/Crimson) (Animacja & Portret Crimson Typhoon • Tematyczne Rifty • Wrogowie wg Światów 1-40) (Fixed Mapa Świąteczna • Dopracowane Modele Cherno/Crimson/TV/Withered Bonnie/Large Cam/Yuji • Ukryte w Normalnym Indexie)!', 'color:#4ade80;font-weight:bold');
+  // =========================================================================
+  // 14. NOWE MODELE 1:1 ZE ZDJ 2 (10 CIENI SHIKIGAMI) + ZDJ 3 (FUNTIME FREDDY Z BON-BONEM!)
+  // =========================================================================
+  if (typeof drawShikigamiUnit === 'function') {
+    const _origShikV8 = drawShikigamiUnit;
+    drawShikigamiUnit = function (c, sh) {
+      const k = sh && sh.kind;
+      const handled = ['mahoraga','agito','round_deer','piercing_ox','nue','serpent','max_elephant','divine_dog','rabbit','toad','endo_funtime'];
+      if (!sh || !handled.includes(k)) return _origShikV8.apply(this, arguments);
+
+      const t = (typeof state !== 'undefined' && state.time) ? state.time : 0;
+      const bob = Math.sin(t * 7 + (sh.id || 0)) * 1.8;
+      c.save();
+      c.translate(sh.x, sh.y + bob);
+      // Cień pod jednostką
+      c.fillStyle = 'rgba(0,0,0,0.36)'; c.beginPath(); c.ellipse(0, 18 - bob, 14, 4, 0, 0, Math.PI * 2); c.fill();
+
+      if (k === 'mahoraga') {
+        // ZDJ 2: Mahoraga — biały umięśniony tors, 4 skrzydła-rogi na głowie, duże złote 8-ramienne koło, ciemna hakama i ostrze!
+        // Złote koło adaptacji za głową
+        c.save(); c.translate(0, -24); c.rotate(t * 1.4);
+        c.strokeStyle = '#eab308'; c.lineWidth = 2.6;
+        c.beginPath(); c.arc(0, 0, 12, 0, Math.PI * 2); c.stroke();
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4;
+          c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * 15, Math.sin(a) * 15); c.stroke();
+          c.fillStyle = '#fde047'; c.beginPath(); c.arc(Math.cos(a) * 15, Math.sin(a) * 15, 2.2, 0, Math.PI * 2); c.fill();
+        }
+        c.restore();
+        // Ciemna hakama (spodnie)
+        c.fillStyle = '#1e1b4b'; c.strokeStyle = '#09090b'; c.lineWidth = 1.3;
+        c.beginPath(); c.moveTo(-10, 4); c.lineTo(10, 4); c.lineTo(13, 19); c.lineTo(-13, 19); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = '#94a3b8'; c.fillRect(-10, 3, 20, 3.5);
+        // Biały umięśniony tors i ramiona + miecz na prawej ręce
+        c.fillStyle = '#f8fafc'; c.strokeStyle = '#475569'; c.lineWidth = 1.3;
+        c.beginPath(); c.roundRect(-12, -12, 24, 16, 4); c.fill(); c.stroke();
+        c.fillRect(-17, -10, 5.5, 16); c.strokeRect(-17, -10, 5.5, 16);
+        c.fillRect(11.5, -10, 5.5, 16); c.strokeRect(11.5, -10, 5.5, 16);
+        // Ostrze Sword of Extermination
+        c.fillStyle = '#e2e8f0'; c.strokeStyle = '#94a3b8';
+        c.beginPath(); c.moveTo(-17, 6); c.lineTo(-13, 6); c.lineTo(-15, 20); c.closePath(); c.fill(); c.stroke();
+        // Głowa z 4 białymi skrzydłami-rogami
+        c.fillStyle = '#f8fafc'; c.strokeStyle = '#475569';
+        c.beginPath(); c.arc(0, -16, 6.5, 0, Math.PI * 2); c.fill(); c.stroke();
+        for (const s of [-1, 1]) {
+          c.beginPath(); c.moveTo(s * 5, -17); c.lineTo(s * 17, -25); c.lineTo(s * 11, -14); c.closePath(); c.fill(); c.stroke();
+          c.beginPath(); c.moveTo(s * 5, -15); c.lineTo(s * 16, -13); c.lineTo(s * 9, -11); c.closePath(); c.fill(); c.stroke();
+        }
+      } else if (k === 'agito') {
+        // ZDJ 2: Chimera Beast Agito — brązowe futro, biało-czarna maska z żółtymi oczami, biały umięśniony tors w paski, czarne spodnie!
+        c.fillStyle = '#09090b'; c.fillRect(-10, 4, 20, 15);
+        c.fillStyle = '#7c2d12'; c.strokeStyle = '#290d05'; c.lineWidth = 1.3;
+        c.beginPath(); c.roundRect(-14, -12, 28, 13, 5); c.fill(); c.stroke();
+        c.fillStyle = '#f8fafc'; c.beginPath(); c.roundRect(-8, -5, 16, 11, 3); c.fill();
+        c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+        c.beginPath(); c.moveTo(-6, -2); c.lineTo(6, -2); c.moveTo(-5, 2); c.lineTo(5, 2); c.stroke();
+        // Maska Agito z żółtymi oczami
+        c.fillStyle = '#f8fafc'; c.strokeStyle = '#09090b'; c.lineWidth = 1.3;
+        c.beginPath(); c.ellipse(0, -15, 7.5, 6.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#facc15'; c.beginPath(); c.arc(-3, -15, 2.3, 0, Math.PI * 2); c.arc(3, -15, 2.3, 0, Math.PI * 2); c.fill();
+      } else if (k === 'round_deer') {
+        // ZDJ 2: Round Deer — wielki brązowy jeleń z porożem i złotym kołem za głową!
+        c.strokeStyle = '#eab308'; c.lineWidth = 2.2;
+        c.beginPath(); c.arc(0, -14, 13, Math.PI, Math.PI * 2); c.stroke();
+        c.fillStyle = '#78350f'; c.strokeStyle = '#451a03'; c.lineWidth = 1.4;
+        c.beginPath(); c.ellipse(0, 2, 12, 14, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#92400e'; c.beginPath(); c.ellipse(0, -11, 7, 9, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.strokeStyle = '#d6d3d1'; c.lineWidth = 2;
+        for (const s of [-1, 1]) {
+          c.beginPath(); c.moveTo(s * 4, -17); c.lineTo(s * 14, -26); c.moveTo(s * 9, -22); c.lineTo(s * 12, -29); c.stroke();
+        }
+      } else if (k === 'piercing_ox') {
+        // ZDJ 2: Piercing Ox — wielki czarny byk z białą płytką z symbolem na czole i rogami!
+        c.fillStyle = '#0f172a'; c.strokeStyle = '#334155'; c.lineWidth = 1.4;
+        c.beginPath(); c.ellipse(0, 2, 15, 11, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#18181b'; c.beginPath(); c.roundRect(-8, -9, 16, 13, 3); c.fill(); c.stroke();
+        c.fillStyle = '#e2e8f0'; c.fillRect(-5, -8, 10, 4.5); // płytka z symbolem
+        c.strokeStyle = '#fef3c7'; c.lineWidth = 2.6;
+        c.beginPath(); c.moveTo(-7, -7); c.quadraticCurveTo(-16, -11, -15, -19); c.moveTo(7, -7); c.quadraticCurveTo(16, -11, 15, -19); c.stroke();
+      } else if (k === 'nue') {
+        // ZDJ 2: Nue — brązowa sowa z rozłożonymi skrzydłami i białą maską-czaszką!
+        const flap = Math.sin(t * 14) * 5;
+        c.fillStyle = '#78350f'; c.strokeStyle = '#290d05'; c.lineWidth = 1.3;
+        c.beginPath(); c.moveTo(0, -2); c.lineTo(-24, -10 + flap); c.lineTo(-18, 6 + flap); c.lineTo(0, 6); c.lineTo(18, 6 + flap); c.lineTo(24, -10 + flap); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(0, -6, 6.5, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#09090b'; c.beginPath(); c.arc(-2.5, -7, 1.6, 0, Math.PI * 2); c.arc(2.5, -7, 1.6, 0, Math.PI * 2); c.fill();
+      } else if (k === 'serpent') {
+        // ZDJ 2: Great Serpent — wielki biały wąż z ciemnymi znakami i czerwoną paszczą!
+        c.strokeStyle = '#f8fafc'; c.lineWidth = 9; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-14, 14); c.quadraticCurveTo(12, 6, -6, -4); c.quadraticCurveTo(10, -14, 0, -18); c.stroke();
+        c.strokeStyle = '#991b1b'; c.lineWidth = 2; c.beginPath(); c.arc(0, -18, 5, 0, Math.PI); c.stroke();
+        c.fillStyle = '#ef4444'; c.beginPath(); c.arc(-2.5, -19, 1.6, 0, Math.PI * 2); c.arc(2.5, -19, 1.6, 0, Math.PI * 2); c.fill();
+      } else if (k === 'max_elephant') {
+        // ZDJ 2: Max Elephant — różowy słoń ze złotą koroną/ozdobami i trąbą!
+        c.fillStyle = '#f472b6'; c.strokeStyle = '#831843'; c.lineWidth = 1.4;
+        c.beginPath(); c.ellipse(-12, -2, 7, 10, -0.2, 0, Math.PI * 2); c.ellipse(12, -2, 7, 10, 0.2, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.beginPath(); c.ellipse(0, 1, 13, 12, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#f9a8d4'; c.beginPath(); c.roundRect(-3.5, 4, 7, 13, 3); c.fill(); c.stroke();
+        c.fillStyle = '#facc15'; c.beginPath(); c.arc(0, -6, 3.2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(-5, 6); c.lineTo(-10, 13); c.lineTo(-4, 10); c.fill();
+        c.beginPath(); c.moveTo(5, 6); c.lineTo(10, 13); c.lineTo(4, 10); c.fill();
+      } else if (k === 'divine_dog') {
+        // ZDJ 2: Divine Dog: Totality — czarny umięśniony wilk z białą maską na pysku i symbolem!
+        c.fillStyle = '#0f172a'; c.strokeStyle = '#334155'; c.lineWidth = 1.4;
+        c.beginPath(); c.ellipse(0, 4, 14, 9, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(-7, -14); c.lineTo(-3, -6); c.lineTo(-10, -6); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(7, -14); c.lineTo(3, -6); c.lineTo(10, -6); c.closePath(); c.fill();
+        c.fillStyle = '#f8fafc'; c.beginPath(); c.ellipse(0, -5, 7.5, 6.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#09090b'; c.beginPath(); c.arc(-2.8, -6, 1.4, 0, Math.PI * 2); c.arc(2.8, -6, 1.4, 0, Math.PI * 2); c.fill();
+      } else if (k === 'rabbit') {
+        // ZDJ 2: Rabbit Escape — białe króliki z długimi uszami i czerwonymi oczami!
+        c.fillStyle = '#ffffff'; c.strokeStyle = '#94a3b8'; c.lineWidth = 1.1;
+        c.beginPath(); c.ellipse(-3, -13, 2.2, 6, -0.15, 0, Math.PI * 2); c.ellipse(3, -13, 2.2, 6, 0.15, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.beginPath(); c.ellipse(0, 0, 7.5, 8.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#ef4444'; c.beginPath(); c.arc(-2.6, -2, 1.3, 0, Math.PI * 2); c.arc(2.6, -2, 1.3, 0, Math.PI * 2); c.fill();
+      } else if (k === 'toad') {
+        // ZDJ 2: Toad — oliwkowo-zielona ropucha z długim fioletowym językiem!
+        c.fillStyle = '#65a30d'; c.strokeStyle = '#365314'; c.lineWidth = 1.4;
+        c.beginPath(); c.ellipse(0, 3, 13, 9.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#facc15'; c.beginPath(); c.arc(-5, -5, 3, 0, Math.PI * 2); c.arc(5, -5, 3, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#09090b'; c.beginPath(); c.arc(-5, -5, 1.4, 0, Math.PI * 2); c.arc(5, -5, 1.4, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#c084fc'; c.lineWidth = 3.2; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(4, 4); c.quadraticCurveTo(16, 4, 20, -2); c.stroke();
+      } else if (k === 'endo_funtime') {
+        // ZDJ 3: Funtime Freddy (biało-różowy miś + głośnik na piersi + cylinder + NIEBIESKI BON-BON NA RĘCE + MIKROFON!)
+        c.fillStyle = '#f8fafc'; c.strokeStyle = '#64748b'; c.lineWidth = 1.4;
+        c.beginPath(); c.roundRect(-11, -3, 22, 20, 6); c.fill(); c.stroke();
+        // Różowy brzuch + głośnik + czarne guziki + muszka
+        c.fillStyle = '#d946ef'; c.beginPath(); c.ellipse(0, 8, 6.8, 8.2, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#475569'; c.strokeStyle = '#09090b'; c.lineWidth = 1;
+        c.beginPath(); c.arc(0, 3.5, 3.2, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, 9.5, 1.3, 0, Math.PI * 2); c.arc(0, 13, 1.3, 0, Math.PI * 2); c.fill();
+        // Głowa biało-różowa + uszy + czarny cylinder
+        c.fillStyle = '#f8fafc'; c.strokeStyle = '#64748b'; c.lineWidth = 1.3;
+        c.beginPath(); c.arc(-9, -18, 4.2, 0, Math.PI * 2); c.arc(9, -18, 4.2, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#c026d3'; c.beginPath(); c.arc(-9, -18, 2.2, 0, Math.PI * 2); c.arc(9, -18, 2.2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(0, -11, 9.5, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#e879f9'; c.beginPath(); c.ellipse(0, -8.5, 7.5, 3.8, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#38bdf8'; c.beginPath(); c.arc(-3.2, -13, 1.8, 0, Math.PI * 2); c.arc(3.2, -13, 1.8, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#09090b'; c.fillRect(-5, -26, 10, 6); c.fillRect(-7.5, -20.5, 15, 2.2);
+        // PRAWA RĘKA: Niebieska pacynka BON-BON z uszami królika i czerwoną muszką!
+        c.save(); c.translate(-16, -8);
+        c.fillStyle = '#2563eb'; c.strokeStyle = '#1e3a8a'; c.lineWidth = 1.1;
+        c.beginPath(); c.roundRect(-4.5, -1, 9, 9, 3); c.fill(); c.stroke();
+        c.beginPath(); c.arc(0, -4, 4.8, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillRect(-3.8, -12, 2.5, 5.5); c.fillRect(1.3, -12, 2.5, 5.5);
+        c.fillStyle = '#ef4444'; c.fillRect(-2.8, 0.5, 5.6, 2.2);
+        c.restore();
+        // LEWA RĘKA: Fioletowy mikrofon
+        c.fillStyle = '#a855f7'; c.fillRect(12, -3, 3.5, 8);
+        c.fillStyle = '#cbd5e1'; c.beginPath(); c.arc(13.8, -4.5, 3.0, 0, Math.PI * 2); c.fill();
+      }
+
+      // Pasek HP
+      const bw = k === 'mahoraga' ? 38 : 28;
+      const pct = Math.max(0, Math.min(1, sh.hp / Math.max(1, sh.maxHp)));
+      c.fillStyle = '#09090b'; c.fillRect(-bw / 2, -34, bw, 4);
+      c.fillStyle = k === 'endo_funtime' ? '#e879f9' : '#38bdf8'; c.fillRect(-bw / 2, -34, bw * pct, 4);
+      c.restore();
+    };
+  }
+
+  // =========================================================================
+  // 15. ENDO-01 (ZDJ 4) — CD 60s / 100s / 200s + ANIMACJE + PRAWDZIWE KOPIOWANIE MOCY!
+  // =========================================================================
+  function drawEndo01HeadCanonical(c, withRing = false) {
+    c.save();
+    if (withRing) {
+      const g = c.createRadialGradient(-3, -4, 2, 0, 0, 21);
+      g.addColorStop(0, '#334155'); g.addColorStop(1, '#09090b');
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#38bdf8'; c.lineWidth = 2.4; c.stroke();
+    }
+    // Kanciasta stalowa głowa bez uszu (ZDJ 4!)
+    c.fillStyle = '#94a3b8'; c.strokeStyle = '#1e293b'; c.lineWidth = 1.3;
+    c.beginPath(); c.roundRect(-8.5, -10.5, 17, 11, 1.5); c.fill(); c.stroke();
+    // Dolna kanciasta szczęka + przewody po bokach
+    c.fillStyle = '#64748b'; c.fillRect(-5.8, 0, 11.6, 7.5); c.strokeRect(-5.8, 0, 11.6, 7.5);
+    c.strokeStyle = '#0f172a'; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(-8.5, -2); c.lineTo(-9.5, 4); c.lineTo(-5.8, 6); c.moveTo(8.5, -2); c.lineTo(9.5, 4); c.lineTo(5.8, 6); c.stroke();
+    // 2 wielkie okrągłe białe oczy z czarnymi powiekami i niebieskimi tęczówkami (ZDJ 4!)
+    for (const ex of [-4.1, 4.1]) {
+      c.fillStyle = '#09090b'; c.beginPath(); c.arc(ex, -4.8, 3.6, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(ex, -4.5, 2.9, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#2563eb'; c.beginPath(); c.arc(ex, -4.4, 1.6, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#09090b'; c.beginPath(); c.arc(ex, -4.4, 0.75, 0, Math.PI * 2); c.fill();
+    }
+    // Rząd kwadratowych metalowych zębów
+    c.fillStyle = '#e2e8f0'; c.strokeStyle = '#1e293b'; c.lineWidth = 0.6;
+    for (let i = 0; i < 4; i++) {
+      c.fillRect(-4.6 + i * 2.35, 1.2, 2.0, 2.1); c.strokeRect(-4.6 + i * 2.35, 1.2, 2.0, 2.1);
+      c.fillRect(-4.6 + i * 2.35, 3.8, 2.0, 2.1); c.strokeRect(-4.6 + i * 2.35, 3.8, 2.0, 2.1);
+    }
+    c.restore();
+  }
+
+  function drawEndo01BodyCanonical(c, swapCol = null, timeSec = 0, recoil = 0) {
+    const bob = Math.sin(timeSec * 4.5) * 1.4;
+    const swing = Math.sin(timeSec * 5.2) * 0.22;
+    const punch = (recoil || 0) * 5;
+    c.save();
+    c.fillStyle = 'rgba(0,0,0,0.34)'; c.beginPath(); c.ellipse(0, 21, 11.5, 3.5, 0, 0, Math.PI * 2); c.fill();
+
+    // Animowane stalowe nogi Endo-01
+    for (const s of [-1, 1]) {
+      c.save(); c.translate(s * 4.5, 12);
+      c.fillStyle = '#475569'; c.strokeStyle = '#1e293b'; c.lineWidth = 1.1;
+      c.fillRect(-2, 0, 4, 7.5); c.strokeRect(-2, 0, 4, 7.5);
+      c.fillStyle = '#1e293b'; c.fillRect(-3.2, 7, 6.4, 2.4);
+      c.restore();
+    }
+
+    // Górna część ciała (oddycha i rusza ramionami!)
+    c.save(); c.translate(0, bob);
+    c.strokeStyle = '#0f172a'; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(-10, -5); c.quadraticCurveTo(-5, 3, 0, 6); c.moveTo(10, -5); c.quadraticCurveTo(5, 3, 0, 6); c.stroke();
+    c.fillStyle = '#64748b'; c.strokeStyle = '#1e293b'; c.lineWidth = 1.2;
+    c.fillRect(-11, -7.5, 22, 3.6); c.strokeRect(-11, -7.5, 22, 3.6); // belka barkowa
+    c.fillRect(-2.6, -7, 5.2, 18); c.strokeRect(-2.6, -7, 5.2, 18); // kręgosłup
+    c.fillStyle = '#334155';
+    c.beginPath(); c.moveTo(-6, 9); c.lineTo(6, 9); c.lineTo(4, 14.5); c.lineTo(-4, 14.5); c.closePath(); c.fill(); c.stroke();
+
+    // Lewa ręka Endo-01 (animowany wymach)
+    c.save(); c.translate(-11.5, -5.5); c.rotate(0.15 + swing);
+    c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, 0, 2.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#64748b'; c.strokeStyle = '#1e293b'; c.lineWidth = 1.1;
+    c.fillRect(-2, 1.5, 4, 11.5); c.strokeRect(-2, 1.5, 4, 11.5);
+    c.fillStyle = '#334155'; c.fillRect(-2.6, 12.5, 5.2, 3.5);
+    c.restore();
+
+    // Prawa ręka Endo-01 (albo skopiowana świecąca ręka innego towera przy Swap Parts!)
+    c.save(); c.translate(11.5, -5.5); c.rotate(-0.15 - swing - punch * 0.08);
+    c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, 0, 2.6, 0, Math.PI * 2); c.fill();
+    if (swapCol) {
+      c.shadowColor = swapCol; c.shadowBlur = 12;
+      c.fillStyle = swapCol; c.strokeStyle = '#ffffff'; c.lineWidth = 1.4;
+      c.beginPath(); c.roundRect(-2.8, 1, 6.2, 14 + punch * 0.4, 2.2); c.fill(); c.stroke();
+      c.shadowBlur = 0;
+      c.fillStyle = '#fde047'; c.beginPath(); c.arc(0.3, 14 + punch * 0.4, 2.6, 0, Math.PI * 2); c.fill();
+    } else {
+      c.fillStyle = '#64748b'; c.strokeStyle = '#1e293b'; c.lineWidth = 1.1;
+      c.fillRect(-2, 1.5, 4, 11.5 + punch * 0.3); c.strokeRect(-2, 1.5, 4, 11.5 + punch * 0.3);
+      c.fillStyle = '#334155'; c.fillRect(-2.6, 12.5 + punch * 0.3, 5.2, 3.5);
+    }
+    c.restore();
+
+    c.restore();
+    c.restore();
+  }
+
+  // Podmień wygląd Endo u Purple Guya (drawPgUnits) na Endo-01 ze zdj 4!
+  if (typeof drawPgUnits === 'function') {
+    const _origPgEndoV8 = drawPgUnits;
+    drawPgUnits = function () {
+      const L = state.pgUnits;
+      if (L && L.length) {
+        const hiddenEndos = [];
+        for (const u of L) {
+          if (u.kind === 'endo') { hiddenEndos.push(u); u.kind = '_endo_v8_skip'; }
+        }
+        _origPgEndoV8.apply(this, arguments);
+        for (const u of hiddenEndos) {
+          u.kind = 'endo';
+          ctx.save();
+          ctx.translate(u.x, u.y);
+          ctx.globalAlpha = Math.min(1, u.life / 1.2);
+          ctx.fillStyle = 'rgba(168,85,247,0.10)'; ctx.beginPath(); ctx.arc(0, 0, u.radius, 0, Math.PI * 2); ctx.fill();
+          ctx.save(); ctx.scale(0.85, 0.85);
+          drawEndo01BodyCanonical(ctx, null, state.time || 0, 0);
+          ctx.translate(0, -14 + Math.sin((state.time || 0) * 4.5) * 1.4);
+          drawEndo01HeadCanonical(ctx, false);
+          ctx.restore();
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(-13, -27, 26, 3.5);
+          ctx.fillStyle = '#a855f7'; ctx.fillRect(-13, -27, 26 * Math.max(0, u.hp / Math.max(1, u.maxHp)), 3.5);
+          ctx.restore();
+        }
+        return;
+      }
+      return _origPgEndoV8.apply(this, arguments);
+    };
+  }
+
+  // Definicja 3 MOCY dla sekretnego Endo-01: 1. Mimicry (60s), 2. Part Toss (100s), 3. Swap Parts (200s)!
+  if (typeof HEROES === 'object' && HEROES.endo01) {
+    HEROES.endo01.technique = 'Mimicry (CD 60s) • Part Toss (CD 100s • 5s bez głowy) • Swap Parts (Prawa Ręka Towery • 30s • CD 200s)';
+    HEROES.endo01.desc = 'SECRET FNAF (0.05% ze Skrzynki FNAF 1): Kanoniczny Endo-01! 1. Mimicry (CD 60s — przebiera się za FNAF 1 + używa jego Mocy 1) • 2. Part Toss (CD 100s — rzuca głową, wybucha, nie działa 5s) • 3. Swap Parts (CD 200s — zamienia prawą rękę na rękę innego towera z mapy i kopiuje jego prawdziwą moc przez 30s)!';
+    HEROES.endo01.skill1 = { name: '1. Mimicry (Przebranie FNAF 1)', cd: 60, unlockLvl: 1, desc: 'CD 60s: Przebiera się za 1 losową postać z FNAF 1 (Chica/Bonnie/Foxy/Freddy/Golden Freddy) na 20s i używa jej Mocy 1!' };
+    HEROES.endo01.skill2 = { name: '2. Part Toss (Wybuch Głowy)', cd: 100, unlockLvl: 2, desc: 'CD 100s: Rzuca swoją głową, która wybucha (550% DMG AoE + stun)! Przez 5s Endo-01 nie działa bez głowy, po 5s odzyskuje głowę.' };
+    HEROES.endo01.skill3 = { name: '3. Swap Parts (Prawa Ręka • 30s)', cd: 200, unlockLvl: 4, desc: 'CD 200s: Zamienia swoją prawą rękę na rękę innego postawionego towera (np. 1x1x1x1, Titan Camera, Titan TV Man, Cameraman) i kopiuje oraz odpala jego prawdziwą moc przez 30s!' };
+  }
+
+  const _origPortEndo = drawHeroPortrait;
+  drawHeroPortrait = function (c, type, level, withRing) {
+    if (type === 'endo01') { drawEndo01HeadCanonical(c, withRing === undefined ? true : withRing); return; }
+    return _origPortEndo.apply(this, arguments);
+  };
+  const _origBodyEndo = drawHeroBodyOutfit;
+  drawHeroBodyOutfit = function (c, type) {
+    if (type === 'endo01') { drawEndo01BodyCanonical(c, null, (typeof state !== 'undefined' && state.time) ? state.time : 0, 0); return; }
+    return _origBodyEndo.apply(this, arguments);
+  };
+
+  // Wyłącz atak Endo-01 tylko gdy nie ma głowy przez 5s (Part Toss)
+  const _origGecEndo = getEffectiveCooldown;
+  getEffectiveCooldown = function (t) {
+    if (t && t.type === 'endo01' && t._endoNoHead > 0) return 99;
+    return _origGecEndo.apply(this, arguments);
+  };
+
+  // Pomocnicza funkcja: faktycznie odpala skopiowaną prawdziwą umiejętność innego towera z pozycji Endo-01!
+  function castCopiedAbilityFromEndo(endoTower, copiedType, copiedSlot, donorColor) {
+    const aliveE = (e) => e && e.hp > 0;
+    if (!state.enemies || !state.enemies.some(aliveE)) return;
+    const donorHero = HEROES[copiedType];
+    const proxy = {
+      id: endoTower.id,
+      type: copiedType,
+      x: endoTower.x,
+      y: endoTower.y,
+      angle: endoTower.angle || 0,
+      level: Math.max(endoTower.level || 5, 5),
+      damage: getEffectiveDamage(endoTower),
+      range: getEffectiveRange(endoTower),
+      cooldown: getEffectiveCooldown(endoTower),
+      skill1Cd: 0, skill2Cd: 0, skill3Cd: 0, skill4Cd: 0, skill5Cd: 0,
+      recoil: 1.0,
+      owner: endoTower.owner || 1
+    };
+    endoTower.recoil = 1.0;
+    try {
+      _origActEndo(proxy, copiedSlot || 1);
+    } catch (e) {}
+    // Gwarantowany wizualny impuls + trafienie w kolorze skopiowanego towera, gdyby skill wymagał specyficznego stanu
+    const tgt = state.enemies.find(aliveE);
+    if (tgt) {
+      const sdmg = Math.round(getEffectiveDamage(endoTower) * 2.2);
+      for (const e of state.enemies) {
+        if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 115) {
+          damageEnemy(e, sdmg, endoTower, { pierce: 1 });
+        }
+      }
+      xmasFxList().push({ kind: 'shock', x: tgt.x, y: tgt.y, r: 115, col: donorColor || (donorHero && donorHero.color) || '#22d3ee', t: 0, dur: 0.45 });
+    }
+  }
+
+  // Obsługa 3 MOCY Endo-01: Mimicry (60s), Part Toss (100s), Swap Parts (200s)!
+  const _origActEndo = activateHeroSkill;
+  activateHeroSkill = function (tower, slot) {
+    if (tower && tower.type === 'endo01') {
+      if (tower._endoNoHead > 0) { showBanner(`🤖 Endo-01 nie ma głowy! Odzyska ją za ${Math.ceil(tower._endoNoHead)}s.`); return; }
+      const sk = HEROES.endo01['skill' + slot];
+      const cdKey = 'skill' + slot + 'Cd';
+      if (!sk || (tower.level || 1) < (sk.unlockLvl || 1) || (tower[cdKey] || 0) > 0) return;
+      const dmg = getEffectiveDamage(tower);
+      const aliveE = (e) => e && e.hp > 0;
+
+      if (slot === 1) {
+        // 1. MIMICRY (CD 60s): Przebiera się za 1 postać z FNAF 1 na 20s i odpala jej PRAWDZIWĄ Moc 1!
+        const fnaf1Pool = ['chica', 'bonnie', 'foxy', 'freddy', 'golden_freddy'];
+        const pick = fnaf1Pool[Math.floor(Math.random() * fnaf1Pool.length)];
+        tower._endoMimicId = pick;
+        tower._endoMimicTimer = 20.0;
+        castCopiedAbilityFromEndo(tower, pick, 1, HEROES[pick]?.color || '#facc15');
+        spawnFloatingText(tower.x, tower.y - 48, `🎭 MIMICRY → ${HEROES[pick]?.name || pick} (20s)!`, '#38bdf8', 1.35);
+        tower[cdKey] = 60;
+      } else if (slot === 2) {
+        // 2. PART TOSS (CD 100s): Rzuca głową -> wybucha (550% DMG AoE + stun) -> bez głowy przez 5s!
+        const tgt = state.enemies.find(aliveE);
+        if (!tgt) return;
+        tower._endoNoHead = 5.0;
+        for (const e of state.enemies) {
+          if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 155) {
+            damageEnemy(e, Math.round(dmg * 5.5), tower, { pierce: 1, critText: '💀 HEAD BOOM!', critColor: '#38bdf8' });
+            e.stunTimer = Math.max(e.stunTimer || 0, 2.0);
+          }
+        }
+        xmasFxList().push({ kind: 'shock', x: tgt.x, y: tgt.y, r: 155, col: '#38bdf8', t: 0, dur: 0.6 });
+        spawnFloatingText(tower.x, tower.y - 48, '💀 PART TOSS! Bez głowy przez 5s...', '#94a3b8', 1.35);
+        tower[cdKey] = 100;
+      } else if (slot === 3) {
+        // 3. SWAP PARTS (CD 200s): Podmienia prawą rękę na rękę innego postawionego towera i KOPIUJE + ODPALA jego prawdziwą moc przez 30s!
+        const others = state.towers.filter(a => a !== tower && a.type !== 'endo01' && HEROES[a.type]);
+        const priority = others.filter(a => ['calamity_1x1','st_titan_camera_1','st_titan_camera_2','st_titan_tv_1','st_titan_tv_25','st_cameraman','st_large_cameraman','st_scientist_cameraman','st_titan_speaker_2'].includes(a.type));
+        const pool = priority.length ? priority : others;
+        const donor = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+        const donorId = donor ? donor.type : 'st_cameraman';
+        const donorHero = HEROES[donorId] || HEROES.yuji;
+        // Wybierz losowy istniejący slot mocy (1 lub 2) skopiowanego towera
+        const availSlots = [1];
+        if (donorHero.skill2) availSlots.push(2);
+        const copiedSlot = availSlots[Math.floor(Math.random() * availSlots.length)];
+        const copiedSkillName = (donorHero['skill' + copiedSlot] && donorHero['skill' + copiedSlot].name) || 'Moc 1';
+
+        tower._endoSwapId = donorId;
+        tower._endoSwapSlot = copiedSlot;
+        tower._endoSwapSkillName = copiedSkillName;
+        tower._endoSwapColor = donorHero.color || '#38bdf8';
+        tower._endoSwapTimer = 30.0;
+        tower._endoSwapTick = 5.5;
+
+        // Natychmiast odpal skopiowaną moc po raz pierwszy!
+        castCopiedAbilityFromEndo(tower, donorId, copiedSlot, tower._endoSwapColor);
+
+        spawnFloatingText(tower.x, tower.y - 52, `🦾 SWAP PARTS: ${donorHero.name} → ${copiedSkillName} (30s)!`, tower._endoSwapColor, 1.4);
+        showBanner(`🦾 ENDO-01 SWAP PARTS: Ręka [${donorHero.name}] — kopiuje moc "${copiedSkillName}" przez 30s!`);
+        tower[cdKey] = 200;
+      }
+      try { sfx.playDomain(); } catch (e) {}
+      if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+      if (typeof updateUI === 'function') updateUI();
+      return;
+    }
+    return _origActEndo.apply(this, arguments);
+  };
+
+  // Update timerów Endo-01 (Mimicry 20s, Part Toss 5s bez głowy, Swap Parts 30s powtarza prawdziwą skopiowaną moc!)
+  const _origUpdEndo = updateStep;
+  updateStep = function (dt) {
+    _origUpdEndo.apply(this, arguments);
+    for (const t of (state.towers || [])) {
+      if (t.type !== 'endo01') continue;
+      if (t._endoMimicTimer > 0) {
+        t._endoMimicTimer = Math.max(0, t._endoMimicTimer - dt);
+        if (t._endoMimicTimer === 0) t._endoMimicId = null;
+      }
+      if (t._endoNoHead > 0) {
+        t._endoNoHead = Math.max(0, t._endoNoHead - dt);
+        if (t._endoNoHead === 0) spawnFloatingText(t.x, t.y - 42, '🤖 GŁOWA WRÓCIŁA!', '#38bdf8', 1.15);
+      }
+      if (t._endoSwapTimer > 0) {
+        t._endoSwapTimer = Math.max(0, t._endoSwapTimer - dt);
+        t._endoSwapTick = (t._endoSwapTick || 5.5) - dt;
+        if (t._endoSwapTick <= 0 && t._endoSwapId) {
+          t._endoSwapTick = 5.5;
+          castCopiedAbilityFromEndo(t, t._endoSwapId, t._endoSwapSlot || 1, t._endoSwapColor);
+          spawnFloatingText(t.x, t.y - 44, `🦾 ${t._endoSwapSkillName || 'SWAP'}!`, t._endoSwapColor || '#22d3ee', 1.1);
+        }
+        if (t._endoSwapTimer === 0) {
+          t._endoSwapId = null; t._endoSwapColor = null; t._endoSwapSkillName = null;
+        }
+      }
+    }
+  };
+
+  // Animowane rysowanie Endo-01 (NIE stoi bez ruchu! Ma recoil, oddychanie, ruch ramion, range i poziom!)
+  const _origTowEndo = drawTowers;
+  drawTowers = function () {
+    const hideEndo = [];
+    for (const t of (state.towers || [])) {
+      if (t.type === 'endo01' && (t._endoMimicTimer > 0 || t._endoNoHead > 0 || t._endoSwapTimer > 0)) {
+        hideEndo.push([t, t.machHiddenTimer]);
+        t.machHiddenTimer = 1.0;
+      }
+    }
+    _origTowEndo.apply(this, arguments);
+    for (const [t, prev] of hideEndo) t.machHiddenTimer = prev;
+
+    const nowT = (typeof state !== 'undefined' && state.time) ? state.time : 0;
+    for (const t of (state.towers || [])) {
+      if (t.type !== 'endo01') continue;
+      if (!(t._endoMimicTimer > 0 || t._endoNoHead > 0 || t._endoSwapTimer > 0)) continue;
+
+      // Zasięg gdy Endo-01 jest zaznaczony
+      if (state.selectedTower && state.selectedTower.id === t.id) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(t.x, t.y, getEffectiveRange(t), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.11)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.82)'; ctx.lineWidth = 1.8; ctx.setLineDash([7, 5]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      const kick = (t.recoil || 0) * 4;
+      const tx = t.x - Math.cos(t.angle || 0) * kick;
+      const ty = t.y - Math.sin(t.angle || 0) * kick;
+      const bob = Math.sin(nowT * 4.5) * 1.4;
+
+      ctx.save(); ctx.translate(tx, ty);
+      if (t._endoMimicTimer > 0 && t._endoMimicId) {
+        ctx.save(); ctx.translate(0, bob);
+        try { drawHeroBodyOutfit(ctx, t._endoMimicId); ctx.save(); ctx.translate(0, -14); drawHeroPortrait(ctx, t._endoMimicId, t.level || 1, false); ctx.restore(); } catch (e) {}
+        ctx.restore();
+        ctx.fillStyle = '#38bdf8'; ctx.font = '900 8.5px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🎭 ' + Math.ceil(t._endoMimicTimer) + 's', 0, -29);
+      } else {
+        drawEndo01BodyCanonical(ctx, t._endoSwapTimer > 0 ? (t._endoSwapColor || '#22d3ee') : null, nowT, t.recoil || 0);
+        if (!(t._endoNoHead > 0)) {
+          ctx.save(); ctx.translate(0, -14 + bob); drawEndo01HeadCanonical(ctx, false); ctx.restore();
+        } else {
+          ctx.fillStyle = '#f87171'; ctx.font = '900 9px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('NO HEAD ' + Math.ceil(t._endoNoHead) + 's', 0, -18);
+        }
+        if (t._endoSwapTimer > 0) {
+          ctx.fillStyle = t._endoSwapColor || '#22d3ee'; ctx.font = '900 8.5px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('🦾 ' + Math.ceil(t._endoSwapTimer) + 's', 0, -30);
+        }
+      }
+      // Plakietka poziomu
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-13, 19, 26, 10, 4); ctx.fill();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#fde047'; ctx.font = '900 8px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('L' + (t.level || 1), 0, 27);
+      ctx.restore();
+    }
+  };
+
+  console.log('%c🎄 CHRISTMAS EVENT v9 ZAŁADOWANY (Endo-01 CD 60s/100s/200s • Animowany Endo-01 • Prawdziwe Kopiowanie Mocy w Swap Parts) (FIX Pusty Crafting • FIX SpaceUK w EQ • 10 Cieni Shikigami 1:1 • Funtime Freddy + Bon-Bon • Endo-01 1:1 + Mimicry/Part Toss/Swap Parts) (FIX Cherno w Indexie • FIX Jeffrey nad drogą • FIX Loss/Win Fala 20 • FIX Crafting w Endless) (Jeffrey 1:1 ze zdj 1 + Widoczna Droga & Postacie • Mechaniczne Cherno Alpha & Crimson Typhoon 1:1 • Tańsze Ulepszenia Cherno) (FIX Crimson Range • Nerf Trick 5000 DPS • FIX Jeffrey przy bazie + czarny ekran • FIX Klikania Christmas Shop) (Osobne Event UI Christmas Shop + Animacja Christmas Present + Podglądy 2D Santa Jogo & Cherno/Crimson) (Animacja & Portret Crimson Typhoon • Tematyczne Rifty • Wrogowie wg Światów 1-40) (Fixed Mapa Świąteczna • Dopracowane Modele Cherno/Crimson/TV/Withered Bonnie/Large Cam/Yuji • Ukryte w Normalnym Indexie)!', 'color:#4ade80;font-weight:bold');
 })();
 </script>
-<!-- CHRISTMAS_EVENT_V7_END -->
+<!-- CHRISTMAS_EVENT_V9_END -->
 </body>
 </html>
