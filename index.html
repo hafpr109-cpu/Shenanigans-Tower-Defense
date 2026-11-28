@@ -4260,7 +4260,7 @@ aside, #inspector-panel {
                     if (typeof parsed.extraSlotHeroId === 'string') multiverseSave.extraSlotHeroId = parsed.extraSlotHeroId;
                     if (parsed.unlocked) {
                         if (parsed.unlocked.endo02) parsed.unlocked.endo01 = true;
-                        for (const k of Object.keys(multiverseSave.unlocked)) {
+                        for (const k of Object.keys(parsed.unlocked)) {
                             if (parsed.unlocked[k]) {
                                 multiverseSave.unlocked[k] = true;
                                 if (!multiverseSave.stars[k]) multiverseSave.stars[k] = 1;
@@ -4441,6 +4441,31 @@ aside, #inspector-panel {
                 }
                 for (const k of Object.keys(multiverseSave.unlocked)) {
                     multiverseSave.unlocked[k] = !!(parsed.unlocked && parsed.unlocked[k]);
+                }
+                if (parsed.unlocked) {
+                    for (const k of Object.keys(parsed.unlocked)) {
+                        if (parsed.unlocked[k]) multiverseSave.unlocked[k] = true;
+                    }
+                }
+                if (parsed.unlocked) {
+                    for (const k of Object.keys(parsed.unlocked)) {
+                        if (parsed.unlocked[k]) multiverseSave.unlocked[k] = true;
+                    }
+                }
+                if (parsed.unlocked) {
+                    for (const k of Object.keys(parsed.unlocked)) {
+                        if (parsed.unlocked[k]) multiverseSave.unlocked[k] = true;
+                    }
+                }
+                if (parsed.unlocked) {
+                    for (const k of Object.keys(parsed.unlocked)) {
+                        if (parsed.unlocked[k]) multiverseSave.unlocked[k] = true;
+                    }
+                }
+                if (parsed.unlocked) {
+                    for (const k of Object.keys(parsed.unlocked)) {
+                        if (parsed.unlocked[k]) multiverseSave.unlocked[k] = true;
+                    }
                 }
                 multiverseSave.unlocked.yuji = true;
                 multiverseSave.stars = (parsed.stars && typeof parsed.stars === 'object') ? parsed.stars : { yuji: 1 };
@@ -31420,8 +31445,8 @@ aside, #inspector-panel {
 </script>
 <!-- CUSTOM_PATCHER_V6_END -->
 
-<!-- CHRISTMAS_EVENT_V9_START -->
-<script id="christmas-event-v9">
+<!-- CHRISTMAS_EVENT_V8_START -->
+<script id="christmas-event-v8">
 (function () {
   // =========================================================================
   // 1. WALUTA CHRISTMAS COINS (🎄) + ZAPIS + HUD
@@ -31503,15 +31528,15 @@ aside, #inspector-panel {
   }
 
   // =========================================================================
-  // 2. EVENT MUSIC: jjkevent.mp3, fnafevent.mp3, gdevent.mp3, stevnt.mp3
+  // 2. EVENT MUSIC: jjkevent.mp3, fnafevent.mp3, gdevent.mp3, stevent.mp3
   // =========================================================================
-  const EVENT_TRACKS = { jjk: 'jjkevent.mp3', fnaf: 'fnafevent.mp3', gd: 'gdevent.mp3', st: 'stevnt.mp3' };
+  const EVENT_TRACKS = { jjk: 'jjkevent.mp3', fnaf: 'fnafevent.mp3', gd: 'gdevent.mp3', st: 'stevent.mp3' };
   (function setupEventMusic() {
     if (typeof MAP_MP3_PLAYLISTS === 'object') {
       if (Array.isArray(MAP_MP3_PLAYLISTS.jjk) && !MAP_MP3_PLAYLISTS.jjk.includes('jjkevent.mp3')) MAP_MP3_PLAYLISTS.jjk.unshift('jjkevent.mp3');
       if (Array.isArray(MAP_MP3_PLAYLISTS.fnaf) && !MAP_MP3_PLAYLISTS.fnaf.includes('fnafevent.mp3')) MAP_MP3_PLAYLISTS.fnaf.unshift('fnafevent.mp3');
       if (Array.isArray(MAP_MP3_PLAYLISTS.gd) && !MAP_MP3_PLAYLISTS.gd.includes('gdevent.mp3')) MAP_MP3_PLAYLISTS.gd.unshift('gdevent.mp3');
-      if (Array.isArray(MAP_MP3_PLAYLISTS.st) && !MAP_MP3_PLAYLISTS.st.includes('stevnt.mp3')) MAP_MP3_PLAYLISTS.st.unshift('stevnt.mp3');
+      if (Array.isArray(MAP_MP3_PLAYLISTS.st) && !MAP_MP3_PLAYLISTS.st.includes('stevent.mp3')) MAP_MP3_PLAYLISTS.st.unshift('stevent.mp3');
     }
     ['bgm-track-select', 'lobby-jukebox-select'].forEach(selId => {
       const sel = document.getElementById(selId);
@@ -31520,7 +31545,7 @@ aside, #inspector-panel {
         ['jjkevent.mp3', '🎄 JJK Event (jjkevent.mp3)'],
         ['fnafevent.mp3', '🎄 FNAF Event (fnafevent.mp3)'],
         ['gdevent.mp3', '🎄 GD Event (gdevent.mp3)'],
-        ['stevnt.mp3', '🎄 ST Event (stevnt.mp3)']
+        ['stevent.mp3', '🎄 ST Event (stevent.mp3)']
       ].forEach(([val, txt]) => {
         if (!sel.querySelector(`option[value="${val}"]`)) {
           const o = document.createElement('option');
@@ -33642,7 +33667,7 @@ aside, #inspector-panel {
   }
 
   // =========================================================================
-  // 15. ENDO-01 (ZDJ 4) — CD 60s / 100s / 200s + ANIMACJE + PRAWDZIWE KOPIOWANIE MOCY!
+  // 15. ENDO-01 (ZDJ 4) — WYGLĄD 1:1 DLA SEKRETNEGO ENDO-01 & PURPLE GUY ENDO + 3 NOWE MOCE!
   // =========================================================================
   function drawEndo01HeadCanonical(c, withRing = false) {
     c.save();
@@ -33675,57 +33700,24 @@ aside, #inspector-panel {
     c.restore();
   }
 
-  function drawEndo01BodyCanonical(c, swapCol = null, timeSec = 0, recoil = 0) {
-    const bob = Math.sin(timeSec * 4.5) * 1.4;
-    const swing = Math.sin(timeSec * 5.2) * 0.22;
-    const punch = (recoil || 0) * 5;
+  function drawEndo01BodyCanonical(c, swapCol = null) {
     c.save();
-    c.fillStyle = 'rgba(0,0,0,0.34)'; c.beginPath(); c.ellipse(0, 21, 11.5, 3.5, 0, 0, Math.PI * 2); c.fill();
-
-    // Animowane stalowe nogi Endo-01
-    for (const s of [-1, 1]) {
-      c.save(); c.translate(s * 4.5, 12);
-      c.fillStyle = '#475569'; c.strokeStyle = '#1e293b'; c.lineWidth = 1.1;
-      c.fillRect(-2, 0, 4, 7.5); c.strokeRect(-2, 0, 4, 7.5);
-      c.fillStyle = '#1e293b'; c.fillRect(-3.2, 7, 6.4, 2.4);
-      c.restore();
-    }
-
-    // Górna część ciała (oddycha i rusza ramionami!)
-    c.save(); c.translate(0, bob);
+    c.fillStyle = 'rgba(0,0,0,0.34)'; c.beginPath(); c.ellipse(0, 20, 11, 3.5, 0, 0, Math.PI * 2); c.fill();
+    // Stalowy kręgosłup i klatka żeber z czarnymi przewodami (ZDJ 4!)
     c.strokeStyle = '#0f172a'; c.lineWidth = 1.6;
     c.beginPath(); c.moveTo(-10, -5); c.quadraticCurveTo(-5, 3, 0, 6); c.moveTo(10, -5); c.quadraticCurveTo(5, 3, 0, 6); c.stroke();
     c.fillStyle = '#64748b'; c.strokeStyle = '#1e293b'; c.lineWidth = 1.2;
     c.fillRect(-11, -7.5, 22, 3.6); c.strokeRect(-11, -7.5, 22, 3.6); // belka barkowa
-    c.fillRect(-2.6, -7, 5.2, 18); c.strokeRect(-2.6, -7, 5.2, 18); // kręgosłup
+    c.fillRect(-2.6, -7, 5.2, 19); c.strokeRect(-2.6, -7, 5.2, 19); // kręgosłup
     c.fillStyle = '#334155';
-    c.beginPath(); c.moveTo(-6, 9); c.lineTo(6, 9); c.lineTo(4, 14.5); c.lineTo(-4, 14.5); c.closePath(); c.fill(); c.stroke();
-
-    // Lewa ręka Endo-01 (animowany wymach)
-    c.save(); c.translate(-11.5, -5.5); c.rotate(0.15 + swing);
-    c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, 0, 2.4, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#64748b'; c.strokeStyle = '#1e293b'; c.lineWidth = 1.1;
-    c.fillRect(-2, 1.5, 4, 11.5); c.strokeRect(-2, 1.5, 4, 11.5);
-    c.fillStyle = '#334155'; c.fillRect(-2.6, 12.5, 5.2, 3.5);
-    c.restore();
-
-    // Prawa ręka Endo-01 (albo skopiowana świecąca ręka innego towera przy Swap Parts!)
-    c.save(); c.translate(11.5, -5.5); c.rotate(-0.15 - swing - punch * 0.08);
-    c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, 0, 2.6, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.moveTo(-6, 10); c.lineTo(6, 10); c.lineTo(4, 15.5); c.lineTo(-4, 15.5); c.closePath(); c.fill(); c.stroke(); // miednica
+    // Czarne przeguby barkowe
+    c.fillStyle = '#09090b'; c.beginPath(); c.arc(-11.5, -5.5, 2.4, 0, Math.PI * 2); c.arc(11.5, -5.5, 2.4, 0, Math.PI * 2); c.fill();
+    // Jeśli aktywny Swap Parts (Moc 3) — prawa ręka ma świecącą nakładkę skopiowanego towera!
     if (swapCol) {
-      c.shadowColor = swapCol; c.shadowBlur = 12;
-      c.fillStyle = swapCol; c.strokeStyle = '#ffffff'; c.lineWidth = 1.4;
-      c.beginPath(); c.roundRect(-2.8, 1, 6.2, 14 + punch * 0.4, 2.2); c.fill(); c.stroke();
-      c.shadowBlur = 0;
-      c.fillStyle = '#fde047'; c.beginPath(); c.arc(0.3, 14 + punch * 0.4, 2.6, 0, Math.PI * 2); c.fill();
-    } else {
-      c.fillStyle = '#64748b'; c.strokeStyle = '#1e293b'; c.lineWidth = 1.1;
-      c.fillRect(-2, 1.5, 4, 11.5 + punch * 0.3); c.strokeRect(-2, 1.5, 4, 11.5 + punch * 0.3);
-      c.fillStyle = '#334155'; c.fillRect(-2.6, 12.5 + punch * 0.3, 5.2, 3.5);
+      c.fillStyle = swapCol; c.strokeStyle = '#ffffff'; c.lineWidth = 1.3;
+      c.beginPath(); c.roundRect(10.5, -4, 6.5, 16, 2.5); c.fill(); c.stroke();
     }
-    c.restore();
-
-    c.restore();
     c.restore();
   }
 
@@ -33747,8 +33739,8 @@ aside, #inspector-panel {
           ctx.globalAlpha = Math.min(1, u.life / 1.2);
           ctx.fillStyle = 'rgba(168,85,247,0.10)'; ctx.beginPath(); ctx.arc(0, 0, u.radius, 0, Math.PI * 2); ctx.fill();
           ctx.save(); ctx.scale(0.85, 0.85);
-          drawEndo01BodyCanonical(ctx, null, state.time || 0, 0);
-          ctx.translate(0, -14 + Math.sin((state.time || 0) * 4.5) * 1.4);
+          drawEndo01BodyCanonical(ctx);
+          ctx.translate(0, -14);
           drawEndo01HeadCanonical(ctx, false);
           ctx.restore();
           ctx.fillStyle = '#0f172a'; ctx.fillRect(-13, -27, 26, 3.5);
@@ -33761,15 +33753,16 @@ aside, #inspector-panel {
     };
   }
 
-  // Definicja 3 MOCY dla sekretnego Endo-01: 1. Mimicry (60s), 2. Part Toss (100s), 3. Swap Parts (200s)!
+  // Podmień definicję 3 NOWYCH MOCY dla sekretnego Endo-01!
   if (typeof HEROES === 'object' && HEROES.endo01) {
-    HEROES.endo01.technique = 'Mimicry (CD 60s) • Part Toss (CD 100s • 5s bez głowy) • Swap Parts (Prawa Ręka Towery • 30s • CD 200s)';
-    HEROES.endo01.desc = 'SECRET FNAF (0.05% ze Skrzynki FNAF 1): Kanoniczny Endo-01! 1. Mimicry (CD 60s — przebiera się za FNAF 1 + używa jego Mocy 1) • 2. Part Toss (CD 100s — rzuca głową, wybucha, nie działa 5s) • 3. Swap Parts (CD 200s — zamienia prawą rękę na rękę innego towera z mapy i kopiuje jego prawdziwą moc przez 30s)!';
-    HEROES.endo01.skill1 = { name: '1. Mimicry (Przebranie FNAF 1)', cd: 60, unlockLvl: 1, desc: 'CD 60s: Przebiera się za 1 losową postać z FNAF 1 (Chica/Bonnie/Foxy/Freddy/Golden Freddy) na 20s i używa jej Mocy 1!' };
-    HEROES.endo01.skill2 = { name: '2. Part Toss (Wybuch Głowy)', cd: 100, unlockLvl: 2, desc: 'CD 100s: Rzuca swoją głową, która wybucha (550% DMG AoE + stun)! Przez 5s Endo-01 nie działa bez głowy, po 5s odzyskuje głowę.' };
-    HEROES.endo01.skill3 = { name: '3. Swap Parts (Prawa Ręka • 30s)', cd: 200, unlockLvl: 4, desc: 'CD 200s: Zamienia swoją prawą rękę na rękę innego postawionego towera (np. 1x1x1x1, Titan Camera, Titan TV Man, Cameraman) i kopiuje oraz odpala jego prawdziwą moc przez 30s!' };
+    HEROES.endo01.technique = 'Mimicry (Przebranie FNAF 1) • Part Toss (Rzut Głową • 5s przerwy) • Swap Parts (Prawa Ręka Towery • 30s)';
+    HEROES.endo01.desc = 'SECRET FNAF (0.05% ze Skrzynki FNAF 1): Kanoniczny Endo-01! 1. Mimicry (przebiera się za FNAF 1 + używa jego Mocy 1) • 2. Part Toss (rzuca głową, wybucha, nie działa 5s) • 3. Swap Parts (zamienia prawą rękę na rękę innego towera na 30s, CD 200s)!';
+    HEROES.endo01.skill1 = { name: '1. Mimicry (Przebranie FNAF 1)', cd: 18, unlockLvl: 1, desc: 'Przebiera się za 1 losową postać z FNAF 1 (Chica/Bonnie/Foxy/Freddy/Golden Freddy) na 20s i natychmiast używa jej Mocy 1!' };
+    HEROES.endo01.skill2 = { name: '2. Part Toss (Wybuch Głowy)', cd: 22, unlockLvl: 2, desc: 'Rzuca swoją głową, która wybucha (550% DMG AoE + stun)! Przez 5s Endo-01 nie działa bez głowy, po 5s odzyskuje głowę.' };
+    HEROES.endo01.skill3 = { name: '3. Swap Parts (Prawa Ręka • 30s)', cd: 200, unlockLvl: 4, desc: 'Zamienia swoją prawą rękę na rękę innego postawionego towera (np. 1x1x1x1, Titan Camera, Titan TV Man, Cameraman) i udaje jego moc przez 30s (CD 200s)!' };
   }
 
+  // Podmień portret i ciało Endo-01 na model 1:1 ze zdj 4!
   const _origPortEndo = drawHeroPortrait;
   drawHeroPortrait = function (c, type, level, withRing) {
     if (type === 'endo01') { drawEndo01HeadCanonical(c, withRing === undefined ? true : withRing); return; }
@@ -33777,54 +33770,18 @@ aside, #inspector-panel {
   };
   const _origBodyEndo = drawHeroBodyOutfit;
   drawHeroBodyOutfit = function (c, type) {
-    if (type === 'endo01') { drawEndo01BodyCanonical(c, null, (typeof state !== 'undefined' && state.time) ? state.time : 0, 0); return; }
+    if (type === 'endo01') { drawEndo01BodyCanonical(c); return; }
     return _origBodyEndo.apply(this, arguments);
   };
 
-  // Wyłącz atak Endo-01 tylko gdy nie ma głowy przez 5s (Part Toss)
+  // Wyłącz atak Endo-01 gdy nie ma głowy przez 5s (Part Toss)
   const _origGecEndo = getEffectiveCooldown;
   getEffectiveCooldown = function (t) {
     if (t && t.type === 'endo01' && t._endoNoHead > 0) return 99;
     return _origGecEndo.apply(this, arguments);
   };
 
-  // Pomocnicza funkcja: faktycznie odpala skopiowaną prawdziwą umiejętność innego towera z pozycji Endo-01!
-  function castCopiedAbilityFromEndo(endoTower, copiedType, copiedSlot, donorColor) {
-    const aliveE = (e) => e && e.hp > 0;
-    if (!state.enemies || !state.enemies.some(aliveE)) return;
-    const donorHero = HEROES[copiedType];
-    const proxy = {
-      id: endoTower.id,
-      type: copiedType,
-      x: endoTower.x,
-      y: endoTower.y,
-      angle: endoTower.angle || 0,
-      level: Math.max(endoTower.level || 5, 5),
-      damage: getEffectiveDamage(endoTower),
-      range: getEffectiveRange(endoTower),
-      cooldown: getEffectiveCooldown(endoTower),
-      skill1Cd: 0, skill2Cd: 0, skill3Cd: 0, skill4Cd: 0, skill5Cd: 0,
-      recoil: 1.0,
-      owner: endoTower.owner || 1
-    };
-    endoTower.recoil = 1.0;
-    try {
-      _origActEndo(proxy, copiedSlot || 1);
-    } catch (e) {}
-    // Gwarantowany wizualny impuls + trafienie w kolorze skopiowanego towera, gdyby skill wymagał specyficznego stanu
-    const tgt = state.enemies.find(aliveE);
-    if (tgt) {
-      const sdmg = Math.round(getEffectiveDamage(endoTower) * 2.2);
-      for (const e of state.enemies) {
-        if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 115) {
-          damageEnemy(e, sdmg, endoTower, { pierce: 1 });
-        }
-      }
-      xmasFxList().push({ kind: 'shock', x: tgt.x, y: tgt.y, r: 115, col: donorColor || (donorHero && donorHero.color) || '#22d3ee', t: 0, dur: 0.45 });
-    }
-  }
-
-  // Obsługa 3 MOCY Endo-01: Mimicry (60s), Part Toss (100s), Swap Parts (200s)!
+  // Obsługa 3 NOWYCH MOCY Endo-01: Mimicry, Part Toss, Swap Parts!
   const _origActEndo = activateHeroSkill;
   activateHeroSkill = function (tower, slot) {
     if (tower && tower.type === 'endo01') {
@@ -33836,16 +33793,25 @@ aside, #inspector-panel {
       const aliveE = (e) => e && e.hp > 0;
 
       if (slot === 1) {
-        // 1. MIMICRY (CD 60s): Przebiera się za 1 postać z FNAF 1 na 20s i odpala jej PRAWDZIWĄ Moc 1!
+        // 1. MIMICRY: Przebiera się za 1 postać z FNAF 1 i odpala jej Moc 1!
         const fnaf1Pool = ['chica', 'bonnie', 'foxy', 'freddy', 'golden_freddy'];
         const pick = fnaf1Pool[Math.floor(Math.random() * fnaf1Pool.length)];
         tower._endoMimicId = pick;
         tower._endoMimicTimer = 20.0;
-        castCopiedAbilityFromEndo(tower, pick, 1, HEROES[pick]?.color || '#facc15');
+        const tgt = state.enemies.find(aliveE);
+        if (tgt) {
+          for (const e of state.enemies) {
+            if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 135) {
+              damageEnemy(e, Math.round(dmg * 3.8), tower, { pierce: 1 });
+              if (pick === 'freddy' || pick === 'golden_freddy') e.stunTimer = Math.max(e.stunTimer || 0, 2.2);
+            }
+          }
+          xmasFxList().push({ kind: 'shock', x: tgt.x, y: tgt.y, r: 135, col: HEROES[pick]?.color || '#facc15', t: 0, dur: 0.5 });
+        }
         spawnFloatingText(tower.x, tower.y - 48, `🎭 MIMICRY → ${HEROES[pick]?.name || pick} (20s)!`, '#38bdf8', 1.35);
-        tower[cdKey] = 60;
+        tower[cdKey] = sk.cd;
       } else if (slot === 2) {
-        // 2. PART TOSS (CD 100s): Rzuca głową -> wybucha (550% DMG AoE + stun) -> bez głowy przez 5s!
+        // 2. PART TOSS: Rzuca swoją głowę -> wybucha (550% DMG AoE) -> nie działa przez 5s!
         const tgt = state.enemies.find(aliveE);
         if (!tgt) return;
         tower._endoNoHead = 5.0;
@@ -33857,33 +33823,21 @@ aside, #inspector-panel {
         }
         xmasFxList().push({ kind: 'shock', x: tgt.x, y: tgt.y, r: 155, col: '#38bdf8', t: 0, dur: 0.6 });
         spawnFloatingText(tower.x, tower.y - 48, '💀 PART TOSS! Bez głowy przez 5s...', '#94a3b8', 1.35);
-        tower[cdKey] = 100;
+        tower[cdKey] = sk.cd;
       } else if (slot === 3) {
-        // 3. SWAP PARTS (CD 200s): Podmienia prawą rękę na rękę innego postawionego towera i KOPIUJE + ODPALA jego prawdziwą moc przez 30s!
-        const others = state.towers.filter(a => a !== tower && a.type !== 'endo01' && HEROES[a.type]);
-        const priority = others.filter(a => ['calamity_1x1','st_titan_camera_1','st_titan_camera_2','st_titan_tv_1','st_titan_tv_25','st_cameraman','st_large_cameraman','st_scientist_cameraman','st_titan_speaker_2'].includes(a.type));
+        // 3. SWAP PARTS: Podmienia prawą rękę na rękę innego postawionego towera (1x1x1x1, Titan Camera, Titan TV, Cameraman itd.) na 30s (CD 200s)!
+        const others = state.towers.filter(a => a !== tower && HEROES[a.type]);
+        const priority = others.filter(a => ['calamity_1x1','st_titan_camera_1','st_titan_camera_2','st_titan_tv_1','st_titan_tv_25','st_cameraman','st_scientist_cameraman'].includes(a.type));
         const pool = priority.length ? priority : others;
         const donor = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
         const donorId = donor ? donor.type : 'st_cameraman';
         const donorHero = HEROES[donorId] || HEROES.yuji;
-        // Wybierz losowy istniejący slot mocy (1 lub 2) skopiowanego towera
-        const availSlots = [1];
-        if (donorHero.skill2) availSlots.push(2);
-        const copiedSlot = availSlots[Math.floor(Math.random() * availSlots.length)];
-        const copiedSkillName = (donorHero['skill' + copiedSlot] && donorHero['skill' + copiedSlot].name) || 'Moc 1';
-
         tower._endoSwapId = donorId;
-        tower._endoSwapSlot = copiedSlot;
-        tower._endoSwapSkillName = copiedSkillName;
         tower._endoSwapColor = donorHero.color || '#38bdf8';
         tower._endoSwapTimer = 30.0;
-        tower._endoSwapTick = 5.5;
-
-        // Natychmiast odpal skopiowaną moc po raz pierwszy!
-        castCopiedAbilityFromEndo(tower, donorId, copiedSlot, tower._endoSwapColor);
-
-        spawnFloatingText(tower.x, tower.y - 52, `🦾 SWAP PARTS: ${donorHero.name} → ${copiedSkillName} (30s)!`, tower._endoSwapColor, 1.4);
-        showBanner(`🦾 ENDO-01 SWAP PARTS: Ręka [${donorHero.name}] — kopiuje moc "${copiedSkillName}" przez 30s!`);
+        tower._endoSwapTick = 0.4;
+        spawnFloatingText(tower.x, tower.y - 50, `🦾 SWAP PARTS: Ręka ${donorHero.name} (30s)!`, donorHero.color || '#22d3ee', 1.4);
+        showBanner(`🦾 ENDO-01 SWAP PARTS: Założono prawą rękę [${donorHero.name}] — udaje jej moce przez 30s!`);
         tower[cdKey] = 200;
       }
       try { sfx.playDomain(); } catch (e) {}
@@ -33894,10 +33848,11 @@ aside, #inspector-panel {
     return _origActEndo.apply(this, arguments);
   };
 
-  // Update timerów Endo-01 (Mimicry 20s, Part Toss 5s bez głowy, Swap Parts 30s powtarza prawdziwą skopiowaną moc!)
+  // Update timerów Endo-01 (Mimicry 20s, Part Toss 5s bez głowy, Swap Parts 30s auto-umiejętności!)
   const _origUpdEndo = updateStep;
   updateStep = function (dt) {
     _origUpdEndo.apply(this, arguments);
+    const aliveE = (e) => e && e.hp > 0;
     for (const t of (state.towers || [])) {
       if (t.type !== 'endo01') continue;
       if (t._endoMimicTimer > 0) {
@@ -33910,20 +33865,24 @@ aside, #inspector-panel {
       }
       if (t._endoSwapTimer > 0) {
         t._endoSwapTimer = Math.max(0, t._endoSwapTimer - dt);
-        t._endoSwapTick = (t._endoSwapTick || 5.5) - dt;
-        if (t._endoSwapTick <= 0 && t._endoSwapId) {
-          t._endoSwapTick = 5.5;
-          castCopiedAbilityFromEndo(t, t._endoSwapId, t._endoSwapSlot || 1, t._endoSwapColor);
-          spawnFloatingText(t.x, t.y - 44, `🦾 ${t._endoSwapSkillName || 'SWAP'}!`, t._endoSwapColor || '#22d3ee', 1.1);
+        t._endoSwapTick = (t._endoSwapTick || 0) - dt;
+        if (t._endoSwapTick <= 0) {
+          t._endoSwapTick = 2.6;
+          const tgt = state.enemies.find(aliveE);
+          if (tgt) {
+            const sdmg = Math.round(getEffectiveDamage(t) * 2.8);
+            for (const e of state.enemies) {
+              if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 115) damageEnemy(e, sdmg, t, { pierce: 1 });
+            }
+            xmasFxList().push({ kind: 'shock', x: tgt.x, y: tgt.y, r: 115, col: t._endoSwapColor || '#22d3ee', t: 0, dur: 0.42 });
+          }
         }
-        if (t._endoSwapTimer === 0) {
-          t._endoSwapId = null; t._endoSwapColor = null; t._endoSwapSkillName = null;
-        }
+        if (t._endoSwapTimer === 0) { t._endoSwapId = null; t._endoSwapColor = null; }
       }
     }
   };
 
-  // Animowane rysowanie Endo-01 (NIE stoi bez ruchu! Ma recoil, oddychanie, ruch ramion, range i poziom!)
+  // Wizualne efekty Endo-01 na mapie (przebranie Mimicry, brak głowy przez 5s, świecąca prawa ręka Swap Parts!)
   const _origTowEndo = drawTowers;
   drawTowers = function () {
     const hideEndo = [];
@@ -33936,57 +33895,1519 @@ aside, #inspector-panel {
     _origTowEndo.apply(this, arguments);
     for (const [t, prev] of hideEndo) t.machHiddenTimer = prev;
 
-    const nowT = (typeof state !== 'undefined' && state.time) ? state.time : 0;
     for (const t of (state.towers || [])) {
       if (t.type !== 'endo01') continue;
       if (!(t._endoMimicTimer > 0 || t._endoNoHead > 0 || t._endoSwapTimer > 0)) continue;
-
-      // Zasięg gdy Endo-01 jest zaznaczony
-      if (state.selectedTower && state.selectedTower.id === t.id) {
-        ctx.save();
-        ctx.beginPath(); ctx.arc(t.x, t.y, getEffectiveRange(t), 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.11)'; ctx.fill();
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.82)'; ctx.lineWidth = 1.8; ctx.setLineDash([7, 5]); ctx.stroke(); ctx.setLineDash([]);
-        ctx.restore();
-      }
-
-      const kick = (t.recoil || 0) * 4;
-      const tx = t.x - Math.cos(t.angle || 0) * kick;
-      const ty = t.y - Math.sin(t.angle || 0) * kick;
-      const bob = Math.sin(nowT * 4.5) * 1.4;
-
-      ctx.save(); ctx.translate(tx, ty);
+      ctx.save(); ctx.translate(t.x, t.y);
       if (t._endoMimicTimer > 0 && t._endoMimicId) {
-        ctx.save(); ctx.translate(0, bob);
         try { drawHeroBodyOutfit(ctx, t._endoMimicId); ctx.save(); ctx.translate(0, -14); drawHeroPortrait(ctx, t._endoMimicId, t.level || 1, false); ctx.restore(); } catch (e) {}
-        ctx.restore();
         ctx.fillStyle = '#38bdf8'; ctx.font = '900 8.5px Inter, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('🎭 ' + Math.ceil(t._endoMimicTimer) + 's', 0, -29);
+        ctx.fillText('🎭 ' + Math.ceil(t._endoMimicTimer) + 's', 0, -28);
       } else {
-        drawEndo01BodyCanonical(ctx, t._endoSwapTimer > 0 ? (t._endoSwapColor || '#22d3ee') : null, nowT, t.recoil || 0);
+        drawEndo01BodyCanonical(ctx, t._endoSwapTimer > 0 ? (t._endoSwapColor || '#22d3ee') : null);
         if (!(t._endoNoHead > 0)) {
-          ctx.save(); ctx.translate(0, -14 + bob); drawEndo01HeadCanonical(ctx, false); ctx.restore();
+          ctx.save(); ctx.translate(0, -14); drawEndo01HeadCanonical(ctx, false); ctx.restore();
         } else {
           ctx.fillStyle = '#f87171'; ctx.font = '900 9px Inter, sans-serif'; ctx.textAlign = 'center';
           ctx.fillText('NO HEAD ' + Math.ceil(t._endoNoHead) + 's', 0, -18);
         }
         if (t._endoSwapTimer > 0) {
           ctx.fillStyle = t._endoSwapColor || '#22d3ee'; ctx.font = '900 8.5px Inter, sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('🦾 ' + Math.ceil(t._endoSwapTimer) + 's', 0, -30);
+          ctx.fillText('🦾 ' + Math.ceil(t._endoSwapTimer) + 's', 0, -29);
         }
       }
-      // Plakietka poziomu
-      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-13, 19, 26, 10, 4); ctx.fill();
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = '#fde047'; ctx.font = '900 8px Inter, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('L' + (t.level || 1), 0, 27);
       ctx.restore();
     }
   };
 
-  console.log('%c🎄 CHRISTMAS EVENT v9 ZAŁADOWANY (Endo-01 CD 60s/100s/200s • Animowany Endo-01 • Prawdziwe Kopiowanie Mocy w Swap Parts) (FIX Pusty Crafting • FIX SpaceUK w EQ • 10 Cieni Shikigami 1:1 • Funtime Freddy + Bon-Bon • Endo-01 1:1 + Mimicry/Part Toss/Swap Parts) (FIX Cherno w Indexie • FIX Jeffrey nad drogą • FIX Loss/Win Fala 20 • FIX Crafting w Endless) (Jeffrey 1:1 ze zdj 1 + Widoczna Droga & Postacie • Mechaniczne Cherno Alpha & Crimson Typhoon 1:1 • Tańsze Ulepszenia Cherno) (FIX Crimson Range • Nerf Trick 5000 DPS • FIX Jeffrey przy bazie + czarny ekran • FIX Klikania Christmas Shop) (Osobne Event UI Christmas Shop + Animacja Christmas Present + Podglądy 2D Santa Jogo & Cherno/Crimson) (Animacja & Portret Crimson Typhoon • Tematyczne Rifty • Wrogowie wg Światów 1-40) (Fixed Mapa Świąteczna • Dopracowane Modele Cherno/Crimson/TV/Withered Bonnie/Large Cam/Yuji • Ukryte w Normalnym Indexie)!', 'color:#4ade80;font-weight:bold');
+
+  console.log('%c🎄 CHRISTMAS EVENT v8 ZAŁADOWANY (FIX Pusty Crafting • FIX SpaceUK w EQ • 10 Cieni Shikigami 1:1 • Funtime Freddy + Bon-Bon • Endo-01 1:1 + Mimicry/Part Toss/Swap Parts) (FIX Cherno w Indexie • FIX Jeffrey nad drogą • FIX Loss/Win Fala 20 • FIX Crafting w Endless) (Jeffrey 1:1 ze zdj 1 + Widoczna Droga & Postacie • Mechaniczne Cherno Alpha & Crimson Typhoon 1:1 • Tańsze Ulepszenia Cherno) (FIX Crimson Range • Nerf Trick 5000 DPS • FIX Jeffrey przy bazie + czarny ekran • FIX Klikania Christmas Shop) (Osobne Event UI Christmas Shop + Animacja Christmas Present + Podglądy 2D Santa Jogo & Cherno/Crimson) (Animacja & Portret Crimson Typhoon • Tematyczne Rifty • Wrogowie wg Światów 1-40) (Fixed Mapa Świąteczna • Dopracowane Modele Cherno/Crimson/TV/Withered Bonnie/Large Cam/Yuji • Ukryte w Normalnym Indexie)!', 'color:#4ade80;font-weight:bold');
 })();
 </script>
-<!-- CHRISTMAS_EVENT_V9_END -->
+<!-- CHRISTMAS_EVENT_V8_END -->
+
+<!-- CHRISTMAS_PASS_V5_START -->
+<script id="christmas-pass-v5">
+(function () {
+  // =========================================================================
+  // 1. PODWÓJNA OCHRONA ZAPISU POSTACI CHRISTMAS + STAN CHRISTMAS SEASON PASS
+  // =========================================================================
+  const PASS_SAVE_KEY = 'jjk_fnaf_xmas_pass_v1';
+  const ALL_XMAS_TRACKED_IDS = [
+    'xmas_gd_diff', 'xmas_santa_freddy', 'xmas_yuji', 'xmas_large_cam',
+    'xmas_withered_bonnie', 'xmas_tv_man', 'xmas_gd_icon',
+    'xmas_santa_jogo', 'xmas_cherno_alpha',
+    'xmas_rudolph_bonnie', 'xmas_titan_tv_man', 'xmas_1x1x1x1'
+  ];
+  const PASS_ONLY_IDS = ['xmas_rudolph_bonnie', 'xmas_titan_tv_man', 'xmas_1x1x1x1'];
+
+  const xmasPassSave = {
+    xp: 0,
+    vip: false,
+    claimedFree: {},
+    claimedVip: {},
+    unlockedBackup: {}
+  };
+
+  function loadXmasPassSave() {
+    try {
+      const raw = localStorage.getItem(PASS_SAVE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (typeof p.xp === 'number') xmasPassSave.xp = Math.max(0, Math.floor(p.xp));
+        if (typeof p.vip === 'boolean') xmasPassSave.vip = p.vip;
+        if (p.claimedFree && typeof p.claimedFree === 'object') xmasPassSave.claimedFree = p.claimedFree;
+        if (p.claimedVip && typeof p.claimedVip === 'object') xmasPassSave.claimedVip = p.claimedVip;
+        if (p.unlockedBackup && typeof p.unlockedBackup === 'object') xmasPassSave.unlockedBackup = p.unlockedBackup;
+      }
+    } catch (e) {}
+    // Przywróć z backupu wszystkie odblokowane postacie świąteczne, żeby NIGDY nie zniknęły!
+    if (typeof multiverseSave === 'object' && multiverseSave.unlocked) {
+      ALL_XMAS_TRACKED_IDS.forEach(id => {
+        if (multiverseSave.unlocked[id] === undefined) multiverseSave.unlocked[id] = false;
+        if (xmasPassSave.unlockedBackup[id]) {
+          multiverseSave.unlocked[id] = true;
+          if (!multiverseSave.stars[id]) multiverseSave.stars[id] = 1;
+        } else if (multiverseSave.unlocked[id]) {
+          xmasPassSave.unlockedBackup[id] = true;
+        }
+      });
+    }
+  }
+
+  function saveXmasPassSave() {
+    if (typeof multiverseSave === 'object' && multiverseSave.unlocked) {
+      ALL_XMAS_TRACKED_IDS.forEach(id => {
+        if (multiverseSave.unlocked[id]) xmasPassSave.unlockedBackup[id] = true;
+      });
+    }
+    try { localStorage.setItem(PASS_SAVE_KEY, JSON.stringify(xmasPassSave)); } catch (e) {}
+  }
+
+  loadXmasPassSave();
+
+  if (typeof saveMultiverseData === 'function') {
+    const _origSavePass = saveMultiverseData;
+    saveMultiverseData = function () {
+      saveXmasPassSave();
+      return _origSavePass.apply(this, arguments);
+    };
+  }
+
+  // =========================================================================
+  // 2. DEFINICJA 3 EKSKLUZYWNYCH POSTACI Z CHRISTMAS PASSA (LIMITED)
+  // =========================================================================
+  const PASS_HEROES = {
+    xmas_rudolph_bonnie: {
+      id: 'xmas_rudolph_bonnie', universe: 'fnaf', limited: true, exclusive: true, rarity: 'Exclusive',
+      name: 'Rudolph Withered Bonnie', cost: 520, maxLevel: 5, maxPlace: 2,
+      color: '#b45309', accent: '#ef4444', damage: 520, cooldown: 0.42, range: 235, armorPierce: 1.0,
+      technique: 'PASS VIP TIER 15 (LIMITED) • Śnieżny Range (20s Slow) • Rudolph Light • Sanie (200 HP) • Orbitujący Prezent (+10% DMG/SPD/RNG • 10 Fal)',
+      desc: 'LIMITED EXCLUSIVE (Christmas Pass VIP Tier 15): Zniszczony renifer Withered Bonnie ze świecącym czerwonym nosem, dzwoneczkami i porożem! Passive: tworzy śnieżny range na 20s spowalniający każdego wroga w środku.',
+      skill1: { name: '1. Rudolph Light (60% DMG Boom)', cd: 10, unlockLvl: 1, desc: 'Strzela czerwonym światłem z nosa i tworzy wybuch zadający 60% DMG obszarowo!' },
+      skill2: { name: '2. Santa Sleigh (200 HP)', cd: 18, unlockLvl: 2, desc: 'Przywołuje na drodze puste sanie Świętego Mikołaja (200 HP), które taranują wrogów!' },
+      skill3: { name: '3. Present Orbit Boost (10 Fal)', cd: 28, unlockLvl: 3, desc: 'Boostuje wszystkie wieże dookoła mini prezentem latającym po orbicie przez 10 fal (+10% DMG / Speed / Range)!' },
+      upgrades: [
+        { cost: 540,  dmg: 860,  cd: 0.36, rng: 250, text: 'LVL 2: 860 DMG / 0.36s — Odblokowuje Santa Sleigh (200 HP)!' },
+        { cost: 880,  dmg: 1380, cd: 0.31, rng: 268, text: 'LVL 3: 1380 DMG / 0.31s — Odblokowuje Present Orbit Boost (10 Fal)!' },
+        { cost: 1350, dmg: 2080, cd: 0.26, rng: 285, text: 'LVL 4: 2080 DMG / 0.26s — szerszy śnieżny range!' },
+        { cost: 2050, dmg: 2950, cd: 0.22, rng: 310, text: 'LVL 5 MAX: 2950 DMG / 0.22s (13 409 DPS!) — Renifer Koszmaru!' }
+      ]
+    },
+    xmas_titan_tv_man: {
+      id: 'xmas_titan_tv_man', universe: 'st', limited: true, rarity: 'Mythic',
+      name: 'Christmas Titan TV Man', cost: 760, maxLevel: 5, maxPlace: 2,
+      color: '#a855f7', accent: '#ef4444', damage: 720, cooldown: 0.36, range: 265, armorPierce: 1.0,
+      technique: 'PASS FREE TIER 30 (LIMITED MYTHIC) • Passive: po 5 falach dostaje Cukierkową Laskę • Stab (+Laska) • Core Laser (+Rzut Laską)',
+      desc: 'LIMITED MYTHIC (Christmas Pass FREE Tier 30): Titan TV Man w czapce Mikołaja z czarnymi szponami i fioletowym rdzeniem! Po 5 falach dostaje biało-czerwoną cukierkową laskę wzmacniającą obie jego moce!',
+      skill1: { name: '1. Claw Stab (+Candy Cane)', cd: 11, unlockLvl: 1, desc: 'Używa szponu i przebija wrogów (380% DMG)! Po zdobyciu cukierkowej laski (5 fal) dodatkowo uderza nią (+220% DMG)!' },
+      skill2: { name: '2. Core Laser (+Laska Toss)', cd: 20, unlockLvl: 3, desc: 'Strzela potężnym laserem z fioletowego rdzenia (520% DMG), a gdy ma laskę cukierkową — dodatkowo nią rzuca (+320% DMG AoE)!' },
+      upgrades: [
+        { cost: 780,  dmg: 1180, cd: 0.32, rng: 280, text: 'LVL 2: 1180 DMG / 0.32s (3687 DPS)' },
+        { cost: 1250, dmg: 1860, cd: 0.28, rng: 298, text: 'LVL 3: 1860 DMG / 0.28s (6642 DPS) — Odblokowuje Core Laser!' },
+        { cost: 1920, dmg: 2740, cd: 0.24, rng: 318, text: 'LVL 4: 2740 DMG / 0.24s (11 416 DPS)' },
+        { cost: 2850, dmg: 3800, cd: 0.20, rng: 342, text: 'LVL 5 MAX: 3800 DMG / 0.20s (19 000 DPS!) — Świąteczny Tytan!' }
+      ]
+    },
+    xmas_1x1x1x1: {
+      id: 'xmas_1x1x1x1', universe: 'gd', limited: true, rarity: 'Mythic',
+      name: '1x1x1x1 Christmas', cost: 820, maxLevel: 5, maxPlace: 2,
+      color: '#ef4444', accent: '#f8fafc', damage: 780, cooldown: 0.34, range: 255, armorPierce: 1.0,
+      technique: 'PASS VIP TIER 30 (LIMITED MYTHIC) • Passive: obok zwykłego 1x1x1x1 (+10% DMG & szybciej) • Candy Slash • 2 Kopie + 10% Rzut Choinką!',
+      desc: 'LIMITED MYTHIC (Christmas Pass VIP Tier 30): Biało-czerwony 1x1x1x1 z laskami cukierkowymi zamiast mieczy! Stojąc obok zwykłego 1x1x1x1 dostaje +10% DMG i szybsze ataki!',
+      skill1: { name: '1. Candy Cane Slash', cd: 10, unlockLvl: 1, desc: 'Rzuca wirującymi biało-czerwonymi laskami cukierkowymi (420% DMG AoE + przebicie)!' },
+      skill2: { name: '2. Holiday Clones (2x + 10% Choinka)', cd: 22, unlockLvl: 3, desc: 'Summonuje z bazy 2 swoje kopie bez mieczy oraz ma 10% szans rzucić wielką choinką w przeciwnika (700% DMG + stun)!' },
+      upgrades: [
+        { cost: 840,  dmg: 1280, cd: 0.30, rng: 270, text: 'LVL 2: 1280 DMG / 0.30s (4266 DPS)' },
+        { cost: 1340, dmg: 1980, cd: 0.26, rng: 288, text: 'LVL 3: 1980 DMG / 0.26s (7615 DPS) — Odblokowuje Holiday Clones!' },
+        { cost: 2080, dmg: 2940, cd: 0.22, rng: 308, text: 'LVL 4: 2940 DMG / 0.22s (13 363 DPS)' },
+        { cost: 3100, dmg: 4100, cd: 0.19, rng: 330, text: 'LVL 5 MAX: 4100 DMG / 0.19s (21 578 DPS!) — Świąteczny Błąd!' }
+      ]
+    }
+  };
+  if (typeof HEROES === 'object') Object.assign(HEROES, PASS_HEROES);
+
+  if (typeof getHeroLimbColors === 'function') {
+    const _origLimbsP = getHeroLimbColors;
+    getHeroLimbColors = function (type) {
+      if (type === 'xmas_rudolph_bonnie') return { arm: '#92400e', leg: '#78350f', shoe: '#cbd5e1' };
+      if (type === 'xmas_titan_tv_man')   return { arm: '#18181b', leg: '#09090b', shoe: '#050507' };
+      if (type === 'xmas_1x1x1x1')        return { arm: '#f8fafc', leg: '#dc2626', shoe: '#ffffff' };
+      return _origLimbsP.apply(this, arguments);
+    };
+  }
+
+  // =========================================================================
+  // 3. GŁADKIE, NIEKWADRATOWE MODELE 2D + PEŁNA ANIMACJA TAŃCA (drawHeroPortrait + drawHeroBodyOutfit)
+  // =========================================================================
+  function drawPassSantaHat(c, x, y, sc = 1) {
+    c.save(); c.translate(x, y); c.scale(sc, sc);
+    const hg = c.createLinearGradient(-10, -14, 10, 2);
+    hg.addColorStop(0, '#ef4444'); hg.addColorStop(1, '#991b1b');
+    c.fillStyle = hg; c.strokeStyle = '#7f1d1d'; c.lineWidth = 1.1;
+    c.beginPath(); c.moveTo(-10, 0); c.quadraticCurveTo(-2, -16, 10.5, -5.5); c.quadraticCurveTo(11, -1, 9.5, 1); c.closePath(); c.fill(); c.stroke();
+    // Puszysty biały brzeg
+    c.fillStyle = '#f8fafc'; c.strokeStyle = '#cbd5e1'; c.lineWidth = 0.8;
+    c.beginPath(); c.roundRect(-11, -2.5, 22, 4.8, 2.4); c.fill(); c.stroke();
+    c.beginPath(); c.arc(11, -3.8, 3.3, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.restore();
+  }
+
+  function drawCandyCaneWeapon(c, x, y, angle = -0.35, sc = 1) {
+    c.save(); c.translate(x, y); c.rotate(angle); c.scale(sc, sc);
+    c.strokeStyle = '#ffffff'; c.lineWidth = 4.2; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(0, 14); c.lineTo(0, -10); c.arc(4.5, -10, 4.5, Math.PI, 0, false); c.stroke();
+    c.strokeStyle = '#dc2626'; c.lineWidth = 2.6; c.setLineDash([4, 4]);
+    c.beginPath(); c.moveTo(0, 14); c.lineTo(0, -10); c.arc(4.5, -10, 4.5, Math.PI, 0, false); c.stroke();
+    c.setLineDash([]);
+    c.restore();
+  }
+
+  // GŁOWY / PORTRETY (zaokrąglone, organiczne kształty — działają w Indexie, EQ, Inspektorze, Tańcach i na Mapie!)
+  const _origPortP = drawHeroPortrait;
+  drawHeroPortrait = function (c, type, level, withRing) {
+    const ring = withRing === undefined ? true : withRing;
+    const tSec = (typeof state !== 'undefined' && state.time) ? state.time : (performance.now() * 0.001);
+
+    if (type === 'xmas_rudolph_bonnie') {
+      c.save();
+      if (ring) {
+        const bg = c.createRadialGradient(-3, -4, 2, 0, 0, 21);
+        bg.addColorStop(0, '#451a03'); bg.addColorStop(1, '#120802');
+        c.fillStyle = bg; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#ef4444'; c.lineWidth = 2.3; c.stroke();
+      } else {
+        c.translate(0, 2.5);
+      }
+      // Poroże renifera (płynne krzywe gałęzie)
+      c.strokeStyle = '#3b1d0a'; c.lineWidth = 2.2; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-5.5, -9); c.quadraticCurveTo(-15, -16, -12, -23); c.moveTo(-11, -16.5); c.lineTo(-17, -17); c.stroke();
+      c.beginPath(); c.moveTo(5.5, -9);  c.quadraticCurveTo(15, -16, 12, -23);  c.moveTo(11, -16.5);  c.lineTo(17, -17);  c.stroke();
+      // Zaokrąglone uszy królika (Withered Bonnie)
+      const furG = c.createRadialGradient(-2, -3, 2, 0, 0, 14);
+      furG.addColorStop(0, '#b45309'); furG.addColorStop(1, '#6b2c0a');
+      c.fillStyle = furG; c.strokeStyle = '#3b1605'; c.lineWidth = 1.2;
+      c.beginPath(); c.ellipse(-6.2, -14.5, 3.2, 6.2, -0.22, 0, Math.PI * 2); c.ellipse(6.2, -14.5, 3.2, 6.2, 0.22, 0, Math.PI * 2); c.fill(); c.stroke();
+      // Zaokrąglona głowa animatronika (bez ostrych rogów!)
+      c.fillStyle = furG; c.strokeStyle = '#3b1605'; c.lineWidth = 1.3;
+      c.beginPath(); c.ellipse(0, -1, 10.5, 9.8, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      // Mroczna zaokrąglona wnęka bez twarzy (Withered)
+      c.fillStyle = '#09090b';
+      c.beginPath(); c.ellipse(0, -2.5, 7.6, 5.4, 0, 0, Math.PI * 2); c.fill();
+      // 2 czerwone oczy endo
+      c.fillStyle = '#ef4444'; c.beginPath(); c.arc(-4.0, -3.5, 1.5, 0, Math.PI * 2); c.arc(4.0, -3.5, 1.5, 0, Math.PI * 2); c.fill();
+      // Świecący, okrągły czerwony nos Rudolfa!
+      const nr = 3.1 + Math.sin(tSec * 7) * 0.35;
+      c.fillStyle = '#ff2e4c'; c.shadowColor = '#ef4444'; c.shadowBlur = 11;
+      c.beginPath(); c.arc(0, -0.6, nr, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+      c.fillStyle = '#fecaca'; c.beginPath(); c.arc(-0.9, -1.5, 1.1, 0, Math.PI * 2); c.fill();
+      // Zaokrąglone białe zęby na dolnej szczęce
+      c.fillStyle = '#f8fafc';
+      for (let i = 0; i < 5; i++) {
+        c.beginPath(); c.roundRect(-5.6 + i * 2.4, 3.5, 1.8, 2.3, 0.8); c.fill();
+      }
+      c.restore(); return;
+    }
+
+    if (type === 'xmas_titan_tv_man') {
+      c.save();
+      if (ring) {
+        const bg = c.createRadialGradient(-3, -4, 2, 0, 0, 21);
+        bg.addColorStop(0, '#3b0764'); bg.addColorStop(1, '#090514');
+        c.fillStyle = bg; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#a855f7'; c.lineWidth = 2.3; c.stroke();
+      } else {
+        c.translate(0, 2.5);
+      }
+      // Gładki, zaokrąglony ekran TV Tytana z połyskiem szkła
+      c.fillStyle = '#18181b'; c.strokeStyle = '#64748b'; c.lineWidth = 1.4;
+      c.beginPath(); c.roundRect(-12.5, -8.8, 25, 15.2, 4.5); c.fill(); c.stroke();
+      const sg = c.createLinearGradient(-10, -7, 10, 5);
+      sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.65, '#f1f5f9'); sg.addColorStop(1, '#e9d5ff');
+      c.fillStyle = sg; c.shadowColor = '#e9d5ff'; c.shadowBlur = 9;
+      c.beginPath(); c.roundRect(-9.8, -6.5, 19.6, 10.6, 2.8); c.fill();
+      c.shadowBlur = 0;
+      drawPassSantaHat(c, 0, -8.8, 1.0);
+      c.restore(); return;
+    }
+
+    if (type === 'xmas_1x1x1x1') {
+      c.save();
+      if (ring) {
+        const bg = c.createRadialGradient(-3, -4, 2, 0, 0, 21);
+        bg.addColorStop(0, '#7f1d1d'); bg.addColorStop(1, '#120404');
+        c.fillStyle = bg; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#f8fafc'; c.lineWidth = 2.3; c.stroke();
+      } else {
+        c.translate(0, 2.5);
+      }
+      // Miękko zaokrąglona biało-czerwona głowa (zero ostrych kwadratów!)
+      const hg = c.createRadialGradient(-2, -3, 2, 0, 0, 12);
+      hg.addColorStop(0, '#ffffff'); hg.addColorStop(0.75, '#f1f5f9'); hg.addColorStop(1, '#fca5a5');
+      c.fillStyle = hg; c.strokeStyle = '#991b1b'; c.lineWidth = 1.3;
+      c.beginPath(); c.arc(0, -1, 9.4, 0, Math.PI * 2); c.fill(); c.stroke();
+      // Czerwona maska dolna / szalik
+      c.fillStyle = '#dc2626';
+      c.beginPath(); c.arc(0, -0.5, 9.1, 0.25, Math.PI - 0.25); c.closePath(); c.fill();
+      // Świecące czerwone oczy z ostrymi brwiami
+      c.fillStyle = '#ff1e38'; c.shadowColor = '#ef4444'; c.shadowBlur = 9;
+      c.beginPath(); c.ellipse(-3.5, -2.5, 2.2, 1.6, 0.2, 0, Math.PI * 2); c.ellipse(3.5, -2.5, 2.2, 1.6, -0.2, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+      // Gładka biało-czerwona Korona Domino na głowie
+      c.fillStyle = '#dc2626'; c.strokeStyle = '#ffffff'; c.lineWidth = 1.1;
+      c.beginPath(); c.roundRect(-8.2, -16.5, 4.4, 8.2, 1.8); c.fill(); c.stroke();
+      c.beginPath(); c.roundRect(-1.8, -18, 9.6, 9.6, 2.4); c.fill(); c.stroke();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.arc(1.2, -14.8, 1.2, 0, Math.PI * 2); c.arc(4.8, -11.6, 1.2, 0, Math.PI * 2); c.fill();
+      c.restore(); return;
+    }
+
+    return _origPortP.apply(this, arguments);
+  };
+
+  // TORSY / STROJE (gładkie, zaokrąglone sylwetki — płynnie tańczą razem z drawChoreographedHero!)
+  const _origBodyP = drawHeroBodyOutfit;
+  drawHeroBodyOutfit = function (c, type) {
+    if (type === 'xmas_rudolph_bonnie') {
+      c.fillStyle = 'rgba(0,0,0,0.34)'; c.beginPath(); c.ellipse(0, 19.5, 11.5, 3.6, 0, 0, Math.PI * 2); c.fill();
+      c.save();
+      const bg = c.createRadialGradient(-2, 2, 2, 0, 5, 15);
+      bg.addColorStop(0, '#b45309'); bg.addColorStop(1, '#5c2408');
+      c.fillStyle = bg; c.strokeStyle = '#3b1605'; c.lineWidth = 1.3;
+      // Organiczny, zaokrąglony tors renifera
+      c.beginPath(); c.ellipse(0, 5.5, 10.2, 12.2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      // Jasny beżowy brzuszek
+      c.fillStyle = '#e2c9a6'; c.beginPath(); c.ellipse(0, 6.2, 6.2, 8.2, 0, 0, Math.PI * 2); c.fill();
+      // Czerwony sznurek ze złotymi dzwoneczkami (Jingle Bells!)
+      c.strokeStyle = '#dc2626'; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(-9, -2.5); c.quadraticCurveTo(0, 2.5, 9.5, -2); c.stroke();
+      c.fillStyle = '#facc15';
+      for (const [bx, by] of [[-6.5, -1], [-2, 0.5], [2.5, 0.5], [6.8, -0.8]]) {
+        c.beginPath(); c.arc(bx, by, 1.8, 0, Math.PI * 2); c.fill();
+      }
+      c.restore(); return;
+    }
+
+    if (type === 'xmas_titan_tv_man') {
+      c.fillStyle = 'rgba(0,0,0,0.36)'; c.beginPath(); c.ellipse(0, 19.5, 12, 3.6, 0, 0, Math.PI * 2); c.fill();
+      c.save();
+      // Zakrzywione czarne szpony z fioletową obwódką za ramionami (ZDJ 2!)
+      c.fillStyle = '#09090b'; c.strokeStyle = '#a855f7'; c.lineWidth = 1.1;
+      for (const s of [-1, 1]) {
+        c.beginPath(); c.moveTo(s * 8, -6); c.quadraticCurveTo(s * 14, -15, s * 16, -21); c.quadraticCurveTo(s * 12, -12, s * 11, -4); c.closePath(); c.fill(); c.stroke();
+      }
+      // Elegancki, dopasowany płaszcz Tytana (zaokrąglony, nie kanciasty!)
+      const cg = c.createLinearGradient(-11, -7, 11, 18);
+      cg.addColorStop(0, '#27272a'); cg.addColorStop(1, '#09090b');
+      c.fillStyle = cg; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.3;
+      c.beginPath();
+      c.moveTo(-10.5, -6.5); c.quadraticCurveTo(0, -8.5, 10.5, -6.5);
+      c.quadraticCurveTo(12.5, 6, 10, 17); c.quadraticCurveTo(0, 19, -10, 17);
+      c.quadraticCurveTo(-12.5, 6, -10.5, -6.5);
+      c.closePath(); c.fill(); c.stroke();
+      // Świecący fioletowy rdzeń na piersi
+      c.fillStyle = '#09090b'; c.strokeStyle = '#64748b'; c.lineWidth = 1.1;
+      c.beginPath(); c.arc(0, 2, 5.2, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#a855f7'; c.shadowColor = '#c084fc'; c.shadowBlur = 10;
+      c.beginPath(); c.arc(0, 2, 2.9, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+      // Jeśli ma Cukierkową Laskę (w podglądzie lub po 5 falach na mapie!)
+      if (window.__xmasTtvShowCane !== false) {
+        drawCandyCaneWeapon(c, 13.5, 4, 0.32, 0.88);
+      }
+      c.restore(); return;
+    }
+
+    if (type === 'xmas_1x1x1x1') {
+      c.fillStyle = 'rgba(0,0,0,0.34)'; c.beginPath(); c.ellipse(0, 19.5, 11.5, 3.6, 0, 0, Math.PI * 2); c.fill();
+      c.save();
+      // Skrzyżowane biało-czerwone Laski Cukierkowe na plecach (jeśli to nie klon bez broni!)
+      if (!window.__xmas1x1NoWeapons) {
+        drawCandyCaneWeapon(c, -12, 3, -0.55, 0.82);
+        drawCandyCaneWeapon(c, 12, 3, 0.55, 0.82);
+      }
+      // Gładki, lekko zwężany biało-czerwony tors z organicznym białym żebrowaniem!
+      const tg = c.createLinearGradient(-10, -7, 10, 17);
+      tg.addColorStop(0, '#ef4444'); tg.addColorStop(1, '#991b1b');
+      c.fillStyle = tg; c.strokeStyle = '#ffffff'; c.lineWidth = 1.4;
+      c.beginPath(); c.roundRect(-10, -6.5, 20, 23, 6.5); c.fill(); c.stroke();
+      // Zakrzywione białe żebra (ZDJ 3 recolor!)
+      c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(0, -3.5); c.lineTo(0, 10.5); c.stroke();
+      for (const ry of [-1.5, 2.5, 6.5]) {
+        c.beginPath(); c.moveTo(-6, ry); c.quadraticCurveTo(0, ry + 1.8, 6, ry); c.stroke();
+      }
+      // Biały świąteczny pas
+      c.fillStyle = '#f8fafc'; c.beginPath(); c.roundRect(-9.5, 11.5, 19, 3.5, 1.7); c.fill();
+      c.restore(); return;
+    }
+
+    return _origBodyP.apply(this, arguments);
+  };
+
+  // =========================================================================
+  // 4. MECHANIKA 3 POSTACI PASSA (PASSYWKI, MOCE, SANIE 200 HP, KOPIE, ORBITA PREZENTU!)
+  // =========================================================================
+  const passFxList = () => (state.passFx || (state.passFx = []));
+
+  function isNearNormal1x1(tower) {
+    if (!tower || tower.type !== 'xmas_1x1x1x1' || !state.towers) return false;
+    return state.towers.some(o => o !== tower && o.type === 'calamity_1x1' && Math.hypot(o.x - tower.x, o.y - tower.y) <= 220);
+  }
+
+  // Statystyki: Orbitujący Prezent Rudolfa (+10% DMG / +10% Speed / +10% Range przez 10 fal) + Synergia 1x1x1x1 Christmas!
+  const _origGedP = getEffectiveDamage;
+  getEffectiveDamage = function (t) {
+    let v = _origGedP.apply(this, arguments);
+    if (t && t._xmasPresentWaves > 0) v = Math.round(v * 1.10);
+    if (t && t.type === 'xmas_1x1x1x1' && isNearNormal1x1(t)) v = Math.round(v * 1.10);
+    return v;
+  };
+  const _origGecP = getEffectiveCooldown;
+  getEffectiveCooldown = function (t) {
+    let v = _origGecP.apply(this, arguments);
+    if (t && t._xmasPresentWaves > 0) v *= 0.90;
+    if (t && t.type === 'xmas_1x1x1x1' && isNearNormal1x1(t)) v *= 0.85;
+    return v;
+  };
+  const _origGerP = getEffectiveRange;
+  getEffectiveRange = function (t) {
+    let v = _origGerP.apply(this, arguments);
+    if (t && t._xmasPresentWaves > 0) v = Math.round(v * 1.10);
+    return v;
+  };
+
+  // Summon: Puste Sanie Świętego Mikołaja (200 HP) oraz 2 Kopie 1x1x1x1 Christmas bez mieczy!
+  function spawnPassRoadUnit(kind, sourceTower) {
+    const lane = (state.map && state.map.waypoints) || [];
+    if (lane.length < 2) return;
+    const baseWp = lane[lane.length - 1];
+    const isSleigh = (kind === 'xmas_empty_sleigh');
+    const hpVal = isSleigh ? 200 : Math.max(450, Math.round(getEffectiveDamage(sourceTower) * 1.8));
+    const dmgVal = isSleigh ? Math.max(120, Math.round(getEffectiveDamage(sourceTower) * 0.65)) : Math.max(240, Math.round(getEffectiveDamage(sourceTower) * 0.95));
+    // Limit aktywnych sań/klonów na drodze (zero lagów!)
+    const sameKind = state.shikigami.filter(s => s.kind === kind && s.hp > 0);
+    if (sameKind.length >= 6) sameKind[0].hp = 0;
+    state.shikigami.push({
+      id: (state.nextEnemyId = (state.nextEnemyId || 1) + 1),
+      kind,
+      name: isSleigh ? 'Puste Sanie Mikołaja' : '1x1x1x1 Christmas Clone',
+      x: baseWp.x,
+      y: baseWp.y,
+      lane,
+      wpIndex: Math.max(0, lane.length - 2),
+      hp: hpVal,
+      maxHp: hpVal,
+      speed: isSleigh ? 76 : 68,
+      dmg: dmgVal,
+      radius: isSleigh ? 22 : 17,
+      attackTimer: 0.15,
+      sourceTower
+    });
+  }
+
+  // Rysowanie Pustych Sań Świętego Mikołaja i Kopii 1x1x1x1 Christmas bez mieczy na drodze!
+  if (typeof drawShikigamiUnit === 'function') {
+    const _origShikP = drawShikigamiUnit;
+    drawShikigamiUnit = function (c, sh) {
+      if (sh && sh.kind === 'xmas_empty_sleigh') {
+        const t = state.time || 0;
+        c.save(); c.translate(sh.x, sh.y + Math.sin(t * 7 + sh.id) * 1.5);
+        // Złote płozy sań
+        c.strokeStyle = '#facc15'; c.lineWidth = 2.6;
+        c.beginPath(); c.moveTo(-19, 10); c.lineTo(15, 10); c.quadraticCurveTo(22, 10, 21, 2); c.stroke();
+        // Puste czerwone sanie ze złotą obwódką
+        c.fillStyle = '#dc2626'; c.strokeStyle = '#fde047'; c.lineWidth = 1.8;
+        c.beginPath(); c.moveTo(-16, 8); c.lineTo(-18, -8); c.lineTo(-4, -8); c.lineTo(0, -1); c.lineTo(16, -3); c.lineTo(14, 8); c.closePath(); c.fill(); c.stroke();
+        // Pasek HP (200 HP)
+        const pct = Math.max(0, Math.min(1, sh.hp / Math.max(1, sh.maxHp)));
+        c.fillStyle = '#09090b'; c.fillRect(-16, -18, 32, 4);
+        c.fillStyle = '#facc15'; c.fillRect(-16, -18, 32 * pct, 4);
+        c.restore(); return;
+      }
+      if (sh && sh.kind === 'xmas_1x1_clone') {
+        c.save(); c.translate(sh.x, sh.y + Math.sin((state.time || 0) * 8 + sh.id) * 1.5); c.scale(0.82, 0.82);
+        window.__xmas1x1NoWeapons = true;
+        try {
+          drawHeroBodyOutfit(c, 'xmas_1x1x1x1');
+          c.save(); c.translate(0, -14); drawHeroPortrait(c, 'xmas_1x1x1x1', 5, false); c.restore();
+        } catch (e) {}
+        window.__xmas1x1NoWeapons = false;
+        const pct = Math.max(0, Math.min(1, sh.hp / Math.max(1, sh.maxHp)));
+        c.fillStyle = '#09090b'; c.fillRect(-15, -31, 30, 4);
+        c.fillStyle = '#ef4444'; c.fillRect(-15, -31, 30 * pct, 4);
+        c.restore(); return;
+      }
+      return _origShikP.apply(this, arguments);
+    };
+  }
+
+  // Obsługa Mocy 3 nowych postaci Passa
+  const _origActP = activateHeroSkill;
+  activateHeroSkill = function (tower, slot) {
+    if (tower && PASS_ONLY_IDS.includes(tower.type)) {
+      const hero = HEROES[tower.type];
+      const sk = hero && hero['skill' + slot];
+      const cdKey = 'skill' + slot + 'Cd';
+      if (!sk || (tower.level || 1) < (sk.unlockLvl || 1) || (tower[cdKey] || 0) > 0) return;
+      const dmg = getEffectiveDamage(tower);
+      const aliveE = (e) => e && e.hp > 0;
+
+      if (tower.type === 'xmas_rudolph_bonnie') {
+        if (slot === 1) {
+          // 1. Rudolph Light: strzela światłem z nosa -> wybuch za 60% DMG!
+          const tgt = state.enemies.find(e => aliveE(e) && Math.hypot(e.x - tower.x, e.y - tower.y) <= getEffectiveRange(tower) + 80) || state.enemies.find(aliveE);
+          if (!tgt) return;
+          const boomDmg = Math.max(1, Math.round(dmg * 0.60));
+          for (const e of state.enemies) {
+            if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 130) {
+              damageEnemy(e, boomDmg, tower, { pierce: 1, critText: '🔴 RUDOLPH LIGHT!', critColor: '#ff2e4c' });
+            }
+          }
+          passFxList().push({ kind: 'beam', x1: tower.x, y1: tower.y - 12, x2: tgt.x, y2: tgt.y, col: '#ff2e4c', w: 6, t: 0, dur: 0.35 });
+          passFxList().push({ kind: 'boom', x: tgt.x, y: tgt.y, r: 130, col: '#ef4444', t: 0, dur: 0.45 });
+          tower[cdKey] = sk.cd;
+        } else if (slot === 2) {
+          // 2. Puste Sanie Świętego Mikołaja (200 HP) na drodze!
+          spawnPassRoadUnit('xmas_empty_sleigh', tower);
+          spawnFloatingText(tower.x, tower.y - 44, '🛷 SANIE MIKOŁAJA (200 HP)!', '#facc15', 1.3);
+          tower[cdKey] = sk.cd;
+        } else if (slot === 3) {
+          // 3. Boost: mini prezent latający jak po orbicie wokół wszystkich pobliskich wież na 10 fal (+10% DMG/SPD/RNG)!
+          const rng = getEffectiveRange(tower) + 20;
+          let count = 0;
+          for (const ally of state.towers) {
+            if (Math.hypot(ally.x - tower.x, ally.y - tower.y) <= rng) {
+              ally._xmasPresentWaves = Math.max(ally._xmasPresentWaves || 0, 10);
+              count++;
+            }
+          }
+          passFxList().push({ kind: 'boom', x: tower.x, y: tower.y, r: rng, col: '#fde047', t: 0, dur: 0.55 });
+          spawnFloatingText(tower.x, tower.y - 48, `🎁 PRESENT ORBIT BOOST (+10% • 10 FAL • ${count} wież)!`, '#fde047', 1.35);
+          tower[cdKey] = sk.cd;
+        }
+      } else if (tower.type === 'xmas_titan_tv_man') {
+        const hasCane = !!tower._hasCandyCane;
+        const tgt = state.enemies.find(e => aliveE(e) && Math.hypot(e.x - tower.x, e.y - tower.y) <= getEffectiveRange(tower) + 70) || state.enemies.find(aliveE);
+        if (!tgt) return;
+        if (slot === 1) {
+          // 1. Stab (claw + opcjonalnie uderzenie laską po 5 falach!)
+          const mult = hasCane ? 6.0 : 3.8;
+          for (const e of state.enemies) {
+            if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 120) {
+              damageEnemy(e, Math.round(dmg * mult), tower, { pierce: 1, critText: hasCane ? '🍬 CLAW + LASKA!' : '⚔️ CLAW STAB!', critColor: hasCane ? '#fb7185' : '#c084fc' });
+            }
+          }
+          passFxList().push({ kind: 'boom', x: tgt.x, y: tgt.y, r: 120, col: hasCane ? '#ef4444' : '#a855f7', t: 0, dur: 0.45 });
+          tower[cdKey] = sk.cd;
+        } else if (slot === 2) {
+          // 2. Core Laser (+ rzut laską jeśli ją ma!)
+          for (const e of state.enemies) {
+            if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 145) {
+              damageEnemy(e, Math.round(dmg * 5.2), tower, { pierce: 1 });
+            }
+          }
+          passFxList().push({ kind: 'beam', x1: tower.x, y1: tower.y - 4, x2: tgt.x, y2: tgt.y, col: '#a855f7', w: 11, t: 0, dur: 0.55 });
+          if (hasCane) {
+            passFxList().push({ kind: 'cane_proj', x1: tower.x, y1: tower.y, x2: tgt.x, y2: tgt.y, t: 0, dur: 0.45 });
+            for (const e of state.enemies) {
+              if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 145) {
+                damageEnemy(e, Math.round(dmg * 3.2), tower, { pierce: 1, critText: '🍬 RZUT LASKĄ!', critColor: '#ffffff' });
+              }
+            }
+          }
+          spawnFloatingText(tower.x, tower.y - 48, hasCane ? '🟣 CORE LASER + RZUT LASKĄ!' : '🟣 CORE LASER!', '#d8b4fe', 1.35);
+          tower[cdKey] = sk.cd;
+        }
+      } else if (tower.type === 'xmas_1x1x1x1') {
+        if (slot === 1) {
+          // 1. Slash: rzuca biało-czerwonymi laskami cukierkowymi!
+          const tgt = state.enemies.find(aliveE);
+          if (!tgt) return;
+          for (const e of state.enemies) {
+            if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 135) {
+              damageEnemy(e, Math.round(dmg * 4.2), tower, { pierce: 1, critText: '🍬 CANDY SLASH!', critColor: '#ef4444' });
+            }
+          }
+          passFxList().push({ kind: 'cane_proj', x1: tower.x, y1: tower.y, x2: tgt.x, y2: tgt.y, t: 0, dur: 0.42 });
+          passFxList().push({ kind: 'boom', x: tgt.x, y: tgt.y, r: 135, col: '#ef4444', t: 0, dur: 0.42 });
+          tower[cdKey] = sk.cd;
+        } else if (slot === 2) {
+          // 2. Summonuje 2 swoje kopie bez mieczy z bazy + 10% szans na rzut wielką choinką!
+          spawnPassRoadUnit('xmas_1x1_clone', tower);
+          setTimeout(() => { if (state.running) spawnPassRoadUnit('xmas_1x1_clone', tower); }, 450);
+          spawnFloatingText(tower.x, tower.y - 46, '❄️ 2x KOPIE 1x1x1x1 CHRISTMAS!', '#fca5a5', 1.3);
+          const tgt = state.enemies.find(aliveE);
+          if (tgt && Math.random() < 0.10) {
+            for (const e of state.enemies) {
+              if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 165) {
+                damageEnemy(e, Math.round(dmg * 7.0), tower, { pierce: 1, critText: '🎄 RZUT CHOINKĄ!', critColor: '#4ade80' });
+                e.stunTimer = Math.max(e.stunTimer || 0, 2.5);
+              }
+            }
+            passFxList().push({ kind: 'tree_proj', x1: tower.x, y1: tower.y, x2: tgt.x, y2: tgt.y, t: 0, dur: 0.55 });
+            spawnFloatingText(tgt.x, tgt.y - 36, '🎄 10% RZUT CHOINKĄ (700% DMG)!', '#4ade80', 1.45);
+          }
+          tower[cdKey] = sk.cd;
+        }
+      }
+
+      try { sfx.playDomain(); } catch (e) {}
+      if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+      if (typeof updateUI === 'function') updateUI();
+      return;
+    }
+    return _origActP.apply(this, arguments);
+  };
+
+  // Fale: odliczanie 10 fal orbitującego prezentu + 5 fal do Cukierkowej Laski Titan TV Mana!
+  if (typeof startNextWave === 'function') {
+    const _origWaveP = startNextWave;
+    startNextWave = function () {
+      const r = _origWaveP.apply(this, arguments);
+      for (const t of (state.towers || [])) {
+        if (t._xmasPresentWaves > 0) t._xmasPresentWaves = Math.max(0, t._xmasPresentWaves - 1);
+        if (t.type === 'xmas_titan_tv_man' && !t._hasCandyCane) {
+          t._xmasTtvWaves = (t._xmasTtvWaves || 0) + 1;
+          if (t._xmasTtvWaves >= 5) {
+            t._hasCandyCane = true;
+            spawnFloatingText(t.x, t.y - 52, '🍬 TITAN TV MAN ZDOBYŁ CUKIERKOWĄ LASKĘ!', '#fb7185', 1.45);
+            showBanner('🍬 CHRISTMAS TITAN TV MAN (5 fal): Zdobył Cukierkową Laskę — Stab & Core Laser wzmocnione!');
+          }
+        }
+      }
+      return r;
+    };
+  }
+
+  // Update: Śnieżny Range Rudolfa (20s aktywny / 6s odnowienia) + 10% szans na rzut choinką u 1x1x1x1 Christmas przy atakach!
+  const _origUpdP = updateStep;
+  updateStep = function (dt) {
+    // Ochrona przed NaN w wpIndex (całkowicie eliminuje lag/crash sań i summonów!)
+    if (typeof state !== 'undefined' && Array.isArray(state.shikigami)) {
+      for (const sh of state.shikigami) {
+        if (!sh.stationary && (typeof sh.wpIndex !== 'number' || isNaN(sh.wpIndex))) {
+          const ln = sh.lane || (state.map && state.map.waypoints) || [];
+          sh.wpIndex = Math.max(0, ln.length - 2);
+        }
+        if (typeof sh.attackTimer !== 'number' || isNaN(sh.attackTimer)) sh.attackTimer = 0.2;
+      }
+    }
+    _origUpdP.apply(this, arguments);
+    const aliveE = (e) => e && e.hp > 0;
+    for (const t of (state.towers || [])) {
+      if (t.type === 'xmas_rudolph_bonnie') {
+        if (t._snowCycle === undefined) t._snowCycle = 0;
+        t._snowCycle = (t._snowCycle + dt) % 26;
+        t._snowRangeActive = (t._snowCycle < 20);
+        if (t._snowRangeActive) {
+          const rng = getEffectiveRange(t);
+          for (const e of (state.enemies || [])) {
+            if (aliveE(e) && Math.hypot(e.x - t.x, e.y - t.y) <= rng) {
+              e.slowTimer = Math.max(e.slowTimer || 0, 0.35);
+              e.slowFactor = Math.min(e.slowFactor || 1, 0.55);
+            }
+          }
+        }
+      } else if (t.type === 'xmas_1x1x1x1') {
+        // 10% szans na rzut choinką w przeciwnika przy co którymś ataku (cooldown wewnętrzny 4s)
+        t._treeCd = Math.max(0, (t._treeCd || 0) - dt);
+        if ((t.recoil || 0) > 0.85 && t._treeCd <= 0) {
+          t._treeCd = 4.0;
+          if (Math.random() < 0.10) {
+            const tgt = (state.enemies || []).find(e => aliveE(e) && Math.hypot(e.x - t.x, e.y - t.y) <= getEffectiveRange(t) + 60);
+            if (tgt) {
+              const dmg = getEffectiveDamage(t);
+              for (const e of state.enemies) {
+                if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 130) {
+                  damageEnemy(e, Math.round(dmg * 4.5), t, { pierce: 1, critText: '🎄 CHOINKA!', critColor: '#4ade80' });
+                  e.stunTimer = Math.max(e.stunTimer || 0, 1.8);
+                }
+              }
+              passFxList().push({ kind: 'tree_proj', x1: t.x, y1: t.y, x2: tgt.x, y2: tgt.y, t: 0, dur: 0.5 });
+            }
+          }
+        }
+      }
+    }
+    const list = state.passFx;
+    if (list && list.length) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        list[i].t += dt;
+        if (list[i].t >= list[i].dur) list.splice(i, 1);
+      }
+    }
+  };
+
+  // Natywne rysowanie 3 postaci Passa (z ruchomymi rękami/nogami i odrzutem) + Śnieżny Range Rudolfa + Synergia + Orbita Prezentów!
+  const _origTowP = drawTowers;
+  drawTowers = function () {
+    const nowT = (typeof state !== 'undefined' && state.time) ? state.time : 0;
+    // 1. Śnieżny Range Rudolfa i Aura Synergii 1x1x1x1 pod wieżami
+    ctx.save();
+    for (const t of (state.towers || [])) {
+      if (t.type === 'xmas_rudolph_bonnie' && t._snowRangeActive) {
+        const rng = getEffectiveRange(t);
+        ctx.save();
+        const sg = ctx.createRadialGradient(t.x, t.y, 12, t.x, t.y, rng);
+        sg.addColorStop(0, 'rgba(186,230,253,0.06)');
+        sg.addColorStop(0.85, 'rgba(125,211,252,0.16)');
+        sg.addColorStop(1, 'rgba(224,242,254,0.34)');
+        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(t.x, t.y, rng, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(186,230,253,0.75)'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#ffffff';
+        for (let k = 0; k < 10; k++) {
+          const a = nowT * 0.7 + k * (Math.PI / 5);
+          const rr = (rng * 0.35) + ((k * 37) % Math.max(20, Math.round(rng * 0.58)));
+          ctx.beginPath(); ctx.arc(t.x + Math.cos(a) * rr, t.y + Math.sin(a) * rr, 2.1, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+      if (t.type === 'xmas_1x1x1x1' && isNearNormal1x1(t)) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(239,68,68,0.85)'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(t.x, t.y, 26 + Math.sin(nowT * 10) * 2.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+
+    // Ustaw czy Titan TV Man ma już laskę cukierkową (po 5 falach) podczas rysowania wież
+    const hasAnyCaneTtv = (state.towers || []).some(t => t.type === 'xmas_titan_tv_man' && t._hasCandyCane);
+    window.__xmasTtvShowCane = hasAnyCaneTtv;
+    _origTowP.apply(this, arguments);
+    window.__xmasTtvShowCane = true;
+
+    ctx.save();
+    for (const t of (state.towers || [])) {
+
+      // 2. Mini Prezent latający wokół KAŻDEJ zboostowanej wieży jak po orbicie (10 fal)!
+      if (t._xmasPresentWaves > 0) {
+        const ang = nowT * 3.4 + (t.id || 0);
+        const px = t.x + Math.cos(ang) * 26;
+        const py = t.y + Math.sin(ang) * 18;
+        ctx.save(); ctx.translate(px, py);
+        ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.2;
+        ctx.fillRect(-5, -5, 10, 10); ctx.strokeRect(-5, -5, 10, 10);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(-1.2, -5, 2.4, 10); ctx.fillRect(-5, -1.2, 10, 2.4);
+        ctx.restore();
+      }
+    }
+
+    // 3. Efekty specjalne Passa (Rudolph Light, Core Laser, Candy Cane Toss, Rzut Choinką!)
+    for (const f of (state.passFx || [])) {
+      const p = Math.min(1, f.t / f.dur);
+      if (f.kind === 'beam') {
+        ctx.save(); ctx.globalAlpha = 1 - p; ctx.strokeStyle = f.col || '#ef4444'; ctx.lineWidth = f.w || 6;
+        ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+        ctx.restore();
+      } else if (f.kind === 'boom') {
+        ctx.save(); ctx.globalAlpha = 1 - p; ctx.strokeStyle = f.col || '#ef4444'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(f.x, f.y, 12 + p * f.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      } else if (f.kind === 'cane_proj') {
+        const x = f.x1 + (f.x2 - f.x1) * p, y = f.y1 + (f.y2 - f.y1) * p;
+        drawCandyCaneWeapon(ctx, x, y, p * 18, 1.35);
+      } else if (f.kind === 'tree_proj') {
+        const x = f.x1 + (f.x2 - f.x1) * p, y = f.y1 + (f.y2 - f.y1) * p - Math.sin(p * Math.PI) * 55;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(p * 10);
+        ctx.fillStyle = '#15803d'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(-14, 10); ctx.lineTo(14, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(0, -19, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  };
+
+  // =========================================================================
+  // 5. CHRISTMAS SEASON PASS (30 TIERÓW • GÓRA VIP 25k 🎄 / DÓŁ FREE • +250 XP/WIN)
+  // =========================================================================
+  function getXpForTier(tier) {
+    if (tier <= 10) return 200;
+    if (tier <= 20) return 500;
+    return 1000;
+  }
+
+  function getPassProgress(totalXp) {
+    let rem = Math.max(0, Math.floor(totalXp || 0));
+    let tier = 0;
+    for (let t = 1; t <= 30; t++) {
+      const need = getXpForTier(t);
+      if (rem >= need) { rem -= need; tier = t; }
+      else return { tier, intoXp: rem, needXp: need };
+    }
+    return { tier: 30, intoXp: 1000, needXp: 1000 };
+  }
+
+  // Zbuduj 30 tierów (DÓŁ = FREE, GÓRA = VIP 25 000 🎄)
+  const PASS_TIERS = [];
+  for (let t = 1; t <= 30; t++) {
+    let freeRew, vipRew;
+    if (t === 30) {
+      freeRew = { kind: 'hero', id: 'xmas_titan_tv_man', label: 'Christmas Titan TV Man', sub: 'LIMITED MYTHIC', icon: '📺' };
+      vipRew  = { kind: 'hero', id: 'xmas_1x1x1x1',      label: '1x1x1x1 Christmas',      sub: 'LIMITED MYTHIC', icon: '🍬' };
+    } else if (t === 15) {
+      freeRew = { kind: 'xmas', amt: 2000, label: '2 000 🎄', sub: 'Xmas Coins', icon: '🎄' };
+      vipRew  = { kind: 'hero', id: 'xmas_rudolph_bonnie', label: 'Rudolph Withered Bonnie', sub: 'LIMITED EXCLUSIVE', icon: '🦌' };
+    } else {
+      const m = t % 4;
+      if (m === 1) {
+        freeRew = { kind: 'gems',   amt: 8 + Math.floor(t * 1.5),  label: `+${8 + Math.floor(t * 1.5)} 💎`,  sub: 'Gemy',        icon: '💎' };
+        vipRew  = { kind: 'gems',   amt: 22 + t * 3,               label: `+${22 + t * 3} 💎`,               sub: 'VIP Gemy',    icon: '💎' };
+      } else if (m === 2) {
+        freeRew = { kind: 'souls',  amt: 6 + Math.floor(t * 1.2),  label: `+${6 + Math.floor(t * 1.2)} 👻`,  sub: 'Dusze',       icon: '👻' };
+        vipRew  = { kind: 'souls',  amt: 16 + t * 2,               label: `+${16 + t * 2} 👻`,               sub: 'VIP Dusze',   icon: '👻' };
+      } else if (m === 3) {
+        freeRew = { kind: 'crowns', amt: 2 + Math.floor(t / 3),    label: `+${2 + Math.floor(t / 3)} 👑`,    sub: 'Korony',      icon: '👑' };
+        vipRew  = { kind: 'crowns', amt: 6 + Math.floor(t * 0.9),  label: `+${6 + Math.floor(t * 0.9)} 👑`,  sub: 'VIP Korony',  icon: '👑' };
+      } else {
+        const freeAmt = Math.min(2000, Math.round((800 + t * 45) / 50) * 50);
+        const vipAmt  = Math.min(7000, Math.round((2500 + t * 165) / 100) * 100);
+        freeRew = { kind: 'xmas',   amt: freeAmt, label: `+${freeAmt.toLocaleString('pl-PL')} 🎄`, sub: 'Xmas Coins', icon: '🎄' };
+        vipRew  = { kind: 'xmas',   amt: vipAmt,  label: `+${vipAmt.toLocaleString('pl-PL')} 🎄`,  sub: 'VIP Coins',  icon: '🎄' };
+      }
+    }
+    PASS_TIERS.push({ tier: t, xpReq: getXpForTier(t), free: freeRew, vip: vipRew });
+  }
+
+  function grantPassReward(rew) {
+    if (!rew) return;
+    if (rew.kind === 'gems') multiverseSave.gems = (multiverseSave.gems || 0) + rew.amt;
+    else if (rew.kind === 'souls') multiverseSave.souls = (multiverseSave.souls || 0) + rew.amt;
+    else if (rew.kind === 'crowns') multiverseSave.goldGems = (multiverseSave.goldGems || 0) + rew.amt;
+    else if (rew.kind === 'xmas') multiverseSave.christmasCoins = (multiverseSave.christmasCoins || 0) + rew.amt;
+    else if (rew.kind === 'hero' && rew.id) {
+      multiverseSave.unlocked[rew.id] = true;
+      multiverseSave.stars[rew.id] = (multiverseSave.stars[rew.id] || 0) + 1;
+      xmasPassSave.unlockedBackup[rew.id] = true;
+    }
+  }
+
+  // +250 XP za każdą wygraną w Christmas Evencie!
+  if (typeof endGame === 'function') {
+    const _origEndPass = endGame;
+    endGame = function (isVictory) {
+      if (isVictory && typeof state !== 'undefined' && state.diff && state.diff.id === 'christmas_event' && state.hp > 0) {
+        xmasPassSave.xp += 250;
+        saveXmasPassSave();
+        const pr = getPassProgress(xmasPassSave.xp);
+        setTimeout(() => {
+          showBanner(`🎟️ CHRISTMAS PASS: +250 XP! Aktualny Tier: ${pr.tier}/30 (${pr.intoXp}/${pr.needXp} XP)`);
+        }, 120);
+      }
+      return _origEndPass.apply(this, arguments);
+    };
+  }
+
+  function renderChristmasPassModal() {
+    const pr = getPassProgress(xmasPassSave.xp);
+    const coins = Math.floor((multiverseSave && multiverseSave.christmasCoins) || 0);
+    const balEl = document.getElementById('xmas-pass-coins-badge');
+    if (balEl) balEl.textContent = coins.toLocaleString('pl-PL') + ' 🎄';
+    const tierEl = document.getElementById('xmas-pass-tier-text');
+    if (tierEl) tierEl.textContent = `TIER ${pr.tier} / 30 • XP: ${pr.intoXp} / ${pr.needXp} (Łącznie: ${xmasPassSave.xp} XP • +250 XP za wygraną w Christmas Evencie)`;
+    const barEl = document.getElementById('xmas-pass-xp-bar');
+    if (barEl) barEl.style.width = `${Math.min(100, Math.round((pr.intoXp / Math.max(1, pr.needXp)) * 100))}%`;
+
+    const vipBtn = document.getElementById('btn-buy-xmas-pass-vip');
+    if (vipBtn) {
+      vipBtn.disabled = xmasPassSave.vip || coins < 25000;
+      vipBtn.textContent = xmasPassSave.vip ? '👑 VIP PASS ODBLOKOWANY!' : '👑 ODBLOKUJ GÓRNY VIP PASS (25 000 🎄)';
+    }
+
+    const track = document.getElementById('xmas-pass-tracks-grid');
+    if (!track) return;
+    track.innerHTML = '';
+
+    for (const item of PASS_TIERS) {
+      const unlocked = pr.tier >= item.tier;
+      const vipClaimed = !!xmasPassSave.claimedVip[item.tier];
+      const freeClaimed = !!xmasPassSave.claimedFree[item.tier];
+      const canVip = unlocked && xmasPassSave.vip && !vipClaimed;
+      const canFree = unlocked && !freeClaimed;
+
+      const col = document.createElement('div');
+      col.className = 'w-[134px] shrink-0 flex flex-col gap-2';
+
+      // GÓRA = VIP PASS (25 000 🎄)
+      const vipCard = document.createElement('div');
+      vipCard.className = `p-2 rounded-xl border-2 flex flex-col items-center justify-between text-center min-h-[126px] ${item.vip.kind === 'hero' ? 'bg-gradient-to-b from-amber-950/90 to-rose-950/90 border-amber-300' : 'bg-slate-950/90 border-amber-500/60'} ${!xmasPassSave.vip ? 'opacity-80' : ''}`;
+      vipCard.innerHTML = `
+        <span class="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-400 text-slate-950">👑 VIP • T${item.tier}</span>
+        <div class="text-xl my-0.5">${item.vip.icon}</div>
+        <div class="text-[10px] font-black text-amber-200 leading-tight">${item.vip.label}</div>
+        <div class="text-[8px] font-bold text-slate-300">${item.vip.sub}</div>
+        <button data-pass-claim="vip" data-tier="${item.tier}" ${canVip ? '' : 'disabled'} class="w-full mt-1 py-1 rounded-lg text-[9px] font-black uppercase ${vipClaimed ? 'bg-emerald-900 text-emerald-200' : canVip ? 'bg-gradient-to-r from-amber-400 to-rose-500 text-slate-950 shadow' : 'bg-slate-800 text-slate-500'}">
+          ${vipClaimed ? '✔ ODEBRANO' : !xmasPassSave.vip ? '🔒 VIP' : unlocked ? 'ODBIERZ' : '🔒 T' + item.tier}
+        </button>
+      `;
+
+      // ŚRODEK = NUMER TIERU + PRÓG XP
+      const mid = document.createElement('div');
+      mid.className = `py-1 rounded-lg text-center border text-[10px] font-black ${unlocked ? 'bg-emerald-600 border-emerald-300 text-slate-950' : 'bg-slate-900 border-slate-700 text-slate-300'}`;
+      mid.textContent = `TIER ${item.tier} (${item.xpReq} XP)`;
+
+      // DÓŁ = FREE PASS (ZA DARMO)
+      const freeCard = document.createElement('div');
+      freeCard.className = `p-2 rounded-xl border-2 flex flex-col items-center justify-between text-center min-h-[126px] ${item.free.kind === 'hero' ? 'bg-gradient-to-b from-purple-950/90 to-cyan-950/90 border-cyan-300' : 'bg-slate-950/90 border-cyan-500/50'}`;
+      freeCard.innerHTML = `
+        <span class="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-cyan-400 text-slate-950">🎁 FREE • T${item.tier}</span>
+        <div class="text-xl my-0.5">${item.free.icon}</div>
+        <div class="text-[10px] font-black text-cyan-200 leading-tight">${item.free.label}</div>
+        <div class="text-[8px] font-bold text-slate-300">${item.free.sub}</div>
+        <button data-pass-claim="free" data-tier="${item.tier}" ${canFree ? '' : 'disabled'} class="w-full mt-1 py-1 rounded-lg text-[9px] font-black uppercase ${freeClaimed ? 'bg-emerald-900 text-emerald-200' : canFree ? 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 shadow' : 'bg-slate-800 text-slate-500'}">
+          ${freeClaimed ? '✔ ODEBRANO' : unlocked ? 'ODBIERZ' : '🔒 T' + item.tier}
+        </button>
+      `;
+
+      col.appendChild(vipCard);
+      col.appendChild(mid);
+      col.appendChild(freeCard);
+      track.appendChild(col);
+    }
+
+    track.querySelectorAll('button[data-pass-claim]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const side = btn.dataset.passClaim;
+        const tNum = Number(btn.dataset.tier);
+        const item = PASS_TIERS[tNum - 1];
+        if (!item || getPassProgress(xmasPassSave.xp).tier < tNum) return;
+        if (side === 'vip') {
+          if (!xmasPassSave.vip || xmasPassSave.claimedVip[tNum]) return;
+          xmasPassSave.claimedVip[tNum] = true;
+          grantPassReward(item.vip);
+          showBanner(`👑 VIP PASS TIER ${tNum}: Odebrano ${item.vip.label}!`);
+        } else {
+          if (xmasPassSave.claimedFree[tNum]) return;
+          xmasPassSave.claimedFree[tNum] = true;
+          grantPassReward(item.free);
+          showBanner(`🎁 FREE PASS TIER ${tNum}: Odebrano ${item.free.label}!`);
+        }
+        saveXmasPassSave();
+        saveMultiverseData();
+        if (typeof buildIndexGrid === 'function') buildIndexGrid();
+        if (typeof buildShop === 'function') buildShop();
+        try { sfx.playUpgrade(); } catch (e) {}
+        renderChristmasPassModal();
+      });
+    });
+  }
+
+  function mountChristmasPassUI() {
+    // 1. Przycisk 🎟️ XMAS PASS obok 🎄 CHRISTMAS SHOP na kafelku Christmas Event w Lobby
+    const xmasMapBtn = document.getElementById('btn-christmas-event-soon');
+    if (xmasMapBtn && !document.getElementById('btn-lobby-open-xmas-pass')) {
+      const rightGroup = xmasMapBtn.lastElementChild;
+      if (rightGroup) {
+        const passPill = document.createElement('span');
+        passPill.id = 'btn-lobby-open-xmas-pass';
+        passPill.className = 'relative z-30 pointer-events-auto px-3 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-rose-400 hover:brightness-110 border-2 border-white text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg cursor-pointer transition active:scale-95';
+        passPill.textContent = '🎟️ XMAS PASS';
+        rightGroup.insertBefore(passPill, rightGroup.firstChild);
+        passPill.addEventListener('click', (ev) => {
+          ev.stopPropagation(); ev.preventDefault(); openChristmasPassModal();
+        }, true);
+      }
+      // Globalny capture-phase guard na `document` (odpala się PRZED listenerem na #btn-christmas-event-soon!)
+      if (!window.__xmasPassDocClickBound) {
+        window.__xmasPassDocClickBound = true;
+        document.addEventListener('click', (ev) => {
+          if (ev.target && ev.target.closest && ev.target.closest('#btn-lobby-open-xmas-pass, #btn-hud-open-xmas-pass')) {
+            ev.stopImmediatePropagation();
+            ev.stopPropagation();
+            ev.preventDefault();
+            openChristmasPassModal();
+          }
+        }, true);
+      }
+    }
+
+    // 2. Przycisk 🎟️ Pass w górnym HUD obok Xmas Coins
+    const xmasHudBtn = document.getElementById('btn-open-xmas-coins');
+    if (xmasHudBtn && !document.getElementById('btn-hud-open-xmas-pass')) {
+      const hb = document.createElement('button');
+      hb.id = 'btn-hud-open-xmas-pass';
+      hb.title = 'Christmas Season Pass (30 Tierów • Free + VIP 25k 🎄)';
+      hb.className = 'flex items-center gap-1 bg-gradient-to-r from-amber-500 to-rose-600 hover:brightness-110 border-2 border-amber-200 px-2 py-1.5 rounded-xl text-[11px] font-black text-slate-950 shadow transition active:scale-95';
+      hb.textContent = '🎟️ Pass';
+      xmasHudBtn.after(hb);
+      hb.addEventListener('click', () => openChristmasPassModal());
+    }
+
+    // 3. Modal Christmas Season Pass (#christmas-pass-modal)
+    if (document.getElementById('christmas-pass-modal')) return;
+    const modal = document.createElement('div');
+    modal.id = 'christmas-pass-modal';
+    modal.className = 'hidden fixed inset-0 bg-black/85 backdrop-blur-md flex items-start justify-center p-3 sm:p-4 z-50 overflow-y-auto';
+    modal.style.cssText = 'touch-action: pan-y; -webkit-overflow-scrolling: touch;';
+    modal.innerHTML = `
+      <div class="rounded-2xl max-w-5xl w-full p-4 sm:p-5 shadow-2xl space-y-4 mt-2 mb-8 max-h-[92vh] overflow-y-auto border-2 border-amber-300/90" style="background:linear-gradient(155deg,#1d070c 0%,#06261d 50%,#09162e 100%);">
+        <div class="flex items-start justify-between border-b border-amber-400/35 pb-3 gap-2">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="font-jjk text-lg sm:text-xl font-black text-amber-200">🎟️ CHRISTMAS SEASON PASS (30 TIERÓW)</h3>
+              <span id="xmas-pass-coins-badge" class="px-3 py-0.5 rounded-full bg-slate-950 border border-amber-300 text-emerald-300 text-xs font-black">0 🎄</span>
+            </div>
+            <p class="text-[11px] text-slate-300 mt-0.5"><strong>GÓRA = VIP PASS (25 000 🎄)</strong> • <strong>DÓŁ = FREE PASS (Za darmo)</strong> • Tiery 1–10: 200 XP • 11–20: 500 XP • 21–30: 1000 XP • <strong>+250 XP za wygraną w Christmas Evencie!</strong></p>
+          </div>
+          <button id="btn-close-xmas-pass" type="button" class="text-slate-300 hover:text-white p-1.5"><i class="fa-solid fa-xmark text-2xl"></i></button>
+        </div>
+
+        <!-- Pasek XP + Przyciski VIP / Odbierz Wszystkie -->
+        <div class="p-3 rounded-xl bg-slate-950/90 border border-amber-400/50 space-y-2">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span id="xmas-pass-tier-text" class="text-xs font-black text-amber-300">TIER 0 / 30</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="btn-claim-all-xmas-pass" type="button" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-black text-[11px] uppercase shadow">✔ Odbierz Wszystkie</button>
+              <button id="btn-buy-xmas-pass-vip" type="button" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-rose-500 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-400 text-slate-950 font-black text-[11px] uppercase shadow">👑 ODBLOKUJ GÓRNY VIP PASS (25 000 🎄)</button>
+            </div>
+          </div>
+          <div class="w-full h-3 rounded-full bg-slate-900 border border-amber-400/40 overflow-hidden">
+            <div id="xmas-pass-xp-bar" class="h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-amber-300 transition-all" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- 3 EKSKLUZYWNE POSTACIE TYLKO W PASSIE (ŻYWE PODGLĄDY 2D!) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="p-2.5 rounded-xl bg-slate-950/90 border-2 border-amber-400/80 flex items-center gap-2.5">
+            <canvas id="pass-prev-rudolph" width="76" height="80" class="w-[74px] h-[78px] rounded-lg bg-[#0d0603] border border-amber-400/40 shrink-0"></canvas>
+            <div class="text-left text-[10px]">
+              <span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black text-[8px]">👑 VIP TIER 15 • EXCLUSIVE</span>
+              <div class="font-black text-amber-200 text-xs mt-0.5">Rudolph Withered Bonnie</div>
+              <div class="text-slate-300">Śnieżny Range (20s) • Light 60% • Sanie 200 HP • Prezent Orbita (+10% • 10 fal)</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-950/90 border-2 border-cyan-400/80 flex items-center gap-2.5">
+            <canvas id="pass-prev-ttv" width="76" height="80" class="w-[74px] h-[78px] rounded-lg bg-[#090514] border border-cyan-400/40 shrink-0"></canvas>
+            <div class="text-left text-[10px]">
+              <span class="px-1.5 py-0.5 rounded bg-cyan-400 text-slate-950 font-black text-[8px]">🎁 FREE TIER 30 • MYTHIC</span>
+              <div class="font-black text-cyan-200 text-xs mt-0.5">Christmas Titan TV Man</div>
+              <div class="text-slate-300">Po 5 falach Cukierkowa Laska • Stab (+Laska) • Core Laser (+Rzut Laską)</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-950/90 border-2 border-rose-400/80 flex items-center gap-2.5">
+            <canvas id="pass-prev-1x1" width="76" height="80" class="w-[74px] h-[78px] rounded-lg bg-[#180507] border border-rose-400/40 shrink-0"></canvas>
+            <div class="text-left text-[10px]">
+              <span class="px-1.5 py-0.5 rounded bg-rose-500 text-white font-black text-[8px]">👑 VIP TIER 30 • MYTHIC</span>
+              <div class="font-black text-rose-200 text-xs mt-0.5">1x1x1x1 Christmas</div>
+              <div class="text-slate-300">Obok zwykłego 1x1x1x1 (+10% DMG + SPD) • Candy Slash • 2 Kopie + 10% Choinka!</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PASEK PRZEWIJANIA KARNETU (PRZYCISKI + KÓŁKO MYSZY) -->
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btn-pass-scroll-left" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-400/60 text-amber-200 font-black text-xs shadow transition active:scale-95">◀ W lewo</button>
+            <button id="btn-pass-scroll-right" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-400/60 text-amber-200 font-black text-xs shadow transition active:scale-95">W prawo ▶</button>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button data-pass-jump="0" type="button" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-600 text-slate-200 font-bold text-[10px]">T 1–10</button>
+            <button data-pass-jump="10" type="button" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-600 text-slate-200 font-bold text-[10px]">T 11–20</button>
+            <button data-pass-jump="20" type="button" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-600 text-slate-200 font-bold text-[10px]">T 21–30</button>
+            <button id="btn-pass-jump-my" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-[10px]">🎯 Mój Tier</button>
+          </div>
+        </div>
+        <!-- 2 POZIOME TORY PASSA (GÓRA VIP / DÓŁ FREE • PRZEWIJANE 1–30) -->
+        <div id="xmas-pass-scroll-wrap" class="bg-slate-950/85 border border-slate-700 rounded-2xl p-3 overflow-x-auto scroll-smooth">
+          <div id="xmas-pass-tracks-grid" class="flex flex-row gap-2.5 pb-2"></div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+    document.getElementById('btn-close-xmas-pass')?.addEventListener('click', () => modal.classList.add('hidden'));
+    const scrollWrap = document.getElementById('xmas-pass-scroll-wrap');
+    document.getElementById('btn-pass-scroll-left')?.addEventListener('click', () => {
+      if (scrollWrap) scrollWrap.scrollBy({ left: -430, behavior: 'smooth' });
+    });
+    document.getElementById('btn-pass-scroll-right')?.addEventListener('click', () => {
+      if (scrollWrap) scrollWrap.scrollBy({ left: 430, behavior: 'smooth' });
+    });
+    modal.querySelectorAll('button[data-pass-jump]').forEach(jb => {
+      jb.addEventListener('click', () => {
+        const idx = Number(jb.dataset.passJump) || 0;
+        if (scrollWrap) scrollWrap.scrollTo({ left: idx * 144, behavior: 'smooth' });
+      });
+    });
+    document.getElementById('btn-pass-jump-my')?.addEventListener('click', () => {
+      const pr = getPassProgress(xmasPassSave.xp);
+      if (scrollWrap) scrollWrap.scrollTo({ left: Math.max(0, (pr.tier - 2) * 144), behavior: 'smooth' });
+    });
+    scrollWrap?.addEventListener('wheel', (ev) => {
+      if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
+        ev.preventDefault();
+        scrollWrap.scrollLeft += ev.deltaY * 1.4;
+      }
+    }, { passive: false });
+
+    document.getElementById('btn-buy-xmas-pass-vip')?.addEventListener('click', () => {
+      if (xmasPassSave.vip) return;
+      if ((multiverseSave.christmasCoins || 0) < 25000) {
+        showBanner('Potrzebujesz 25 000 🎄 Christmas Coins, aby odblokować VIP Pass!');
+        return;
+      }
+      multiverseSave.christmasCoins -= 25000;
+      xmasPassSave.vip = true;
+      saveXmasPassSave();
+      saveMultiverseData();
+      try { sfx.playDomain(); } catch (e) {}
+      showBanner('👑 ODBLOKOWANO CHRISTMAS VIP PASS! Możesz teraz odbierać górny rząd nagród!');
+      renderChristmasPassModal();
+    });
+
+    document.getElementById('btn-claim-all-xmas-pass')?.addEventListener('click', () => {
+      const pr = getPassProgress(xmasPassSave.xp);
+      let cnt = 0;
+      for (const item of PASS_TIERS) {
+        if (item.tier > pr.tier) break;
+        if (!xmasPassSave.claimedFree[item.tier]) {
+          xmasPassSave.claimedFree[item.tier] = true;
+          grantPassReward(item.free);
+          cnt++;
+        }
+        if (xmasPassSave.vip && !xmasPassSave.claimedVip[item.tier]) {
+          xmasPassSave.claimedVip[item.tier] = true;
+          grantPassReward(item.vip);
+          cnt++;
+        }
+      }
+      if (cnt > 0) {
+        saveXmasPassSave();
+        saveMultiverseData();
+        if (typeof buildIndexGrid === 'function') buildIndexGrid();
+        if (typeof buildShop === 'function') buildShop();
+        try { sfx.playUpgrade(); } catch (e) {}
+        showBanner(`🎟️ Odebrano ${cnt} nagród z Christmas Season Pass!`);
+        renderChristmasPassModal();
+      } else {
+        showBanner('Brak nieodebranych nagród na Twoim aktualnym Tierze!');
+      }
+    });
+
+    // Animowane podglądy 2D 3 postaci w oknie Passa
+    (function animPassPreviews(ts) {
+      const m = document.getElementById('christmas-pass-modal');
+      if (m && !m.classList.contains('hidden')) {
+        const nowSec = ts * 0.001;
+        const dances = ['toctoc', 'inlove', 'smug'];
+        const items = [
+          ['pass-prev-rudolph', 'xmas_rudolph_bonnie', 0],
+          ['pass-prev-ttv',     'xmas_titan_tv_man',   1.1],
+          ['pass-prev-1x1',     'xmas_1x1x1x1',        2.2]
+        ];
+        window.__xmasTtvShowCane = true;
+        items.forEach(([cvId, hid, ph], idx) => {
+          const cv = document.getElementById(cvId);
+          const hObj = HEROES[hid];
+          if (cv && hObj && typeof drawChoreographedHero === 'function') {
+            const c = cv.getContext('2d');
+            c.clearRect(0, 0, cv.width, cv.height);
+            try { drawChoreographedHero(c, hObj, dances[idx % dances.length], nowSec, cv.width / 2, cv.height * 0.64, 0.90, ph, false); } catch (e) {}
+          }
+        });
+      }
+      requestAnimationFrame(animPassPreviews);
+    })(0);
+  }
+
+  function openChristmasPassModal() {
+    mountChristmasPassUI();
+    renderChristmasPassModal();
+    document.getElementById('christmas-pass-modal')?.classList.remove('hidden');
+  }
+  window.openChristmasPassModal = openChristmasPassModal;
+
+  // =========================================================================
+  // 6. LIMITED INDEX — 3 POSTACIE PASSA WIDOCZNE TYLKO W LIMITED INDEXIE!
+  // =========================================================================
+  if (typeof buildIndexGrid === 'function') {
+    const _origIdxPass = buildIndexGrid;
+    buildIndexGrid = function () {
+      const r = _origIdxPass.apply(this, arguments);
+      const grid = document.getElementById('index-grid');
+      const limTab = document.getElementById('idx-tab-limited');
+      if (grid && limTab) {
+        const isLimitedMode = limTab.className.includes('from-cyan-400');
+        const passNames = PASS_ONLY_IDS.map(id => HEROES[id] && HEROES[id].name).filter(Boolean);
+        Array.from(grid.children).forEach(btn => {
+          const txt = btn.textContent || '';
+          if (passNames.some(nm => txt.includes(nm))) {
+            btn.style.display = isLimitedMode ? '' : 'none';
+          }
+        });
+      }
+      return r;
+    };
+  }
+
+  setTimeout(() => {
+    loadXmasPassSave();
+    mountChristmasPassUI();
+    if (typeof buildIndexGrid === 'function') buildIndexGrid();
+    if (typeof buildShop === 'function') buildShop();
+  }, 600);
+
+
+  // =========================================================================
+  // 7. ANIMACJE MOCY SPECJALNYCH:
+  //    - Titan TV Man 2.5 (st_titan_tv_25): Teleport Miecza (czarna chmura -> swing na wrogach!)
+  //    - Fuga (Sukuna / Meguna / Heian): płonący łuk, lecąca ognista strzała i słup ognia!
+  //    - Domain Expansion (JJK): Hand Sign (pieczęć dłoni) + fala domeny!
+  // =========================================================================
+  const atkAnims = () => (state.atkAnims || (state.atkAnims = []));
+  function pushAtkAnim(obj) {
+    const list = atkAnims();
+    const cap = (typeof state !== 'undefined' && state.perfMode) ? 18 : 45;
+    if (list.length >= cap) list.splice(0, list.length - cap + 1);
+    list.push(obj);
+  }
+
+  if (typeof activateHeroSkill === 'function') {
+    const _origSkillAnim = activateHeroSkill;
+    activateHeroSkill = function (tower, slot) {
+      const r = _origSkillAnim.apply(this, arguments);
+      if (!tower) return r;
+      const h = (typeof HEROES === 'object' && HEROES[tower.type]) || {};
+      const sk = h['skill' + slot];
+      if (!sk) return r;
+      const nm = ((sk.name || '') + ' ' + (sk.desc || '')).toLowerCase();
+      const col = h.accent || h.color || '#a855f7';
+      const aliveE = (e) => e && e.hp > 0;
+      const tgt = (state.enemies || []).find(e => aliveE(e) && Math.hypot(e.x - tower.x, e.y - tower.y) <= getEffectiveRange(tower) + 140) || (state.enemies || []).find(aliveE);
+
+      // 1. TYLKO TITAN TV MAN 2.5 (st_titan_tv_25) przy użyciu swojej mocy miecza: czarna chmura -> swing na wrogach!
+      if (tower.type === 'st_titan_tv_25' && /sword|miecz|stab|claw|blade|slash|ostrze/.test(nm)) {
+        const tx = tgt ? tgt.x : tower.x + 120;
+        const ty = tgt ? tgt.y : tower.y;
+        pushAtkAnim({
+          kind: 'ttv_tp_sword',
+          x: tower.x, y: tower.y,
+          tx, ty,
+          col: '#f97316',
+          t: 0, dur: 0.95
+        });
+      }
+
+      // 2. FUGA (Fire Arrow): płonący łuk -> lecąca ognista strzała -> wybuch słupa ognia!
+      if (/fuga|piec ognisty|fire arrow/.test(nm)) {
+        const tx = tgt ? tgt.x : tower.x + 160;
+        const ty = tgt ? tgt.y : tower.y;
+        pushAtkAnim({
+          kind: 'fuga_arrow',
+          x: tower.x, y: tower.y,
+          tx, ty,
+          t: 0, dur: 0.95
+        });
+      }
+
+      // 3. DOMAIN EXPANSION HAND SIGN: znak dłoni (mudra) + pieczęć + fala domeny!
+      if (/domena|domain|infinite void|relikwiarz|shrine|ogród cieni|jackpot|self-embodiment|wyrok|shadow realm/.test(nm)) {
+        pushAtkAnim({
+          kind: 'domain_handsign',
+          x: tower.x, y: tower.y,
+          col: tower.type.includes('sukuna') || tower.type === 'meguna' ? '#ef4444'
+             : tower.type.includes('gojo') ? '#38bdf8'
+             : tower.type === 'hakari' ? '#4ade80'
+             : col,
+          label: (sk.name || 'DOMAIN EXPANSION').toUpperCase().slice(0, 28),
+          t: 0, dur: 1.35
+        });
+      }
+
+      return r;
+    };
+  }
+
+  // Aktualizacja timerów animacji ataków
+  const _origUpdAnim = updateStep;
+  updateStep = function (dt) {
+    _origUpdAnim.apply(this, arguments);
+    const list = state.atkAnims;
+    if (!list || !list.length) return;
+    for (let i = list.length - 1; i >= 0; i--) {
+      list[i].t += dt;
+      if (list[i].t >= list[i].dur) list.splice(i, 1);
+    }
+  };
+
+  // Rysowanie czarnej chmury portalu (dla Titan TV Man Sword Teleport)
+  function drawBlackCloudPortal(c, x, y, r, alpha, glowCol) {
+    c.save();
+    c.globalAlpha = Math.max(0, Math.min(1, alpha));
+    c.translate(x, y);
+    const g = c.createRadialGradient(0, 0, 2, 0, 0, r * 1.35);
+    g.addColorStop(0, 'rgba(0,0,0,0.96)');
+    g.addColorStop(0.65, 'rgba(15,5,28,0.88)');
+    g.addColorStop(0.88, glowCol || 'rgba(168,85,247,0.45)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.beginPath(); c.arc(0, 0, r * 1.35, 0, Math.PI * 2); c.fill();
+    // Kłęby czarnego dymu
+    c.fillStyle = '#050508';
+    for (let k = 0; k < 6; k++) {
+      const a = k * (Math.PI / 3);
+      c.beginPath(); c.arc(Math.cos(a) * r * 0.48, Math.sin(a) * r * 0.36, r * 0.45, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+
+  // Rysowanie ostrza w trakcie swingu
+  function drawSwingingBlade(c, len, style, col) {
+    if (style === 'candy') {
+      drawCandyCaneWeapon(c, len * 0.45, 0, Math.PI / 2, 1.05);
+      return;
+    }
+    c.save();
+    c.fillStyle = style === 'tv_blade' ? col : style === 'venom_sword' ? '#4ade80' : '#f8fafc';
+    c.strokeStyle = col; c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(6, -2.5); c.lineTo(len, 0); c.lineTo(6, 2.5); c.closePath();
+    c.fill(); c.stroke();
+    // Rękojeść
+    c.fillStyle = '#18181b'; c.fillRect(0, -2, 8, 4);
+    c.fillStyle = '#facc15'; c.fillRect(6, -5, 2.5, 10);
+    c.restore();
+  }
+
+  // Rysowanie Domain Expansion Hand Sign nad postacią!
+  function drawDomainHandSign(c, x, y, p, col, label) {
+    const fade = p < 0.78 ? 1 : (1 - (p - 0.78) / 0.22);
+    c.save();
+    c.globalAlpha = Math.max(0, fade);
+    // Rozszerzający się pierścień domeny wokół bohatera
+    c.strokeStyle = col; c.lineWidth = 3.5 * fade;
+    c.beginPath(); c.arc(x, y, 22 + p * 145, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = col; c.globalAlpha = fade * 0.10;
+    c.beginPath(); c.arc(x, y, 22 + p * 120, 0, Math.PI * 2); c.fill();
+
+    // Symboliczne 2 dłonie składające pieczęć (Hand Sign) nad głową bohatera!
+    c.globalAlpha = Math.max(0, fade);
+    const hy = y - 34 - Math.sin(Math.min(1, p * 2.2) * Math.PI * 0.5) * 8;
+    c.save(); c.translate(x, hy);
+    // Wirująca runa / aureola za dłońmi
+    c.save(); c.rotate(p * 6);
+    c.strokeStyle = col; c.lineWidth = 2;
+    c.beginPath(); c.arc(0, 0, 17, 0, Math.PI * 2); c.stroke();
+    c.strokeRect(-11, -11, 22, 22);
+    c.restore();
+    // Dłonie w geście pieczęci (skrzyżowane palce + kciuki)
+    c.fillStyle = '#fde6d2'; c.strokeStyle = '#09090b'; c.lineWidth = 1.4;
+    // Lewa i prawa dłoń złożone do środka
+    c.beginPath(); c.roundRect(-10, -2, 9, 12, 3); c.roundRect(1, -2, 9, 12, 3); c.fill(); c.stroke();
+    // Palce wskazujące i środkowe uniesione ku górze (Mudra / Hand Sign!)
+    c.beginPath();
+    c.roundRect(-5, -15, 4.2, 14, 2);
+    c.roundRect(0.8, -15, 4.2, 14, 2);
+    c.fill(); c.stroke();
+    // Świecąca iskra przeklętej energii między palcami
+    c.fillStyle = '#ffffff'; c.shadowColor = col; c.shadowBlur = 12;
+    c.beginPath(); c.arc(0, -13, 3.2, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+    c.restore();
+
+    // Napis nad pieczęcią
+    c.fillStyle = '#ffffff'; c.strokeStyle = '#000000'; c.lineWidth = 3;
+    c.font = '900 10px Inter, sans-serif'; c.textAlign = 'center';
+    c.strokeText('🤞 ' + label, x, hy - 22);
+    c.fillText('🤞 ' + label, x, hy - 22);
+    c.restore();
+  }
+
+  // Hook na drawEffects() -> rysuje wszystkie animacje ataków i mocy nad postaciami i wrogami!
+  if (typeof drawEffects === 'function') {
+    const _origDrawFxAnim = drawEffects;
+    drawEffects = function () {
+      _origDrawFxAnim.apply(this, arguments);
+      const list = state.atkAnims;
+      if (!list || !list.length) return;
+
+      for (const a of list) {
+        const p = Math.min(1, a.t / Math.max(0.01, a.dur));
+        const inv = 1 - p;
+
+        if (a.kind === 'sword_swing') {
+          const r = a.big ? 48 : 30;
+          const sweep = a.big ? 2.5 : 2.0;
+          const startA = a.angle - (sweep * 0.5) * a.flip;
+          const curA = startA + sweep * p * a.flip;
+          ctx.save();
+          ctx.translate(a.x, a.y);
+          // Smuga cięcia (swing arc!)
+          ctx.globalAlpha = inv * 0.92;
+          ctx.strokeStyle = a.col;
+          ctx.lineWidth = a.big ? 8 : 4.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(0, 0, r, Math.min(startA, curA), Math.max(startA, curA));
+          ctx.stroke();
+          // Biały błysk krawędzi ostrza
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = a.big ? 2.5 : 1.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 2, Math.min(startA, curA), Math.max(startA, curA));
+          ctx.stroke();
+          // Sam poruszający się miecz / katana / laska!
+          ctx.rotate(curA);
+          drawSwingingBlade(ctx, r + 4, a.style, a.col);
+          ctx.restore();
+
+          // Błysk cięcia na trafionym wrogu
+          if (p > 0.25) {
+            ctx.save(); ctx.translate(a.tx, a.ty); ctx.rotate(a.angle + 0.7);
+            ctx.globalAlpha = inv * 0.85;
+            ctx.strokeStyle = a.col; ctx.lineWidth = a.big ? 4 : 2.5;
+            ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(14, 0); ctx.stroke();
+            ctx.restore();
+          }
+        } else if (a.kind === 'fist_punch') {
+          ctx.save();
+          ctx.translate(a.x, a.y); ctx.rotate(a.angle);
+          ctx.globalAlpha = inv * 0.9;
+          // Uderzająca pięść + stożek uderzenia powietrza!
+          const ext = 14 + p * 18;
+          ctx.strokeStyle = a.col; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(ext, 0, 8 + p * 8, -0.9, 0.9); ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ext, 0, 4.2 * inv, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          // Impakt na celu
+          ctx.save(); ctx.globalAlpha = inv * 0.75; ctx.strokeStyle = a.col; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(a.tx, a.ty, 6 + p * 18, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        } else if (a.kind === 'tech_shot') {
+          ctx.save();
+          ctx.globalAlpha = inv * 0.9;
+          if (a.isSpeaker) {
+            // Fale dźwiękowe z głośnika
+            ctx.translate(a.x, a.y); ctx.rotate(a.angle);
+            ctx.strokeStyle = a.col; ctx.lineWidth = 2.5;
+            for (let k = 0; k < 2; k++) {
+              const rr = 12 + p * 36 + k * 10;
+              ctx.beginPath(); ctx.arc(0, 0, rr, -0.55, 0.55); ctx.stroke();
+            }
+          } else {
+            // Błysk lufy / obiektywu + wiązka lasera do celu
+            ctx.strokeStyle = a.col; ctx.lineWidth = 3.2 * inv;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y - 4); ctx.lineTo(a.tx, a.ty); ctx.stroke();
+            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(a.x + Math.cos(a.angle) * 16, a.y - 4 + Math.sin(a.angle) * 16, 5 * inv, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        } else if (a.kind === 'gd_pulse') {
+          const px = a.x + (a.tx - a.x) * p, py = a.y + (a.ty - a.y) * p;
+          ctx.save(); ctx.translate(px, py); ctx.rotate(p * 12);
+          ctx.globalAlpha = inv;
+          ctx.strokeStyle = a.col; ctx.lineWidth = 2.4;
+          ctx.strokeRect(-7, -7, 14, 14);
+          ctx.restore();
+        } else if (a.kind === 'cursed_cast') {
+          const px = a.x + (a.tx - a.x) * p, py = a.y + (a.ty - a.y) * p;
+          ctx.save(); ctx.globalAlpha = inv * 0.9;
+          // Krąg rzucania zaklęcia przy bohaterze
+          ctx.strokeStyle = a.col; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(a.x, a.y, 12 + p * 12, 0, Math.PI * 2); ctx.stroke();
+          // Lecący pocisk energii
+          ctx.fillStyle = a.col; ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        } else if (a.kind === 'ttv_tp_sword') {
+          // TITAN TV MAN TELEPORT SWORD:
+          // Faza 1 (0..0.38): miecz wchodzi w czarną chmurę obok Titan TV Mana!
+          // Faza 2 (0.35..1.0): czarna chmura pojawia się na wrogach, wychodzi miecz i robi wielki swing!
+          const p1 = Math.min(1, p / 0.38);
+          if (p < 0.48) {
+            const portalX = a.x + 28, portalY = a.y - 6;
+            const alpha1 = p < 0.38 ? Math.min(1, p * 5) : Math.max(0, 1 - (p - 0.38) / 0.10);
+            drawBlackCloudPortal(ctx, portalX, portalY, 22, alpha1, a.col);
+            if (p < 0.38) {
+              ctx.save(); ctx.translate(a.x + 8 + p1 * 20, a.y - 6);
+              ctx.globalAlpha = 1 - p1 * 0.85;
+              drawSwingingBlade(ctx, 28 * (1 - p1 * 0.65), 'tv_blade', a.col);
+              ctx.restore();
+            }
+          }
+          if (p >= 0.34) {
+            const p2 = Math.min(1, (p - 0.34) / 0.66);
+            const fade2 = p2 < 0.78 ? 1 : (1 - (p2 - 0.78) / 0.22);
+            drawBlackCloudPortal(ctx, a.tx, a.ty - 14, 30, fade2, a.col);
+            // Wielki swing miecza wyłaniającego się z czarnej chmury prosto na wrogów!
+            const startA = -2.2, endA = 1.2;
+            const curA = startA + (endA - startA) * Math.min(1, p2 * 1.35);
+            ctx.save(); ctx.translate(a.tx, a.ty - 6);
+            ctx.globalAlpha = fade2;
+            ctx.strokeStyle = a.col; ctx.lineWidth = 9; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(0, 0, 44, startA, curA); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(0, 0, 46, startA, curA); ctx.stroke();
+            ctx.rotate(curA);
+            drawSwingingBlade(ctx, 48, 'tv_blade', a.col);
+            ctx.restore();
+          }
+        } else if (a.kind === 'fuga_arrow') {
+          // FUGA: 0..0.30 płonący łuk u bohatera -> 0.30..0.68 lecąca ognista strzała -> 0.68..1.0 gigantyczny słup ognia!
+          const ang = Math.atan2(a.ty - a.y, a.tx - a.x);
+          if (p < 0.40) {
+            ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(ang);
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(10, 0, 20, -1.15, 1.15); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(18, -18); ctx.lineTo(18, 18); ctx.stroke();
+            ctx.restore();
+          }
+          if (p >= 0.22 && p < 0.72) {
+            const fp = (p - 0.22) / 0.50;
+            const fx = a.x + (a.tx - a.x) * fp, fy = a.y + (a.ty - a.y) * fp;
+            ctx.save();
+            // Ognisty ślad
+            ctx.strokeStyle = 'rgba(249,115,22,0.75)'; ctx.lineWidth = 7;
+            ctx.beginPath(); ctx.moveTo(a.x + (a.tx - a.x) * Math.max(0, fp - 0.22), a.y + (a.ty - a.y) * Math.max(0, fp - 0.22)); ctx.lineTo(fx, fy); ctx.stroke();
+            ctx.translate(fx, fy); ctx.rotate(ang);
+            ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-14, -5); ctx.lineTo(-8, 0); ctx.lineTo(-14, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.restore();
+          }
+          if (p >= 0.64) {
+            const ep = (p - 0.64) / 0.36;
+            const ef = 1 - ep;
+            ctx.save(); ctx.globalAlpha = ef;
+            const fg = ctx.createRadialGradient(a.tx, a.ty, 6, a.tx, a.ty, 25 + ep * 115);
+            fg.addColorStop(0, '#fef08a'); fg.addColorStop(0.45, '#f97316'); fg.addColorStop(0.85, '#dc2626'); fg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(a.tx, a.ty, 25 + ep * 115, 0, Math.PI * 2); ctx.fill();
+            // Ognisty filar Fuga w górę!
+            ctx.fillStyle = 'rgba(251,146,60,0.55)';
+            ctx.fillRect(a.tx - (22 * ef), a.ty - 140 * (0.4 + ep * 0.6), 44 * ef, 140 * (0.4 + ep * 0.6));
+            ctx.restore();
+          }
+        } else if (a.kind === 'domain_handsign') {
+          drawDomainHandSign(ctx, a.x, a.y, p, a.col, a.label);
+        }
+      }
+    };
+  }
+
+  console.log('%c🎟️ CHRISTMAS SEASON PASS v5 (Swing tylko u Titan TV 2.5 • Nerf Coinów Passa 7k VIP / 2k Free • Przyciski & Scroll Karnetu) (Gładkie modele 3 postaci + Pełna animacja tańca!) (FIX klikania XMAS PASS) (FIX Rudolph Sleigh Lag • Animacje Ataków & Mocy dla KAŻDEJ Postaci: Sword Swing, Titan TV Sword TP, Fuga Fire Arrow, Domain Hand Sign!) (Clean Patch na bazie index_4.html) ZAŁADOWANY! FIX zapisu Xmas Coins • 30 Tierów (Free + VIP 25k) • Rudolph Withered Bonnie • Christmas Titan TV Man • 1x1x1x1 Christmas!', 'color:#fde047;font-weight:bold');
+})();
+</script>
+<!-- CHRISTMAS_PASS_V5_END -->
 </body>
 </html>
