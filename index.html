@@ -4467,6 +4467,16 @@ aside, #inspector-panel {
                         if (parsed.unlocked[k]) multiverseSave.unlocked[k] = true;
                     }
                 }
+                if (parsed.unlocked) {
+                    for (const k of Object.keys(parsed.unlocked)) {
+                        if (parsed.unlocked[k]) multiverseSave.unlocked[k] = true;
+                    }
+                }
+                if (parsed.unlocked) {
+                    for (const k of Object.keys(parsed.unlocked)) {
+                        if (parsed.unlocked[k]) multiverseSave.unlocked[k] = true;
+                    }
+                }
                 multiverseSave.unlocked.yuji = true;
                 multiverseSave.stars = (parsed.stars && typeof parsed.stars === 'object') ? parsed.stars : { yuji: 1 };
                 multiverseSave.enchants = (parsed.enchants && typeof parsed.enchants === 'object') ? parsed.enchants : {};
@@ -33926,8 +33936,8 @@ aside, #inspector-panel {
 </script>
 <!-- CHRISTMAS_EVENT_V8_END -->
 
-<!-- CHRISTMAS_PASS_V6_START -->
-<script id="christmas-pass-v6">
+<!-- CHRISTMAS_PASS_V17_START -->
+<script id="christmas-pass-v17">
 (function () {
   // =========================================================================
   // 1. PODWÓJNA OCHRONA ZAPISU POSTACI CHRISTMAS + STAN CHRISTMAS SEASON PASS
@@ -33937,9 +33947,9 @@ aside, #inspector-panel {
     'xmas_gd_diff', 'xmas_santa_freddy', 'xmas_yuji', 'xmas_large_cam',
     'xmas_withered_bonnie', 'xmas_tv_man', 'xmas_gd_icon',
     'xmas_santa_jogo', 'xmas_cherno_alpha',
-    'xmas_rudolph_bonnie', 'xmas_titan_tv_man', 'xmas_1x1x1x1'
+    'xmas_rudolph_bonnie', 'xmas_titan_tv_man', 'xmas_1x1x1x1', 'scythes_ndja', 'baldi'
   ];
-  const PASS_ONLY_IDS = ['xmas_rudolph_bonnie', 'xmas_titan_tv_man', 'xmas_1x1x1x1'];
+  const PASS_ONLY_IDS = ['xmas_rudolph_bonnie', 'xmas_titan_tv_man', 'xmas_1x1x1x1', 'scythes_ndja', 'baldi'];
 
   const xmasPassSave = {
     xp: 0,
@@ -35040,8 +35050,33 @@ aside, #inspector-panel {
   window.openChristmasPassModal = openChristmasPassModal;
 
   // =========================================================================
-  // 6. LIMITED INDEX — 3 POSTACIE PASSA WIDOCZNE TYLKO W LIMITED INDEXIE!
+  // 6. LIMITED / EVENT INDEX — 3 POSTACIE PASSA TYLKO W LIMITED INDEXIE,
+  //    A 'scythes_ndja' (ULTIMATE) I 'baldi' (MYSTERIOUS) NIGDY W LIMITED EVENT INDEX!
+  //    + KOLOROWY ZNACZEK FAZY (ULTIMATE PHASE)
   // =========================================================================
+  const ONLY_LIMITED_PASS_IDS = ['xmas_rudolph_bonnie', 'xmas_titan_tv_man', 'xmas_1x1x1x1'];
+  const EXCLUDE_FROM_LIMITED_IDS = ['scythes_ndja', 'baldi'];
+
+  function decoratePhaseBadgesInUI() {
+    const grid = document.getElementById('index-grid');
+    if (grid) {
+      const ndjaName = HEROES.scythes_ndja && HEROES.scythes_ndja.name;
+      const baldiName = HEROES.baldi && HEROES.baldi.name;
+      Array.from(grid.children).forEach(btn => {
+        const txt = btn.textContent || '';
+        if (ndjaName && txt.includes(ndjaName) && !btn.querySelector('.ndja-phase-badge')) {
+          const badge = document.createElement('span');
+          badge.className = 'ndja-phase-badge inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-slate-950 shadow';
+          badge.style.background = 'linear-gradient(90deg, #facc15, #f97316, #ec4899, #38bdf8)';
+          badge.textContent = '⚡ ULTIMATE PHASE';
+          btn.appendChild(badge);
+          btn.style.borderColor = '#facc15';
+        }
+
+      });
+    }
+  }
+
   if (typeof buildIndexGrid === 'function') {
     const _origIdxPass = buildIndexGrid;
     buildIndexGrid = function () {
@@ -35050,17 +35085,66 @@ aside, #inspector-panel {
       const limTab = document.getElementById('idx-tab-limited');
       if (grid && limTab) {
         const isLimitedMode = limTab.className.includes('from-cyan-400');
-        const passNames = PASS_ONLY_IDS.map(id => HEROES[id] && HEROES[id].name).filter(Boolean);
+        const passOnlyNames = ONLY_LIMITED_PASS_IDS.map(id => HEROES[id] && HEROES[id].name).filter(Boolean);
+        const excludedNames = EXCLUDE_FROM_LIMITED_IDS.map(id => HEROES[id] && HEROES[id].name).filter(Boolean);
+
         Array.from(grid.children).forEach(btn => {
           const txt = btn.textContent || '';
-          if (passNames.some(nm => txt.includes(nm))) {
+          if (passOnlyNames.some(nm => txt.includes(nm))) {
             btn.style.display = isLimitedMode ? '' : 'none';
           }
+          // Nigdy nie pokazuj Scythes Ndja ani Baldiego w Limited / Event Index!
+          if (isLimitedMode && excludedNames.some(nm => txt.includes(nm))) {
+            btn.style.display = 'none';
+          }
         });
+      }
+      decoratePhaseBadgesInUI();
+      return r;
+    };
+  }
+
+  // Dodatkowy kolorowy znaczek fazy nad Scythes Ndja w Inspektorze i na mapie (2D)!
+  if (typeof updateInspector === 'function') {
+    const _origInspPhase = updateInspector;
+    updateInspector = function () {
+      const r = _origInspPhase.apply(this, arguments);
+      const t = state.selectedTower;
+      const rarEl = document.getElementById('insp-rarity') || document.getElementById('inspector-rarity');
+      if (t && t.type === 'scythes_ndja' && rarEl) {
+        rarEl.innerHTML = '<span style="background:linear-gradient(90deg,#facc15,#f97316,#ec4899,#38bdf8);color:#020617;padding:2px 8px;border-radius:999px;font-weight:900;">⚡ ULTIMATE PHASE</span>';
       }
       return r;
     };
   }
+
+  const _origTowPhaseBadge = drawTowers;
+  drawTowers = function () {
+    const res = _origTowPhaseBadge.apply(this, arguments);
+    if (typeof ctx !== 'undefined' && Array.isArray(state.towers)) {
+      const nowT = (typeof state !== 'undefined' && state.time) ? state.time : 0;
+      ctx.save();
+      for (const t of state.towers) {
+        if (t && t.type === 'scythes_ndja') {
+          const h1 = Math.round((nowT * 90) % 360);
+          const h2 = (h1 + 120) % 360;
+          const grad = ctx.createLinearGradient(t.x - 28, t.y - 42, t.x + 28, t.y - 42);
+          grad.addColorStop(0, `hsl(${h1}, 95%, 55%)`);
+          grad.addColorStop(0.5, `hsl(${h2}, 95%, 58%)`);
+          grad.addColorStop(1, '#facc15');
+          ctx.fillStyle = 'rgba(9, 9, 11, 0.88)';
+          ctx.beginPath(); ctx.roundRect(t.x - 32, t.y - 50, 64, 14, 6); ctx.fill();
+          ctx.strokeStyle = grad; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.fillStyle = grad;
+          ctx.font = '900 8.5px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('⚡ ULTIMATE', t.x, t.y - 40);
+        }
+      }
+      ctx.restore();
+    }
+    return res;
+  };
 
   setTimeout(() => {
     loadXmasPassSave();
@@ -35407,7 +35491,8 @@ aside, #inspector-panel {
 
 
   // =========================================================================
-  // 8. ONLINE MULTIPLAYER (PeerJS WebRTC • 2 KOMPUTERY • CO-OP & 1v1 VS!)
+  // 8. ONLINE MULTIPLAYER v3 (100% Zsynchronizowane Fale & Skip (Host = Autorytet)
+  //    • 100% Osobne CE dla każdego gracza • Synchronizacja Szybkości i Auto-Skip • Bez P2!)
   // =========================================================================
   const NET = {
     peer: null,
@@ -35422,7 +35507,8 @@ aside, #inspector-panel {
     oppStats: { hp: 15, maxHp: 15, wave: 0, kills: 0, towers: 0, alive: true },
     syncTimer: 0,
     vsStatTimer: 0,
-    _applyingRemote: false
+    _applyingRemote: false,
+    _origStartNextWave: null
   };
   window.ONLINE_MP = NET;
 
@@ -35491,6 +35577,140 @@ aside, #inspector-panel {
     updateOnlineStatusUI('ROZŁĄCZONO', 'bg-slate-800 text-slate-300');
   }
 
+  // Deterministyczny generator fal — identyczni wrogowie i kolejność u Hosta i Gościa!
+  function buildDeterministicWaveQueue(waveNum, mapObj, diffObj) {
+    const out = [];
+    const world = (mapObj && mapObj.world) || 'jjk';
+    const isBossRush = (diffObj && diffObj.id === 'boss_rush') || (mapObj && mapObj.id === 'boss_rush');
+    const isMystery = (mapObj && mapObj.id === 'mystery_void');
+
+    if (isBossRush) {
+      if (waveNum % 10 === 0) {
+        const allBosses = [
+          'boss_jogo', 'boss_f1_freddy', 'boss_gd_clubstep', 'boss_f2_wfreddy',
+          'boss_mahito', 'boss_gd_deadlocked', 'boss_f1_golden', 'boss_f2_puppet',
+          'boss_sukuna', 'boss_gd_bloodbath', 'boss_astro_overseer', 'boss_astro_detainer',
+          'boss_astro_duchess', 'boss_astro_juggernaut', 'boss_astro_carrier', 'boss_astro_mothership'
+        ];
+        const tier = Math.floor(waveNum / 10);
+        const bossCount = Math.min(12, 2 + tier);
+        for (let b = 0; b < bossCount; b++) {
+          out.push({ type: allBosses[(tier - 1 + b) % allBosses.length], delay: b === 0 ? 0.5 : Math.max(0.85, 2.0 - tier * 0.1) });
+        }
+      } else {
+        const allMapEnemies = [
+          'fly_curse', 'golem', 'transfig', 'skull_fiend',
+          'f1_endo', 'f1_chica', 'f1_bonnie', 'f1_foxy',
+          'f2_toy_bonnie', 'f2_toy_chica', 'f2_withered_bon', 'f2_withered_fox',
+          'gd_spike', 'gd_triple_spike', 'gd_sawblade', 'gd_monster',
+          'astro_trooper', 'astro_scout', 'astro_specialist', 'astro_strider',
+          'astro_interceptor', 'astro_impactor', 'astro_destructor', 'astro_obliterator'
+        ];
+        const count = 10 + waveNum * 2;
+        for (let i = 0; i < count; i++) {
+          out.push({ type: allMapEnemies[(i * 3 + waveNum) % allMapEnemies.length], delay: Math.max(0.24, 0.72 - waveNum * 0.01) });
+        }
+      }
+      return out;
+    }
+
+    if (isMystery) {
+      const mysteryPool = ['golem', 'skull_fiend', 'f2_withered_bon', 'gd_monster', 'boss_jogo', 'boss_f1_freddy', 'boss_gd_clubstep'];
+      const count = 12 + waveNum * 2;
+      for (let i = 0; i < count; i++) {
+        out.push({ type: mysteryPool[(i * 2 + waveNum) % mysteryPool.length], delay: Math.max(0.22, 0.65 - waveNum * 0.015) });
+      }
+      const mysteryBosses = ['boss_mahito', 'boss_sukuna', 'boss_f1_golden', 'boss_f2_puppet', 'boss_gd_bloodbath'];
+      out.push({ type: mysteryBosses[(waveNum - 1) % mysteryBosses.length], delay: 0.9 });
+      return out;
+    }
+
+    const count = 7 + waveNum * 2;
+    const pool = world === 'st'
+      ? (waveNum <= 6 ? ['astro_trooper', 'astro_scout', 'astro_specialist', 'astro_strider'] : ['astro_trooper', 'astro_scout', 'astro_specialist', 'astro_strider', 'astro_interceptor', 'astro_impactor', 'astro_destructor', 'astro_obliterator'])
+      : world === 'gd'
+        ? ['gd_spike', 'gd_triple_spike', 'gd_sawblade', 'gd_monster']
+        : world === 'fnaf'
+          ? ['f1_endo', 'f1_chica', 'f1_bonnie', 'f1_foxy']
+          : world === 'fnaf2'
+            ? ['f2_toy_bonnie', 'f2_toy_chica', 'f2_withered_bon', 'f2_withered_fox']
+            : ['fly_curse', 'golem', 'transfig', 'skull_fiend'];
+
+    for (let i = 0; i < count; i++) {
+      out.push({ type: pool[(i + waveNum) % pool.length], delay: Math.max(0.28, 0.82 - waveNum * 0.02) });
+    }
+    if (waveNum % 5 === 0) {
+      let bossType = 'boss_jogo';
+      if (world === 'st') {
+        const stBossOrder = ['boss_astro_overseer', 'boss_astro_detainer', 'boss_astro_duchess', 'boss_astro_juggernaut', 'boss_astro_carrier', 'boss_astro_mothership'];
+        const bIdx = Math.floor((waveNum - 1) / 5) % stBossOrder.length;
+        bossType = (waveNum >= 20 && waveNum % 20 === 0) ? 'boss_astro_mothership' : stBossOrder[bIdx];
+      } else if (world === 'gd') {
+        bossType = waveNum % 15 === 5 ? 'boss_gd_clubstep' : waveNum % 15 === 10 ? 'boss_gd_deadlocked' : 'boss_gd_bloodbath';
+      } else if (world === 'fnaf') {
+        bossType = waveNum >= 15 ? 'boss_f1_golden' : 'boss_f1_freddy';
+      } else if (world === 'fnaf2') {
+        bossType = waveNum >= 15 ? 'boss_f2_puppet' : 'boss_f2_wfreddy';
+      } else {
+        bossType = waveNum % 15 === 5 ? 'boss_jogo' : waveNum % 15 === 10 ? 'boss_mahito' : 'boss_sukuna';
+      }
+      out.push({ type: bossType, delay: 1.0 });
+    }
+    return out;
+  }
+
+  // Pomocnik: uruchamia falę po stronie Hosta i natychmiast rozsyła ją do Gościa!
+  function hostTriggerWave(forceSkip = false) {
+    if (!state.running || state.wave >= state.maxWaves) return;
+    if (forceSkip && state.waveActive) {
+      // Force-skip: pozwala puścić kolejną falę mimo trwającej obecnej!
+      state.waveActive = false;
+    }
+    if (state.waveActive) return;
+
+    NET._applyingRemote = true;
+    if (typeof NET._origStartNextWave === 'function') {
+      NET._origStartNextWave();
+    } else if (typeof startNextWave === 'function') {
+      startNextWave();
+    }
+    const detQueue = buildDeterministicWaveQueue(state.wave, state.map, state.diff);
+    if (detQueue.length > 0 && state.map && state.map.id !== 'christmas_event') {
+      state.spawnQueue = detQueue;
+    }
+    NET._applyingRemote = false;
+
+    netSend({
+      kind: 'start_wave',
+      waveNum: state.wave,
+      forceSkip: !!forceSkip,
+      queue: (state.spawnQueue || []).map(item => ({ type: item.type, delay: item.delay }))
+    });
+    if (typeof updateUI === 'function') updateUI();
+  }
+
+  // Pomocnik: Gość odbiera falę od Hosta i uruchamia DOKŁADNIE tę samą falę i kolejkę wrogów!
+  function guestApplyWave(waveNum, queue, forceSkip = false) {
+    if (!state.running) return;
+    NET._applyingRemote = true;
+    try {
+      if (forceSkip || state.wave < waveNum) {
+        state.waveActive = false;
+        state.wave = Math.max(0, waveNum - 1);
+        if (typeof NET._origStartNextWave === 'function') {
+          NET._origStartNextWave();
+        }
+        state.wave = waveNum;
+        if (Array.isArray(queue) && queue.length > 0) {
+          state.spawnQueue = queue.map(item => ({ type: item.type, delay: item.delay }));
+        }
+        state.waveActive = true;
+        if (typeof updateUI === 'function') updateUI();
+      }
+    } catch (e) {}
+    NET._applyingRemote = false;
+  }
+
   function launchOnlineMatchLocal(mapId, diffId, mode) {
     NET.mapId = mapId;
     NET.diffId = diffId;
@@ -35501,8 +35721,8 @@ aside, #inspector-panel {
     document.getElementById('online-mp-modal')?.classList.add('hidden');
     document.getElementById('overlay-screen')?.classList.add('hidden');
 
-    // W CO-OP aktywujemy tryb 2P (Host = P1, Gość = P2), w 1v1 każdy broni własnej planszy (Solo + Sabotaż!)
-    state.isCoop2P = (mode === 'coop');
+    // Wyłączamy lokalne P2 — każdy gracz ma swój ekran i SWOJE OSOBNE CE!
+    state.isCoop2P = false;
     state.selectedMapId = mapId;
 
     if (mapId === 'christmas_event' || diffId === 'christmas_event') {
@@ -35512,26 +35732,28 @@ aside, #inspector-panel {
         if (DIFFICULTIES.christmas_event) state.diff = DIFFICULTIES.christmas_event;
         if (WORLD_STAGE_MAPS.christmas_event) state.map = WORLD_STAGE_MAPS.christmas_event;
         state.selectedMapId = 'christmas';
-        state.ce = 1200; state.ce2 = 1200; state.maxWaves = 40; state.wave = 0; state.waveActive = false;
+        state.ce = 1200; state.maxWaves = 40; state.wave = 0; state.waveActive = false;
+        state.speed = 1; state.autoWave = false;
         state.enemies = []; state.spawnQueue = []; state.towers = []; state.shikigami = [];
         if (typeof updateUI === 'function') updateUI();
       }, 60);
     } else if (typeof startGameWithDifficulty === 'function') {
       startGameWithDifficulty(diffId);
+      state.isCoop2P = false;
+      state.speed = 1;
+      state.autoWave = false;
     }
 
-    // Pokaż pasek 1v1 VS i przyciski Sabotażu w trybie 1v1
     const vsHud = document.getElementById('online-vs-hud');
     const sabBar = document.getElementById('online-sabotage-bar');
     if (mode === '1v1') {
       vsHud?.classList.remove('hidden');
       sabBar?.classList.remove('hidden');
-      showBanner('⚔️ START POJEDYNKU 1v1 ONLINE! Broń swojej bazy i wysyłaj wrogów przeciwnikowi!');
+      showBanner('⚔️ START 1v1 ONLINE! Osobne CE • Identyczne fale, Skip i szybkość!');
     } else {
       vsHud?.classList.add('hidden');
       sabBar?.classList.add('hidden');
-      const roleTxt = NET.role === 'host' ? 'Jesteś HOST (Gracz 1 • niebieskie wieże)' : 'Jesteś GOŚĆ (Gracz 2 • złote wieże — stawiaj normalnie myszką!)';
-      showBanner(`🤝 ONLINE CO-OP ROZPOCZĘTY! ${roleTxt}`);
+      showBanner('🤝 ONLINE CO-OP! Każdy ma OSOBNE CE • Fale, Skip, Auto-Skip i szybkość zsynchronizowane!');
     }
     updateOnlineStatusUI(mode === '1v1' ? '⚔️ 1v1 W TRAKCIE' : '🤝 CO-OP W TRAKCIE', 'bg-emerald-500 text-slate-950');
   }
@@ -35560,7 +35782,12 @@ aside, #inspector-panel {
         NET.mapId = msg.mapId || 'shibuya';
         NET.diffId = msg.diffId || 'normal';
         const mInfo = document.getElementById('online-guest-cfg-info');
-        if (mInfo) mInfo.textContent = `Host wybrał: ${NET.mode === '1v1' ? '⚔️ 1v1 VS' : '🤝 CO-OP'} • Mapa: ${NET.mapId.toUpperCase()} • Poziom: ${NET.diffId.toUpperCase()}`;
+        if (mInfo) {
+          const modeLabel = NET.mode === '1v1' ? '⚔️ 1v1 VS' : '🤝 CO-OP';
+          if (NET.mapId === 'christmas_event') mInfo.textContent = `Host wybrał: ${modeLabel} • 🎄 Christmas Event (40 Fal)`;
+          else if (NET.mapId === 'boss_rush') mInfo.textContent = `Host wybrał: ${modeLabel} • 💀 Multiverse Boss Rush`;
+          else mInfo.textContent = `Host wybrał: ${modeLabel} • Mapa: ${NET.mapId.toUpperCase()} • Poziom: ${NET.diffId.toUpperCase()}`;
+        }
         return;
       }
       if (msg.kind === 'start_match') {
@@ -35568,40 +35795,99 @@ aside, #inspector-panel {
         return;
       }
 
-      // === AKCJE CO-OP ===
-      if (NET.inMatch && NET.mode === 'coop') {
+      if (!NET.inMatch) return;
+
+      // === SYNCHRONIZACJA FAL I SKIPU (Host = jedyny autorytet!) ===
+      if (msg.kind === 'req_next_wave' && NET.role === 'host') {
+        hostTriggerWave(!!msg.forceSkip);
+        return;
+      }
+      if (msg.kind === 'start_wave' && NET.role === 'guest') {
+        guestApplyWave(msg.waveNum, msg.queue, !!msg.forceSkip);
+        return;
+      }
+
+      // === SYNCHRONIZACJA SZYBKOŚCI I AUTO-SKIP ===
+      if (msg.kind === 'set_speed' && typeof msg.speed === 'number') {
         NET._applyingRemote = true;
+        state.speed = msg.speed;
+        const spdBtn = document.getElementById('btn-speed');
+        if (spdBtn) spdBtn.textContent = `${state.speed}x`;
+        NET._applyingRemote = false;
+        showBanner(`⚡ Szybkość gry: ${state.speed}x`);
+        return;
+      }
+      if (msg.kind === 'set_autoskip' && typeof msg.autoWave === 'boolean') {
+        NET._applyingRemote = true;
+        state.autoWave = msg.autoWave;
+        const aBtn = document.getElementById('btn-auto');
+        if (aBtn) {
+          aBtn.textContent = `Auto: ${state.autoWave ? 'ON' : 'OFF'}`;
+          aBtn.classList.toggle('bg-emerald-700', state.autoWave);
+        }
+        NET._applyingRemote = false;
+        if (state.autoWave && !state.waveActive && state.running && NET.role === 'host') {
+          hostTriggerWave(false);
+        }
+        showBanner(`⏭️ Auto-Skip: ${state.autoWave ? 'ON' : 'OFF'}`);
+        return;
+      }
+
+      // === AKCJE CO-OP (100% OSOBNE CE — zdalne stawianie/ulepszanie/sprzedaż NIE rusza Twojego state.ce!) ===
+      if (NET.mode === 'coop') {
+        NET._applyingRemote = true;
+        const savedLocalCe = state.ce;
         try {
           if (msg.kind === 'place' && typeof placeTower === 'function') {
-            placeTower(msg.type, msg.x, msg.y, msg.owner || 2, true);
+            state.ce = 999999999; // Pozwól postawić wieżę partnera bez ruszania naszego CE!
+            const beforeLen = (state.towers || []).length;
+            placeTower(msg.type, msg.x, msg.y, 1, true);
+            if ((state.towers || []).length > beforeLen) {
+              const placed = state.towers[state.towers.length - 1];
+              if (placed) placed._isPartnerTower = true;
+            }
           } else if (msg.kind === 'upgrade' && typeof upgradeTowerInstance === 'function') {
-            const tw = (state.towers || []).find(t => t.id === msg.towerId)
-                    || (state.towers || []).find(t => Math.hypot(t.x - (msg.x || -999), t.y - (msg.y || -999)) < 14);
-            if (tw) upgradeTowerInstance(tw, true);
+            const tw = (state.towers || []).find(t => Math.hypot(t.x - (msg.x || -999), t.y - (msg.y || -999)) < 18);
+            if (tw) {
+              state.ce = 999999999;
+              upgradeTowerInstance(tw, true);
+            }
           } else if (msg.kind === 'sell' && typeof sellTowerInstance === 'function') {
-            const tw = (state.towers || []).find(t => t.id === msg.towerId)
-                    || (state.towers || []).find(t => Math.hypot(t.x - (msg.x || -999), t.y - (msg.y || -999)) < 14);
+            const tw = (state.towers || []).find(t => Math.hypot(t.x - (msg.x || -999), t.y - (msg.y || -999)) < 18);
             if (tw) sellTowerInstance(tw, true);
           } else if (msg.kind === 'skill' && typeof activateHeroSkill === 'function') {
-            const tw = (state.towers || []).find(t => t.id === msg.towerId)
-                    || (state.towers || []).find(t => Math.hypot(t.x - (msg.x || -999), t.y - (msg.y || -999)) < 14);
+            const tw = (state.towers || []).find(t => Math.hypot(t.x - (msg.x || -999), t.y - (msg.y || -999)) < 18);
             if (tw) activateHeroSkill(tw, msg.slot || 1);
-          } else if (msg.kind === 'start_wave' && typeof startNextWave === 'function') {
-            if (!state.waveActive) startNextWave();
           } else if (msg.kind === 'coop_sync' && NET.role === 'guest') {
-            // Host synchronizuje HP bazy i CE obu graczy, żeby stan nigdy się nie rozjechał
+            // Host synchronizuje HP bazy, prędkość, Auto-Skip i numer fali — NIGDY nie nadpisuje CE Gościa!
             if (typeof msg.hp === 'number') state.hp = msg.hp;
-            if (typeof msg.ce === 'number') state.ce = msg.ce;
-            if (typeof msg.ce2 === 'number') state.ce2 = msg.ce2;
-            if (typeof updateUI === 'function') updateUI();
+            if (typeof msg.speed === 'number' && state.speed !== msg.speed) {
+              state.speed = msg.speed;
+              const spdBtn = document.getElementById('btn-speed');
+              if (spdBtn) spdBtn.textContent = `${state.speed}x`;
+            }
+            if (typeof msg.autoWave === 'boolean' && state.autoWave !== msg.autoWave) {
+              state.autoWave = msg.autoWave;
+              const aBtn = document.getElementById('btn-auto');
+              if (aBtn) {
+                aBtn.textContent = `Auto: ${state.autoWave ? 'ON' : 'OFF'}`;
+                aBtn.classList.toggle('bg-emerald-700', state.autoWave);
+              }
+            }
+            // Jeśli Gość przegapił falę, natychmiast ją dogania!
+            if (typeof msg.wave === 'number' && msg.wave > state.wave && msg.waveActive) {
+              guestApplyWave(msg.wave, buildDeterministicWaveQueue(msg.wave, state.map, state.diff), true);
+            }
           }
         } catch (e) {}
+        state.ce = savedLocalCe; // Zawsze przywróć dokładne lokalne CE gracza!
         NET._applyingRemote = false;
+        if (typeof updateUI === 'function') updateUI();
         return;
       }
 
       // === AKCJE 1v1 VS ===
-      if (NET.inMatch && NET.mode === '1v1') {
+      if (NET.mode === '1v1') {
         if (msg.kind === 'vs_stats') {
           NET.oppStats = { ...NET.oppStats, ...msg };
           renderVsHudBar();
@@ -35645,17 +35931,14 @@ aside, #inspector-panel {
     });
   }
 
-  // Hooki na akcje gracza: w Online CO-OP wysyłamy je przez WebRTC + Gość stawia jako owner=2 własną myszką!
+  // Hooki na stawianie / ulepszanie / sprzedaż / moce (każdy wydaje TYLKO SWOJE CE!)
   if (typeof placeTower === 'function') {
     const _origPlaceNet = placeTower;
     placeTower = function (type, x, y, owner = 1, fromSync = false) {
-      let effOwner = owner;
-      if (NET.inMatch && NET.mode === 'coop' && !fromSync && !NET._applyingRemote) {
-        effOwner = (NET.role === 'guest') ? 2 : 1;
-      }
+      const effOwner = NET.inMatch ? 1 : owner;
       const ok = _origPlaceNet.call(this, type, x, y, effOwner, fromSync);
       if (ok && NET.inMatch && NET.mode === 'coop' && !fromSync && !NET._applyingRemote) {
-        netSend({ kind: 'place', type, x, y, owner: effOwner });
+        netSend({ kind: 'place', type, x, y, owner: 1 });
       }
       return ok;
     };
@@ -35664,6 +35947,10 @@ aside, #inspector-panel {
   if (typeof upgradeTowerInstance === 'function') {
     const _origUpgNet = upgradeTowerInstance;
     upgradeTowerInstance = function (t, fromSync = false) {
+      if (NET.inMatch && NET.mode === 'coop' && !fromSync && !NET._applyingRemote && t && t._isPartnerTower) {
+        showBanner('⚠️ To wieża partnera — nie możesz jej ulepszać ze swojego CE!');
+        return false;
+      }
       const ok = _origUpgNet.apply(this, arguments);
       if (ok && t && NET.inMatch && NET.mode === 'coop' && !fromSync && !NET._applyingRemote) {
         netSend({ kind: 'upgrade', towerId: t.id, x: t.x, y: t.y });
@@ -35675,6 +35962,10 @@ aside, #inspector-panel {
   if (typeof sellTowerInstance === 'function') {
     const _origSellNet = sellTowerInstance;
     sellTowerInstance = function (t, fromSync = false) {
+      if (NET.inMatch && NET.mode === 'coop' && !fromSync && !NET._applyingRemote && t && t._isPartnerTower) {
+        showBanner('⚠️ To wieża partnera — nie możesz jej sprzedać!');
+        return false;
+      }
       const tid = t && t.id, tx = t && t.x, ty = t && t.y;
       const ok = _origSellNet.apply(this, arguments);
       if (ok && NET.inMatch && NET.mode === 'coop' && !fromSync && !NET._applyingRemote) {
@@ -35695,16 +35986,64 @@ aside, #inspector-panel {
     };
   }
 
+  // Host-authoritative startNextWave (blokuje rozjazd fal u Gościa!)
   if (typeof startNextWave === 'function') {
-    const _origWaveNet = startNextWave;
+    NET._origStartNextWave = startNextWave;
     startNextWave = function () {
-      const wasActive = state.waveActive;
-      const r = _origWaveNet.apply(this, arguments);
-      if (!wasActive && state.waveActive && NET.inMatch && NET.mode === 'coop' && !NET._applyingRemote) {
-        netSend({ kind: 'start_wave' });
+      if (NET.inMatch && !NET._applyingRemote) {
+        if (NET.role === 'guest') {
+          // Gość nie startuje fal lokalnie — wysyła prośbę do Hosta (Host odpala u obu naraz!)
+          netSend({ kind: 'req_next_wave', forceSkip: false });
+          return;
+        }
+        if (NET.role === 'host') {
+          hostTriggerWave(false);
+          return;
+        }
       }
-      return r;
+      return NET._origStartNextWave.apply(this, arguments);
     };
+  }
+
+  // GLOBALNY CAPTURE-PHASE GUARD na przyciski Fali, Skipu, Auto-Skip i Szybkości
+  // (przechwytuje kliknięcia ZANIM odpalą się stare listenery z index.html!)
+  if (!window.__onlineCaptureGuardsBound) {
+    window.__onlineCaptureGuardsBound = true;
+    document.addEventListener('click', (ev) => {
+      if (!NET.inMatch || !NET.connected) return;
+      const target = ev.target && ev.target.closest ? ev.target.closest('#btn-next-wave, #mob-btn-wave, #btn-skip-wave, #btn-auto, #btn-speed') : null;
+      if (!target) return;
+
+      if (target.id === 'btn-next-wave' || target.id === 'mob-btn-wave' || target.id === 'btn-skip-wave') {
+        ev.stopImmediatePropagation();
+        ev.preventDefault();
+        const isForceSkip = (target.id === 'btn-skip-wave') || !!state.waveActive;
+        if (NET.role === 'host') {
+          hostTriggerWave(isForceSkip);
+        } else {
+          netSend({ kind: 'req_next_wave', forceSkip: isForceSkip });
+          showBanner('📡 Wysłano prośbę o następną falę / skip do Hosta...');
+        }
+        return;
+      }
+
+      if (target.id === 'btn-auto') {
+        setTimeout(() => {
+          if (NET.inMatch && NET.connected && !NET._applyingRemote) {
+            netSend({ kind: 'set_autoskip', autoWave: !!state.autoWave });
+          }
+        }, 25);
+        return;
+      }
+
+      if (target.id === 'btn-speed') {
+        setTimeout(() => {
+          if (NET.inMatch && NET.connected && !NET._applyingRemote) {
+            netSend({ kind: 'set_speed', speed: state.speed });
+          }
+        }, 25);
+      }
+    }, true);
   }
 
   if (typeof endGame === 'function') {
@@ -35718,16 +36057,23 @@ aside, #inspector-panel {
     };
   }
 
-  // Cykliczna synchronizacja w updateStep (CO-OP: HP/CE co 0.6s; 1v1: statystyki obu graczy co 0.5s!)
+  // Cykliczna synchronizacja w updateStep (Host synchronizuje HP, falę, szybkość i Auto-Skip — CE pozostaje 100% OSOBNE!)
   const _origUpdNet = updateStep;
   updateStep = function (dt) {
     _origUpdNet.apply(this, arguments);
     if (!NET.inMatch || !NET.connected) return;
     if (NET.mode === 'coop' && NET.role === 'host') {
       NET.syncTimer += dt;
-      if (NET.syncTimer >= 0.6) {
+      if (NET.syncTimer >= 0.5) {
         NET.syncTimer = 0;
-        netSend({ kind: 'coop_sync', hp: state.hp, ce: state.ce, ce2: state.ce2 });
+        netSend({
+          kind: 'coop_sync',
+          hp: state.hp,
+          wave: state.wave,
+          waveActive: !!state.waveActive,
+          speed: state.speed,
+          autoWave: !!state.autoWave
+        });
       }
     } else if (NET.mode === '1v1') {
       NET.vsStatTimer += dt;
@@ -35767,35 +36113,33 @@ aside, #inspector-panel {
   }
 
   function mountOnlineMultiplayerUI() {
-    // 1. Przycisk 🌐 Online w górnym HUD obok 1P Solo
     const coopBtn = document.getElementById('btn-toggle-coop');
     if (coopBtn && !document.getElementById('btn-hud-online-mp')) {
       const b = document.createElement('button');
       b.id = 'btn-hud-online-mp';
-      b.title = 'Online Multiplayer (2 Komputery • CO-OP & 1v1 VS na kod pokoju!)';
-      b.className = 'px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-600 hover:brightness-115 border border-cyan-200 text-white text-xs font-black shadow transition active:scale-95';
+      b.title = 'Online Multiplayer (2 Komputery • CO-OP & 1v1 • Osobne CE • Zsynchronizowane Fale & Skip!)';
+      b.className = 'px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-cyan-600 to-indigo-700 hover:brightness-110 border border-cyan-300/70 text-white text-xs font-black shadow transition active:scale-95';
       b.textContent = '🌐 Online';
       coopBtn.after(b);
       b.addEventListener('click', () => openOnlineModal());
     }
 
-    // 2. Baner 1v1 VS HUD + Pasek Sabotażu nad areną (widoczne tylko w trybie 1v1)
     const canvasWrap = document.getElementById('canvas-wrapper');
     if (canvasWrap && !document.getElementById('online-vs-hud')) {
       const vsHud = document.createElement('div');
       vsHud.id = 'online-vs-hud';
-      vsHud.className = 'hidden absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-slate-950/92 border-2 border-rose-400/85 shadow-2xl text-[11px] font-black';
+      vsHud.className = 'hidden absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 px-3.5 py-1.5 rounded-lg bg-slate-950/95 border-2 border-rose-500 shadow-2xl text-[11px] font-black';
       vsHud.innerHTML = `<span id="vs-my-stats" class="text-cyan-300">TY</span><span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px]">VS</span><span id="vs-opp-stats" class="text-rose-300">WRÓG</span>`;
       canvasWrap.appendChild(vsHud);
 
       const sabBar = document.createElement('div');
       sabBar.id = 'online-sabotage-bar';
-      sabBar.className = 'hidden absolute bottom-2 left-2 z-20 flex items-center gap-1.5 p-1.5 rounded-xl bg-slate-950/92 border border-amber-400/75 shadow-xl';
+      sabBar.className = 'hidden absolute bottom-2 left-2 z-20 flex items-center gap-1.5 p-1.5 rounded-lg bg-slate-950/95 border border-amber-400/80 shadow-xl';
       sabBar.innerHTML = `
         <span class="text-[9px] font-black text-amber-300 uppercase px-1">💀 Sabotaż 1v1:</span>
-        <button id="btn-sab-rush" type="button" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-black text-[10px]">⚡ Rush x3 (250 CE)</button>
-        <button id="btn-sab-tank" type="button" class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-black text-[10px]">🛡️ Tank x2 (600 CE)</button>
-        <button id="btn-sab-boss" type="button" class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black text-[10px]">💀 Boss (1400 CE)</button>
+        <button id="btn-sab-rush" type="button" class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-black text-[10px]">⚡ Rush x3 (250 CE)</button>
+        <button id="btn-sab-tank" type="button" class="px-2 py-1 rounded bg-amber-600 hover:bg-amber-500 text-slate-950 font-black text-[10px]">🛡️ Tank x2 (600 CE)</button>
+        <button id="btn-sab-boss" type="button" class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-black text-[10px]">💀 Boss (1400 CE)</button>
       `;
       canvasWrap.appendChild(sabBar);
       document.getElementById('btn-sab-rush')?.addEventListener('click', () => sendSabotage1v1('rush', 250, 'Fast Rush x3'));
@@ -35803,87 +36147,80 @@ aside, #inspector-panel {
       document.getElementById('btn-sab-boss')?.addEventListener('click', () => sendSabotage1v1('boss', 1400, 'Mini-Boss'));
     }
 
-    // 3. Modal Online Lobby (#online-mp-modal)
     if (document.getElementById('online-mp-modal')) return;
     const modal = document.createElement('div');
     modal.id = 'online-mp-modal';
-    modal.className = 'hidden fixed inset-0 bg-black/85 backdrop-blur-md flex items-start justify-center p-3 sm:p-4 z-50 overflow-y-auto';
+    modal.className = 'hidden fixed inset-0 bg-black/85 flex items-start justify-center p-3 sm:p-4 z-50 overflow-y-auto';
     modal.style.cssText = 'touch-action: pan-y; -webkit-overflow-scrolling: touch;';
     modal.innerHTML = `
-      <div class="rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl space-y-4 mt-4 mb-8 border-2 border-cyan-400/80" style="background:linear-gradient(155deg,#071326 0%,#120b29 55%,#1f0816 100%);">
-        <div class="flex items-start justify-between border-b border-cyan-400/30 pb-3 gap-2">
+      <div class="rounded-xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl space-y-4 mt-4 mb-8 max-h-[92vh] overflow-y-auto border-2 border-cyan-400/80 bg-slate-950">
+        <div class="flex items-start justify-between border-b border-slate-800 pb-3 gap-2">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="font-jjk text-lg sm:text-xl font-black text-cyan-200">🌐 ONLINE MULTIPLAYER (CO-OP &amp; 1v1)</h3>
+              <h3 class="font-jjk text-lg sm:text-xl font-black text-cyan-200">🌐 ONLINE MULTIPLAYER v3 (CO-OP &amp; 1v1)</h3>
               <span id="online-status-badge" class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-black uppercase">ROZŁĄCZONO</span>
             </div>
-            <p class="text-[11px] text-slate-300 mt-0.5">Graj przez internet z drugiego komputera na kod pokoju (WebRTC P2P — bez konta i serwera!).</p>
+            <p class="text-[11px] text-slate-300 mt-0.5">100% Osobne CE • Zsynchronizowane Fale, Skip, Auto-Skip i Szybkość (Host = Autorytet).</p>
           </div>
           <button id="btn-close-online-mp" type="button" class="text-slate-300 hover:text-white p-1.5"><i class="fa-solid fa-xmark text-2xl"></i></button>
         </div>
 
-        <!-- Wybór Trybu: CO-OP vs 1v1 -->
         <div class="grid grid-cols-2 gap-2.5">
-          <button id="btn-online-mode-coop" type="button" class="p-3 rounded-xl border-2 border-emerald-400 bg-emerald-950/75 text-left transition">
+          <button id="btn-online-mode-coop" type="button" class="p-3 rounded-lg border-2 border-emerald-400 bg-emerald-950/75 text-left transition">
             <div class="font-black text-emerald-300 text-sm">🤝 ONLINE CO-OP</div>
-            <div class="text-[10px] text-slate-200 mt-0.5">Wspólna mapa! Każdy stawia własne postacie ze swojego EQ i razem bronicie bazy!</div>
+            <div class="text-[10px] text-slate-200 mt-0.5">Wspólna mapa, OSOBNE CE! Każdy stawia swoje postacie i razem bronicie bazy!</div>
           </button>
-          <button id="btn-online-mode-1v1" type="button" class="p-3 rounded-xl border-2 border-slate-700 bg-slate-900/80 text-left transition">
+          <button id="btn-online-mode-1v1" type="button" class="p-3 rounded-lg border-2 border-slate-700 bg-slate-900/80 text-left transition">
             <div class="font-black text-rose-300 text-sm">⚔️ POJEDYNEK 1v1 (VS)</div>
-            <div class="text-[10px] text-slate-300 mt-0.5">Każdy broni swojej bazy + wysyłacie sobie wrogów (Sabotaż za CE)! Kto przeżyje dłużej, wygrywa!</div>
+            <div class="text-[10px] text-slate-300 mt-0.5">Każdy broni swojej bazy + wysyłacie sobie wrogów (Sabotaż za CE)!</div>
           </button>
         </div>
 
-        <!-- Panel Host (Stwórz Pokój) & Gość (Dołącz) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <!-- HOST -->
-          <div class="p-3.5 rounded-xl bg-slate-950/90 border border-cyan-500/50 space-y-2.5">
+          <div class="p-3.5 rounded-lg bg-slate-900 border border-cyan-500/40 space-y-2.5">
             <div class="text-xs font-black text-cyan-300 uppercase">1. Stwórz Pokój (HOST)</div>
             <div class="grid grid-cols-2 gap-1.5">
-              <select id="online-map-select" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] font-bold text-white">
+              <select id="online-map-select" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] font-bold text-white">
                 <option value="shibuya">⛩️ JJK</option>
                 <option value="fnaf">🐻 FNAF 1</option>
                 <option value="fnaf2">🎭 FNAF 2</option>
                 <option value="gd">🟨 Geometry Dash</option>
                 <option value="st">🚽 Skibidi Toilet</option>
-                <option value="christmas_event">🎄 Christmas Event</option>
+                <option value="boss_rush">💀 Multiverse Boss Rush</option>
+                <option value="christmas_event">🎄 Christmas Event (40 Fal)</option>
               </select>
-              <select id="online-diff-select" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] font-bold text-white">
+              <select id="online-diff-select" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] font-bold text-white">
                 <option value="easy">EASY</option>
                 <option value="normal" selected>NORMAL</option>
                 <option value="hard">HARD</option>
                 <option value="extreme">EXTREME</option>
                 <option value="endless">ENDLESS ∞</option>
-                <option value="boss_rush">BOSS RUSH</option>
               </select>
             </div>
-            <button id="btn-online-create-room" type="button" class="w-full py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 text-slate-950 font-black text-xs uppercase shadow">🏠 STWÓRZ POKÓJ</button>
-            <div id="online-room-code-box" class="hidden flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-900 border border-cyan-400/60">
+            <button id="btn-online-create-room" type="button" class="w-full py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 text-slate-950 font-black text-xs uppercase shadow">🏠 STWÓRZ POKÓJ</button>
+            <div id="online-room-code-box" class="hidden flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-950 border border-cyan-400/60">
               <span class="text-[11px] text-slate-300">Kod: <strong id="online-room-code-text" class="text-amber-300 text-sm tracking-widest">...</strong></span>
               <button id="btn-online-copy-code" type="button" class="px-2 py-1 rounded bg-cyan-600 text-white text-[10px] font-black">📋 Kopiuj</button>
             </div>
           </div>
 
-          <!-- GOŚĆ -->
-          <div class="p-3.5 rounded-xl bg-slate-950/90 border border-purple-500/50 space-y-2.5">
+          <div class="p-3.5 rounded-lg bg-slate-900 border border-purple-500/40 space-y-2.5">
             <div class="text-xs font-black text-purple-300 uppercase">2. Dołącz do Pokoju (GOŚĆ)</div>
-            <input id="online-join-input" type="text" placeholder="Wpisz kod np. JJK-4821" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-black text-amber-300 uppercase tracking-wider outline-none focus:border-purple-400">
-            <button id="btn-online-join-room" type="button" class="w-full py-2 rounded-xl bg-gradient-to-r from-purple-500 to-fuchsia-600 hover:brightness-110 text-white font-black text-xs uppercase shadow">🔗 DOŁĄCZ DO POKOJU</button>
+            <input id="online-join-input" type="text" placeholder="Wpisz kod np. JJK-4821" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-black text-amber-300 uppercase tracking-wider outline-none focus:border-purple-400">
+            <button id="btn-online-join-room" type="button" class="w-full py-2 rounded-lg bg-gradient-to-r from-purple-500 to-fuchsia-600 hover:brightness-110 text-white font-black text-xs uppercase shadow">🔗 DOŁĄCZ DO POKOJU</button>
             <div id="online-guest-cfg-info" class="text-[10px] text-slate-400">Wpisz kod od znajomego i kliknij Dołącz.</div>
           </div>
         </div>
 
-        <!-- Start meczu + Rozłącz -->
         <div class="flex items-center gap-2">
-          <button id="btn-online-start-match" type="button" disabled class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs uppercase shadow-lg">⏳ CZEKANIE NA POŁĄCZENIE...</button>
-          <button id="btn-online-disconnect" type="button" class="px-3.5 py-2.5 rounded-xl bg-rose-950 hover:bg-rose-900 border border-rose-500/60 text-rose-200 font-black text-xs uppercase">Rozłącz</button>
+          <button id="btn-online-start-match" type="button" disabled class="flex-1 py-2.5 rounded-lg bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs uppercase shadow-lg">⏳ CZEKANIE NA POŁĄCZENIE...</button>
+          <button id="btn-online-disconnect" type="button" class="px-3.5 py-2.5 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-500/60 text-rose-200 font-black text-xs uppercase">Rozłącz</button>
         </div>
 
-        <!-- Mini Czat -->
-        <div class="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2">
+        <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
           <div id="online-chat-log" class="h-20 overflow-y-auto space-y-1 text-left pr-1"></div>
           <div class="flex gap-1.5">
-            <input id="online-chat-input" type="text" placeholder="Napisz wiadomość do znajomego..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-cyan-400">
+            <input id="online-chat-input" type="text" placeholder="Napisz wiadomość do znajomego..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-cyan-400">
             <button id="btn-online-chat-send" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black">Wyślij</button>
           </div>
         </div>
@@ -35895,22 +36232,37 @@ aside, #inspector-panel {
 
     const setModeUI = (m) => {
       NET.mode = m;
-      document.getElementById('btn-online-mode-coop').className = m === 'coop' ? 'p-3 rounded-xl border-2 border-emerald-400 bg-emerald-950/75 text-left transition' : 'p-3 rounded-xl border-2 border-slate-700 bg-slate-900/80 text-left transition';
-      document.getElementById('btn-online-mode-1v1').className  = m === '1v1'  ? 'p-3 rounded-xl border-2 border-rose-400 bg-rose-950/75 text-left transition' : 'p-3 rounded-xl border-2 border-slate-700 bg-slate-900/80 text-left transition';
+      document.getElementById('btn-online-mode-coop').className = m === 'coop' ? 'p-3 rounded-lg border-2 border-emerald-400 bg-emerald-950/75 text-left transition' : 'p-3 rounded-lg border-2 border-slate-700 bg-slate-900/80 text-left transition';
+      document.getElementById('btn-online-mode-1v1').className  = m === '1v1'  ? 'p-3 rounded-lg border-2 border-rose-400 bg-rose-950/75 text-left transition' : 'p-3 rounded-lg border-2 border-slate-700 bg-slate-900/80 text-left transition';
       if (NET.role === 'host' && NET.connected) netSend({ kind: 'lobby_cfg', mode: NET.mode, mapId: NET.mapId, diffId: NET.diffId });
       updateOnlineStatusUI(NET.connected ? '🟢 POŁĄCZONO!' : (NET.role ? '⏳ OCZEKIWANIE...' : 'ROZŁĄCZONO'), NET.connected ? 'bg-emerald-500 text-slate-950' : 'bg-amber-500 text-slate-950');
     };
     document.getElementById('btn-online-mode-coop')?.addEventListener('click', () => setModeUI('coop'));
     document.getElementById('btn-online-mode-1v1')?.addEventListener('click', () => setModeUI('1v1'));
 
-    document.getElementById('online-map-select')?.addEventListener('change', (e) => {
-      NET.mapId = e.target.value;
-      if (NET.role === 'host' && NET.connected) netSend({ kind: 'lobby_cfg', mode: NET.mode, mapId: NET.mapId, diffId: NET.diffId });
-    });
-    document.getElementById('online-diff-select')?.addEventListener('change', (e) => {
-      NET.diffId = e.target.value;
-      if (NET.role === 'host' && NET.connected) netSend({ kind: 'lobby_cfg', mode: NET.mode, mapId: NET.mapId, diffId: NET.diffId });
-    });
+    function syncOnlineMapDiffUI() {
+      const mSel = document.getElementById('online-map-select');
+      const dSel = document.getElementById('online-diff-select');
+      if (!mSel || !dSel) return;
+      const mVal = mSel.value;
+      const isStandalone = (mVal === 'christmas_event' || mVal === 'boss_rush');
+      NET.mapId = mVal;
+      if (isStandalone) {
+        dSel.classList.add('hidden');
+        mSel.classList.add('col-span-2');
+        NET.diffId = mVal;
+      } else {
+        dSel.classList.remove('hidden');
+        mSel.classList.remove('col-span-2');
+        NET.diffId = dSel.value || 'normal';
+      }
+      if (NET.role === 'host' && NET.connected) {
+        netSend({ kind: 'lobby_cfg', mode: NET.mode, mapId: NET.mapId, diffId: NET.diffId });
+      }
+    }
+    document.getElementById('online-map-select')?.addEventListener('change', syncOnlineMapDiffUI);
+    document.getElementById('online-diff-select')?.addEventListener('change', syncOnlineMapDiffUI);
+    syncOnlineMapDiffUI();
 
     document.getElementById('btn-online-create-room')?.addEventListener('click', () => {
       disconnectOnline();
@@ -35925,8 +36277,7 @@ aside, #inspector-panel {
         const peerId = 'jjkfnaf-td-' + shortCode.toLowerCase();
         NET.role = 'host';
         NET.roomCode = shortCode;
-        NET.mapId = document.getElementById('online-map-select')?.value || 'shibuya';
-        NET.diffId = document.getElementById('online-diff-select')?.value || 'normal';
+        syncOnlineMapDiffUI();
         NET.peer = new window.Peer(peerId);
         NET.peer.on('open', () => {
           document.getElementById('online-room-code-box')?.classList.remove('hidden');
@@ -35975,8 +36326,7 @@ aside, #inspector-panel {
 
     document.getElementById('btn-online-start-match')?.addEventListener('click', () => {
       if (NET.role !== 'host' || !NET.connected) return;
-      NET.mapId = document.getElementById('online-map-select')?.value || 'shibuya';
-      NET.diffId = document.getElementById('online-diff-select')?.value || 'normal';
+      syncOnlineMapDiffUI();
       netSend({ kind: 'start_match', mapId: NET.mapId, diffId: NET.diffId, mode: NET.mode });
       launchOnlineMatchLocal(NET.mapId, NET.diffId, NET.mode);
     });
@@ -36004,9 +36354,1111 @@ aside, #inspector-panel {
 
   setTimeout(mountOnlineMultiplayerUI, 700);
 
-  console.log('%c🌐 ONLINE MULTIPLAYER (CO-OP & 1v1) + CHRISTMAS PASS v6 ZAŁADOWANY! (Swing tylko u Titan TV 2.5 • Nerf Coinów Passa 7k VIP / 2k Free • Przyciski & Scroll Karnetu) (Gładkie modele 3 postaci + Pełna animacja tańca!) (FIX klikania XMAS PASS) (FIX Rudolph Sleigh Lag • Animacje Ataków & Mocy dla KAŻDEJ Postaci: Sword Swing, Titan TV Sword TP, Fuga Fire Arrow, Domain Hand Sign!) (Clean Patch na bazie index_4.html) ZAŁADOWANY! FIX zapisu Xmas Coins • 30 Tierów (Free + VIP 25k) • Rudolph Withered Bonnie • Christmas Titan TV Man • 1x1x1x1 Christmas!', 'color:#fde047;font-weight:bold');
+  // =========================================================================
+  // 9. WYGODNY UKŁAD UI + KSZTAŁTY & ŻYCIE (Bez szklanego bluru • Czytelne strefy, kafelki i żywe detale!)
+  // =========================================================================
+  (function injectCleanStructuredUI() {
+    if (document.getElementById('clean-structured-ui-v14')) return;
+    const st = document.createElement('style');
+    st.id = 'clean-structured-ui-v14';
+    st.textContent = `
+      /* Bez rozmycia (backdrop-filter wyłączone) — wyraźne, uporządkowane kształty i strefy */
+      header, #shop-bar, #inspector-panel, #overlay-screen .rounded-2xl, #overlay-screen .rounded-3xl {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      #canvas-wrapper {
+        border: 3px solid #334155 !important;
+        border-radius: 14px !important;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72) !important;
+        overflow: hidden;
+      }
+      /* Wyraźne kształty kart w dolnym pasku jednostek */
+      #shop-bar {
+        background: #0b1120 !important;
+        border-top: 3px solid #1e293b !important;
+      }
+      #shop-bar button {
+        border-radius: 12px 12px 6px 6px !important;
+        border-bottom-width: 3px !important;
+        transition: transform 0.12s ease, border-color 0.12s ease;
+      }
+      #shop-bar button:hover:not(:disabled) {
+        transform: translateY(-2px);
+        border-color: #38bdf8 !important;
+      }
+      /* Wygodny panel Inspektora po prawej z wyraźnymi sekcjami */
+      #inspector-panel {
+        background: #0b1120 !important;
+        border-left: 3px solid #1e293b !important;
+      }
+      #btn-skill-1, #btn-skill-2, #btn-skill-3, #btn-skill-4, #btn-skill-5, #btn-skill-6 {
+        border-radius: 10px !important;
+        border-bottom-width: 3px !important;
+      }
+      .btn-skill-ready {
+        outline: 2px solid #fde047;
+      }
+    `;
+    document.head.appendChild(st);
+  })();
+
+  // FIX PITY ENCHANTÓW:
+  // W bazowym kodzie (#enchant-target-select) wypełniano opcje tylko gdy `tSel.options.length <= 1`
+  // i nie filtrowano `multiversal_threat` (0.01% bez pity), przez co w liście wyboru Pity widać było
+  // tylko `multiversal_threat` albo niepełną listę!
+  function rebuildEnchantTargetSelect() {
+    const tSel = document.getElementById('enchant-target-select');
+    if (!tSel || typeof ENCHANTS !== 'object') return;
+    const prevVal = tSel.value;
+    tSel.innerHTML = '';
+    const anyOpt = document.createElement('option');
+    anyOpt.value = '';
+    anyOpt.textContent = '🎯 Pity: Dowolny Rzadki Enchant (lub wybierz konkretny)';
+    tSel.appendChild(anyOpt);
+
+    Object.values(ENCHANTS).forEach(en => {
+      if (!en || !en.id) return;
+      // Pomijamy `multiversal_threat` (0.01% specjalny enchant poza zwykłym pullem pity)
+      if (en.id === 'multiversal_threat') return;
+      const opt = document.createElement('option');
+      opt.value = en.id;
+      opt.textContent = `✨ ${en.name} (${en.desc || ''})`;
+      tSel.appendChild(opt);
+    });
+    if (prevVal && prevVal !== 'multiversal_threat' && ENCHANTS[prevVal]) {
+      tSel.value = prevVal;
+    }
+  }
+
+  if (typeof buildHigherUpsSelect === 'function') {
+    const _origBuildHU14 = buildHigherUpsSelect;
+    buildHigherUpsSelect = function () {
+      const r = _origBuildHU14.apply(this, arguments);
+      rebuildEnchantTargetSelect();
+      return r;
+    };
+  }
+  setTimeout(rebuildEnchantTargetSelect, 650);
+
+  // Żywe cienie i aury 2D na arenie (bez 3D)
+  const ambientMotes = [];
+  for (let i = 0; i < 36; i++) {
+    ambientMotes.push({
+      x: Math.random() * 960,
+      y: Math.random() * 540,
+      vx: -10 + Math.random() * 20,
+      vy: 14 + Math.random() * 22,
+      r: 1.5 + Math.random() * 2.0,
+      ph: Math.random() * Math.PI * 2
+    });
+  }
+
+  const _origTowHD = drawTowers;
+  drawTowers = function () {
+    const nowT = (typeof state !== 'undefined' && state.time) ? state.time : 0;
+    const isPerf = !!(typeof state !== 'undefined' && state.perfMode);
+    if (!isPerf && typeof ctx !== 'undefined' && state.towers) {
+      ctx.save();
+      for (const t of state.towers) {
+        const h = (typeof HEROES === 'object' && HEROES[t.type]) || {};
+        const rar = h.rarity || '';
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.beginPath(); ctx.ellipse(t.x, t.y + 18, 17, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+
+        let auraCol = null;
+        if (rar === 'Ultimate') auraCol = '#facc15';
+        else if (rar === 'Mysterious') auraCol = '#22c55e';
+        else if (rar === 'Calamity') auraCol = '#ef4444';
+        else if (rar === 'Secret' || rar === 'Exclusive') auraCol = '#f43f5e';
+        else if (rar === 'Mythic') auraCol = '#a855f7';
+
+        if (auraCol) {
+          const pulse = 22 + Math.sin(nowT * 4.5 + (t.id || 0)) * 3.0;
+          ctx.strokeStyle = auraCol;
+          ctx.globalAlpha = 0.55 + Math.sin(nowT * 5 + (t.id || 0)) * 0.2;
+          ctx.lineWidth = rar === 'Ultimate' ? 2.4 : 1.5;
+          ctx.beginPath(); ctx.ellipse(t.x, t.y + 15, pulse * 0.85, pulse * 0.36, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+      }
+      ctx.restore();
+    }
+    return _origTowHD.apply(this, arguments);
+  };
+
+  if (typeof drawEffects === 'function') {
+    const _origFxHD = drawEffects;
+    drawEffects = function () {
+      _origFxHD.apply(this, arguments);
+      if (typeof state === 'undefined' || state.perfMode || typeof ctx === 'undefined') return;
+      const nowT = state.time || 0;
+      const mw = (typeof MAP_W === 'number') ? MAP_W : 960;
+      const mh = (typeof MAP_H === 'number') ? MAP_H : 540;
+      const world = (state.map && (state.map.id === 'christmas_event' ? 'xmas' : state.map.world)) || 'jjk';
+
+      ctx.save();
+      const col = world === 'xmas' ? 'rgba(255,255,255,0.65)'
+                : world === 'gd'   ? 'rgba(56,189,248,0.55)'
+                : world === 'fnaf' || world === 'fnaf2' ? 'rgba(192,132,252,0.40)'
+                : world === 'st'   ? 'rgba(251,146,60,0.45)'
+                : 'rgba(249,168,212,0.55)';
+      ctx.fillStyle = col;
+      for (const m of ambientMotes) {
+        m.x += (m.vx + Math.sin(nowT * 1.4 + m.ph) * 8) * 0.016;
+        m.y += m.vy * 0.016;
+        if (m.y > mh + 6) { m.y = -6; m.x = Math.random() * mw; }
+        if (m.x < -6) m.x = mw + 6;
+        if (m.x > mw + 6) m.x = -6;
+        ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    };
+  }
+
+  // =========================================================================
+  // 10. (REMODEL) BALDI: MYSTERIOUS + SCYTHES NDJA: ULTIMATE (6 MOCY!)
+  // =========================================================================
+  // Rejestracja pełnej rzadkości ULTIMATE (style, ranga, kolor, limit) — działa w Indexie, Sklepie, EQ, Inspektorze i Summonach!
+  if (typeof RARITY_STYLES === 'object') {
+    RARITY_STYLES.Ultimate = {
+      label: 'ULTIMATE',
+      text: 'text-amber-300',
+      badge: 'bg-gradient-to-r from-amber-400 via-pink-500 to-cyan-400 text-slate-950 border-amber-200 font-black',
+      border: 'border-amber-400 hover:border-cyan-300 rarity-mythic-card',
+      hex: '#facc15'
+    };
+  }
+  if (typeof RARITY_RANK === 'object') {
+    RARITY_RANK.Ultimate = 11;
+  }
+  if (typeof PLACEMENT_LIMITS === 'object') {
+    PLACEMENT_LIMITS.Ultimate = 1;
+  }
+
+  // A. (REMODEL) BALDI: MYSTERIOUS
+  if (typeof HEROES === 'object') {
+    HEROES.baldi = {
+      id: 'baldi', universe: 'mdt', rarity: 'Mysterious', name: 'Baldi',
+      cost: 5000, maxLevel: 6, maxPlace: 1,
+      color: '#22c55e', accent: '#92400e',
+      damage: 6000, cooldown: 1.25, range: 280, armorPierce: 1.00,
+      technique: 'REMODEL MYSTERIOUS (0.01% Crate) • Passive: co 4s brązowa przeszywająca linijka • Notebook • PlayTime (Suzi +20%) • Math Test (Jabłko) • Math Domain (1000 RNG)',
+      desc: '(Remodel) MYSTERIOUS (0.01% z Crate • Max 1): Co 4s strzela brązową linijką przeszywającą wrogów! 4 potężne moce matematyczne w tym Math Domain na 1000 zasięgu!',
+      skill1: { name: '1. Notebook (#$@-&"+" • -25% Slow 20s)', cd: 25, unlockLvl: 1, desc: 'Strzela z książki dając za dużo informacji: nad głową wrogów pojawiają się znaki #$@-&"+" i -25% slow na 20s!' },
+      skill2: { name: '2. PlayTime (Suzi +20% DMG)', cd: 75, unlockLvl: 2, desc: 'Respi koło Baldiego Suzi ze skakanką, która daje mu +20% DMG boosta!' },
+      skill3: { name: '3. Math Test (Jabłko +5/10/15% DMG 7s)', cd: 100, unlockLvl: 3, desc: 'Baldi zjada jabłko — losuje +5%, +10% lub +15% DMG boosta na 7s!' },
+      skill4: { name: '4. Math Domain (1000 RNG • -33% Slow + Bleed)', cd: 300, unlockLvl: 4, desc: 'Otwiera Math Domain na 1000 range: czarna podłoga, latające liczby i znaki matematyczne, -33% slow i krwawienie!' },
+      upgrades: [
+        { cost: 7500,  dmg: 12500, cd: 1.10, rng: 295, text: 'LVL 2: 12 500 DMG / 1.1s — Odblokowuje PlayTime (Suzi +20% DMG)!' },
+        { cost: 13500, dmg: 18500, cd: 1.10, rng: 310, text: 'LVL 3: 18 500 DMG / 1.1s — Odblokowuje Math Test (Jabłko)!' },
+        { cost: 22000, dmg: 22500, cd: 1.00, rng: 325, text: 'LVL 4: 22 500 DMG / 1.0s — Odblokowuje Math Domain (1000 RNG)!' },
+        { cost: 34000, dmg: 30000, cd: 1.00, rng: 345, text: 'LVL 5: 30 000 DMG / 1.0s — Mistrz Matematyki!' },
+        { cost: 50000, dmg: 35000, cd: 0.90, rng: 370, text: 'LVL 6 MAX: 35 000 DMG / 0.9s (38 888 DPS!) — ABSOLUTNY BALDI!' }
+      ]
+    };
+
+    // B. SCYTHES NDJA (ULTIMATE — 0.0001% ZE WSZYSTKICH SUMMONÓW!)
+    HEROES.scythes_ndja = {
+      id: 'scythes_ndja', universe: 'mdt', rarity: 'Ultimate', limited: false,
+      name: 'Scythes Ndja', cost: 10000, maxLevel: 8, maxPlace: 1, strictMaxPlace: 1,
+      color: '#18181b', accent: '#facc15',
+      damage: 2500, cooldown: 0.60, range: 310, armorPierce: 1.00,
+      technique: 'ULTIMATE (0.0001% WSZYSTKIE SUMMONY • TYLKO 1!) • Podwójne Kosy z Teleportem • 6 Mocy: Slyde, Smoke, BuffGrind, Farm, Ultra Laser, Beamup!',
+      desc: 'ULTIMATE (0.0001% ze wszystkich summonów • Max 1 — nie działają żadne dodatkowe sloty!): Teleportuje się z podwójnymi kosami na drogę, dynamicznie tnąc wrogów! Posiada aż 6 potężnych mocy!',
+      skill1: { name: '1. Slyde (Grim Reaper 5000/0.5s)', cd: 15, unlockLvl: 1, desc: 'Respi na drodze Grim Reapera, który atakuje za 5000 DMG co 0.5s!' },
+      skill2: { name: '2. Smoke (Czarna Chmura + Pioruny)', cd: 80, unlockLvl: 2, desc: 'Respi wielką czarną chmurę na całej planszy, która strzela dużymi żółtymi piorunami!' },
+      skill3: { name: '3. BuffGrind (+100% Mysterious DMG & Crit 25s)', cd: 100, unlockLvl: 3, desc: 'Daje +100% DMG wszystkim Mysteriousom i +100% Crit Rate na 25s!' },
+      skill4: { name: '4. Farm (+2500 CE)', cd: 40, unlockLvl: 4, desc: 'Nad głową pojawia się banknot dając natychmiast +2500 CE!' },
+      skill5: { name: '5. Ultra Laser (30 000 DMG Pierce)', cd: 200, unlockLvl: 5, desc: 'Strzela ogromnym przeszywającym biało-czarnym laserem za 30 000 DMG!' },
+      skill6: { name: '6. Beamup (Celownik 5s -> Stodoła 75 000 DMG)', cd: 400, unlockLvl: 6, desc: 'Zaznacza wroga ogromnym celownikiem i po 5s zrzuca gigantyczną stodołę za 75 000 DMG!' },
+      upgrades: [
+        { cost: 25000,  dmg: 3300,  cd: 0.30, rng: 325, text: 'LVL 2: 3 300 DMG / 0.30s — Odblokowuje Smoke (Chmura Piorunów)!' },
+        { cost: 40000,  dmg: 6600,  cd: 0.25, rng: 340, text: 'LVL 3: 6 600 DMG / 0.25s — Odblokowuje BuffGrind (+100% Mysterious)!' },
+        { cost: 67000,  dmg: 9900,  cd: 0.22, rng: 355, text: 'LVL 4: 9 900 DMG / 0.22s — Odblokowuje Farm (+2500 CE)!' },
+        { cost: 90000,  dmg: 11000, cd: 0.21, rng: 370, text: 'LVL 5: 11 000 DMG / 0.21s — Odblokowuje Ultra Laser (30k DMG)!' },
+        { cost: 200000, dmg: 14400, cd: 0.20, rng: 385, text: 'LVL 6: 14 400 DMG / 0.20s — Odblokowuje Beamup (Stodoła 75k DMG)!' },
+        { cost: 450000, dmg: 16600, cd: 0.18, rng: 405, text: 'LVL 7: 16 600 DMG / 0.18s (92 222 DPS!)' },
+        { cost: 800000, dmg: 19900, cd: 0.15, rng: 430, text: 'LVL 8 MAX: 19 900 DMG / 0.15s (132 666 DPS!) — ULTIMATE!' }
+      ]
+    };
+  }
+
+  if (typeof multiverseSave === 'object' && multiverseSave.unlocked && multiverseSave.unlocked.scythes_ndja === undefined) {
+    multiverseSave.unlocked.scythes_ndja = false;
+  }
+
+  // Twardy limit 1 dla Scythes Ndja — NIE DZIAŁAJĄ ŻADNE DODATKOWE SLOTY (Vow, Shadow Freddy, Extra Secret Slot)!
+  if (typeof getMaxPlacementForHero === 'function') {
+    const _origMaxPlc = getMaxPlacementForHero;
+    getMaxPlacementForHero = function (heroId) {
+      if (heroId === 'scythes_ndja') return 1;
+      return _origMaxPlc.apply(this, arguments);
+    };
+  }
+
+  // Szansa 0.0001% (1 na 1 000 000) na Scythes Ndja (Ultimate) ze WSZYSTKICH summonów!
+  if (typeof rollWeighted === 'function') {
+    const _origRollW = rollWeighted;
+    rollWeighted = function (pool) {
+      if (Math.random() < 0.000001) {
+        return { id: 'scythes_ndja', rarity: 'Ultimate', weight: 0.0001 };
+      }
+      return _origRollW.apply(this, arguments);
+    };
+  }
+
+  // Kolory kończyn
+  if (typeof getHeroLimbColors === 'function') {
+    const _origLimbs12 = getHeroLimbColors;
+    getHeroLimbColors = function (type) {
+      if (type === 'baldi') return { arm: '#22c55e', leg: '#2563eb', shoe: '#78350f' };
+      if (type === 'scythes_ndja') return { arm: '#09090b', leg: '#18181b', shoe: '#facc15' };
+      return _origLimbs12.apply(this, arguments);
+    };
+  }
+
+  // =========================================================================
+  // 10B. MODELE 2D: REMODEL BALDI & SCYTHES NDJA (PODWÓJNE KOSY!)
+  // =========================================================================
+  function drawScytheWeapon2D(c, x, y, ang = 0, flip = 1, sc = 1) {
+    c.save(); c.translate(x, y); c.rotate(ang); c.scale(flip * sc, sc);
+    // Krótki uchwyt wychodzący z dłoni w bok (jak na rysunku!)
+    c.fillStyle = '#3f3f46'; c.strokeStyle = '#09090b'; c.lineWidth = 1.1;
+    c.fillRect(-5, 3, 9, 3.2); c.strokeRect(-5, 3, 9, 3.2);
+    // Wielkie, zakrzywione, podwójnie ząbkowane srebrno-szare ostrze (1:1 z rysunku!)
+    const bg = c.createLinearGradient(2, -20, 12, 16);
+    bg.addColorStop(0, '#e2e8f0'); bg.addColorStop(0.5, '#94a3b8'); bg.addColorStop(1, '#475569');
+    c.fillStyle = bg; c.strokeStyle = '#09090b'; c.lineWidth = 1.3;
+    c.beginPath();
+    // Zewnętrzna krawędź łuku + 2 ostre rogi/kolce na górze!
+    c.moveTo(3, 15);
+    c.quadraticCurveTo(13, 2, 11, -14);
+    c.lineTo(15, -21); // górny zewnętrzny kolec
+    c.lineTo(9, -15);
+    c.lineTo(7, -21);  // górny wewnętrzny kolec
+    c.lineTo(4, -13);
+    c.quadraticCurveTo(7, 0, 1, 11);
+    c.closePath();
+    c.fill(); c.stroke();
+    // Nity / kropki wzdłuż ostrza (jak na rysunku!)
+    c.fillStyle = '#1e293b';
+    for (const [rx, ry] of [[8.5, -10], [9.2, -5], [9.0, 0], [7.8, 5], [5.8, 9]]) {
+      c.beginPath(); c.arc(rx, ry, 1.0, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+
+  const _origPort12 = drawHeroPortrait;
+  drawHeroPortrait = function (c, type, level, withRing) {
+    const ring = withRing === undefined ? true : withRing;
+    if (type === 'baldi') {
+      c.save();
+      if (ring) {
+        const bg = c.createRadialGradient(-3, -4, 2, 0, 0, 21);
+        bg.addColorStop(0, '#14532d'); bg.addColorStop(1, '#052e16');
+        c.fillStyle = bg; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#22c55e'; c.lineWidth = 2.4; c.stroke();
+      } else {
+        c.translate(0, 2.5);
+      }
+      // Kultowa jajowata głowa Baldiego + pojedynczy włosek na czubku!
+      const hg = c.createRadialGradient(-2, -3, 2, 0, 0, 12);
+      hg.addColorStop(0, '#fef3c7'); hg.addColorStop(1, '#f3c69f');
+      c.fillStyle = hg; c.strokeStyle = '#78350f'; c.lineWidth = 1.2;
+      c.beginPath(); c.ellipse(0, -1, 8.8, 10.6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      // Jeden brązowy włosek na czubku głowy
+      c.strokeStyle = '#78350f'; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(0, -11.5); c.quadraticCurveTo(2.5, -16.5, 5.5, -14.5); c.stroke();
+      // Oczy + brwi Baldiego
+      c.fillStyle = '#ffffff'; c.beginPath(); c.arc(-3.2, -3.2, 2.3, 0, Math.PI * 2); c.arc(3.2, -3.2, 2.3, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#09090b'; c.beginPath(); c.arc(-3.0, -3.2, 1.1, 0, Math.PI * 2); c.arc(3.0, -3.2, 1.1, 0, Math.PI * 2); c.fill();
+      // Szerokie czerwone usta / uśmiech Baldiego
+      c.fillStyle = '#dc2626';
+      c.beginPath(); c.ellipse(0, 3.8, 4.6, 2.4, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#7f1d1d'; c.lineWidth = 0.9;
+      c.beginPath(); c.moveTo(-4.2, 3.8); c.lineTo(4.2, 3.8); c.stroke();
+      c.restore(); return;
+    }
+
+    if (type === 'scythes_ndja') {
+      c.save();
+      if (ring) {
+        const bg = c.createRadialGradient(-3, -4, 2, 0, 0, 21);
+        bg.addColorStop(0, '#3f3f46'); bg.addColorStop(0.6, '#18181b'); bg.addColorStop(1, '#020617');
+        c.fillStyle = bg; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#facc15'; c.lineWidth = 2.6; c.stroke();
+      } else {
+        c.translate(0, 2.5);
+      }
+      // Głowa + ciemna maska ninja (jak na rysunku!)
+      c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.3;
+      c.beginPath(); c.roundRect(-8.5, -7, 17, 15.5, 5); c.fill(); c.stroke();
+      // Paskowana ciemna maska na dolnej części twarzy
+      c.fillStyle = '#18181b';
+      c.beginPath(); c.roundRect(-8.2, -0.5, 16.4, 9, 4); c.fill();
+      c.strokeStyle = '#3f3f46'; c.lineWidth = 1.1;
+      c.beginPath(); c.moveTo(-6, 1.5); c.lineTo(6, 5.5); c.moveTo(-6, 5.0); c.lineTo(4, 8.0); c.stroke();
+      // Świecące pomarańczowo-żółte oczy pod rondem kapelusza!
+      c.fillStyle = '#f59e0b'; c.shadowColor = '#facc15'; c.shadowBlur = 8;
+      c.beginPath(); c.ellipse(-3.5, -3.2, 2.5, 1.4, 0.25, 0, Math.PI * 2); c.ellipse(3.5, -3.2, 2.5, 1.4, -0.25, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fef08a';
+      c.beginPath(); c.arc(-3.3, -3.2, 0.9, 0, Math.PI * 2); c.arc(3.3, -3.2, 0.9, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+      // Szeroki ciemny kapelusz z płaską górą (1:1 z rysunku!)
+      c.fillStyle = '#3f3f46'; c.strokeStyle = '#09090b'; c.lineWidth = 1.3;
+      // Rondo kapelusza (lekko pochylone, szerokie)
+      c.beginPath(); c.ellipse(0, -7.2, 16.5, 3.0, 0.08, 0, Math.PI * 2); c.fill(); c.stroke();
+      // Korona kapelusza
+      c.fillStyle = '#52525b';
+      c.beginPath(); c.roundRect(-7.5, -14.8, 15, 7.8, 2.2); c.fill(); c.stroke();
+      // Ciemny pasek na kapeluszu
+      c.fillStyle = '#18181b'; c.fillRect(-7.4, -9.8, 14.8, 2.2);
+      c.restore(); return;
+    }
+
+    return _origPort12.apply(this, arguments);
+  };
+
+  const _origBody12 = drawHeroBodyOutfit;
+  drawHeroBodyOutfit = function (c, type) {
+    if (type === 'baldi') {
+      c.fillStyle = 'rgba(0,0,0,0.34)'; c.beginPath(); c.ellipse(0, 19.5, 11, 3.5, 0, 0, Math.PI * 2); c.fill();
+      c.save();
+      // Kultowy zielony sweter Baldiego + niebieskie spodnie
+      const sg = c.createLinearGradient(-10, -7, 10, 14);
+      sg.addColorStop(0, '#22c55e'); sg.addColorStop(1, '#15803d');
+      c.fillStyle = sg; c.strokeStyle = '#14532d'; c.lineWidth = 1.3;
+      c.beginPath(); c.roundRect(-9.5, -6.5, 19, 19, 5); c.fill(); c.stroke();
+      c.fillStyle = '#2563eb'; c.beginPath(); c.roundRect(-8.5, 11.5, 17, 6, 2.5); c.fill();
+      // Brązowa drewniana linijka w prawej ręce!
+      c.save(); c.translate(12, 2); c.rotate(-0.45);
+      c.fillStyle = '#92400e'; c.strokeStyle = '#451a03'; c.lineWidth = 1.1;
+      c.fillRect(-2.2, -16, 4.4, 24); c.strokeRect(-2.2, -16, 4.4, 24);
+      c.fillStyle = '#fde68a';
+      for (let ry = -13; ry <= 5; ry += 4) c.fillRect(-2.2, ry, 2.2, 1.0);
+      c.restore();
+      c.restore(); return;
+    }
+
+    if (type === 'scythes_ndja') {
+      c.fillStyle = 'rgba(0,0,0,0.40)'; c.beginPath(); c.ellipse(0, 19.5, 12.5, 4, 0, 0, Math.PI * 2); c.fill();
+      c.save();
+      // Podwójne wielkie zakrzywione kosy trzymane po bokach (1:1 z rysunku!)
+      drawScytheWeapon2D(c, -15, 2, -0.08, -1, 1.05);
+      drawScytheWeapon2D(c,  15, 2,  0.08,  1, 1.05);
+      // Szary tors ninja + ciemne naramienniki / kołnierz (jak na rysunku!)
+      const ng = c.createLinearGradient(-10, -6, 10, 16);
+      ng.addColorStop(0, '#71717a'); ng.addColorStop(1, '#3f3f46');
+      c.fillStyle = ng; c.strokeStyle = '#09090b'; c.lineWidth = 1.3;
+      c.beginPath(); c.roundRect(-9.5, -6.5, 19, 20, 4.5); c.fill(); c.stroke();
+      // Ciemne naramienniki / klapy na klatce piersiowej
+      c.fillStyle = '#18181b';
+      c.beginPath(); c.ellipse(-4.8, -2.5, 4.2, 5.2, -0.25, 0, Math.PI * 2); c.ellipse(4.8, -2.5, 4.2, 5.2, 0.25, 0, Math.PI * 2); c.fill();
+      // Ukośny ciemny pas z okrągłą klamrą na środku (1:1 z rysunku!)
+      c.save(); c.translate(0, 7.5); c.rotate(0.26);
+      c.fillStyle = '#18181b'; c.strokeStyle = '#09090b'; c.lineWidth = 1.1;
+      c.fillRect(-10.5, -2.6, 21, 5.2); c.strokeRect(-10.5, -2.6, 21, 5.2);
+      c.fillStyle = '#cbd5e1'; c.beginPath(); c.arc(0, 0, 2.3, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.restore();
+      // Szerokie ciemnoszare spodnie
+      c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-9, 12.5, 18, 5.5, 2); c.fill(); c.stroke();
+      c.restore(); return;
+    }
+
+    return _origBody12.apply(this, arguments);
+  };
+
+  // =========================================================================
+  // 10C. INSPEKTOR — DODANIE PRZYCISKU MOCY 6 (#btn-skill-6) DLA SCYTHES NDJA!
+  // =========================================================================
+  function ensureSkill6Button() {
+    if (document.getElementById('btn-skill-6')) return;
+    const s5 = document.getElementById('btn-skill-5');
+    if (!s5) return;
+    const b6 = document.createElement('button');
+    b6.id = 'btn-skill-6';
+    b6.className = 'hidden sm:col-span-2 p-2.5 sm:p-2 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-500 to-rose-600 hover:brightness-125 text-slate-950 text-left transition active:scale-95 border border-amber-200';
+    b6.innerHTML = `
+      <div class="flex items-center justify-between text-[10px] font-black uppercase">
+        <span><i class="fa-solid fa-crosshairs mr-1"></i>MOC 6 (ULTIMATE)</span>
+        <span id="skill6-status" class="px-1.5 py-0.2 rounded bg-black/30 text-white">LVL 6</span>
+      </div>
+      <div id="skill6-name" class="text-[11px] font-bold truncate mt-0.5">6.</div>
+    `;
+    s5.after(b6);
+    b6.addEventListener('click', () => activateHeroSkill(state.selectedTower, 6));
+  }
+  setTimeout(ensureSkill6Button, 500);
+
+  if (typeof updateInspector === 'function') {
+    const _origUInsp12 = updateInspector;
+    updateInspector = function () {
+      ensureSkill6Button();
+      const r = _origUInsp12.apply(this, arguments);
+      const t = state.selectedTower;
+      const b6 = document.getElementById('btn-skill-6');
+      if (b6) {
+        const tpl = t && HEROES[t.type];
+        if (tpl && tpl.skill6) {
+          b6.classList.remove('hidden');
+          const nm = document.getElementById('skill6-name');
+          if (nm) nm.textContent = tpl.skill6.name;
+          b6.title = tpl.skill6.desc || '';
+        } else {
+          b6.classList.add('hidden');
+        }
+      }
+      return r;
+    };
+  }
+
+  if (typeof updateInspectorCooldowns === 'function') {
+    const _origUICd12 = updateInspectorCooldowns;
+    updateInspectorCooldowns = function () {
+      const r = _origUICd12.apply(this, arguments);
+      const t = state.selectedTower;
+      const b6 = document.getElementById('btn-skill-6');
+      const st6 = document.getElementById('skill6-status');
+      if (t && b6 && st6) {
+        const tpl = HEROES[t.type];
+        if (tpl && tpl.skill6) {
+          const req = tpl.skill6.unlockLvl || 6;
+          if ((t.level || 1) < req) {
+            b6.disabled = true; b6.classList.remove('btn-skill-ready');
+            st6.textContent = `LVL ${req}`;
+          } else if ((t.skill6Cd || 0) > 0) {
+            b6.disabled = true; b6.classList.remove('btn-skill-ready');
+            st6.textContent = `${t.skill6Cd.toFixed(1)}s`;
+          } else {
+            b6.disabled = false; b6.classList.add('btn-skill-ready');
+            st6.textContent = 'GOTOWE';
+          }
+        }
+      }
+      return r;
+    };
+  }
+
+  // =========================================================================
+  // 10D. MECHANIKA BALDIEGO (REMODEL) I SCYTHES NDJA (ULTIMATE — 6 MOCY!)
+  // =========================================================================
+  const ultFx = () => (state.ultFx || (state.ultFx = []));
+
+  // BuffGrind (+100% DMG dla Mysteriousów & +100% Crit Rate na 25s) + Baldi Suzi (+20%) + Jabłko (+5/10/15%)
+  const _origGed12 = getEffectiveDamage;
+  getEffectiveDamage = function (t) {
+    let v = _origGed12.apply(this, arguments);
+    if (!t) return v;
+    if (t.type === 'baldi') {
+      if ((t._suziTimer || 0) > 0) v = Math.round(v * 1.20);
+      if ((t._appleTimer || 0) > 0 && t._applePct) v = Math.round(v * (1 + t._applePct));
+    }
+    const h = HEROES[t.type];
+    if ((state._buffGrindTimer || 0) > 0 && h && h.rarity === 'Mysterious') {
+      v = Math.round(v * 2.0); // +100% DMG dla wszystkich Mysteriousów!
+    }
+    return v;
+  };
+
+  // Dynamiczny atak Scythes Ndja (Podwójne Kosy z teleportem na drogę!) + BuffGrind +100% Crit!
+  if (typeof performTowerAttack === 'function') {
+    const _origPerf12 = performTowerAttack;
+    performTowerAttack = function (tower, target) {
+      const r = _origPerf12.apply(this, arguments);
+      if (!tower || !target) return r;
+      // BuffGrind: +100% Crit Rate przez 25s (dodatkowy krytyczny cios 100% DMG!)
+      if ((state._buffGrindTimer || 0) > 0 && target.hp > 0) {
+        const bonus = Math.round(getEffectiveDamage(tower) * 0.65);
+        damageEnemy(target, bonus, tower, { pierce: 1, critText: '⚡ BUFFGRIND CRIT!', critColor: '#fde047' });
+      }
+      // Scythes Ndja: dynamiczny teleport podwójnych kos na drogę i cięcie AoE!
+      if (tower.type === 'scythes_ndja') {
+        ultFx().push({
+          kind: 'ndja_tp_slash',
+          x1: tower.x, y1: tower.y,
+          x2: target.x, y2: target.y,
+          t: 0, dur: 0.32
+        });
+        const splashDmg = Math.round(getEffectiveDamage(tower) * 0.45);
+        for (const e of (state.enemies || [])) {
+          if (e && e.hp > 0 && e !== target && Math.hypot(e.x - target.x, e.y - target.y) <= 78) {
+            damageEnemy(e, splashDmg, tower, { pierce: 1 });
+          }
+        }
+      }
+      return r;
+    };
+  }
+
+  // Obsługa Mocy 1–4 Baldiego oraz Mocy 1–6 Scythes Ndja!
+  const _origAct12 = activateHeroSkill;
+  activateHeroSkill = function (tower, slot) {
+    if (tower && (tower.type === 'baldi' || tower.type === 'scythes_ndja')) {
+      const hero = HEROES[tower.type];
+      const sk = hero && hero['skill' + slot];
+      const cdKey = 'skill' + slot + 'Cd';
+      if (!sk || (tower.level || 1) < (sk.unlockLvl || 1) || (tower[cdKey] || 0) > 0) return;
+      const dmg = getEffectiveDamage(tower);
+      const aliveE = (e) => e && e.hp > 0;
+
+      if (tower.type === 'baldi') {
+        if (slot === 1) {
+          // Moc 1: Notebook -> strzela z książki, znaki #$@-&"+" nad wrogami, -25% slow na 20s!
+          const tgt = state.enemies.find(e => aliveE(e) && Math.hypot(e.x - tower.x, e.y - tower.y) <= getEffectiveRange(tower) + 90) || state.enemies.find(aliveE);
+          if (!tgt) return;
+          for (const e of state.enemies) {
+            if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 145) {
+              damageEnemy(e, Math.round(dmg * 1.4), tower, { pierce: 1, critText: '#$@-&"+"', critColor: '#4ade80' });
+              e.slowTimer = Math.max(e.slowTimer || 0, 20.0);
+              e.slowFactor = Math.min(e.slowFactor || 1, 0.75); // -25% slow
+              e._baldiOverloadTimer = 20.0;
+            }
+          }
+          ultFx().push({ kind: 'baldi_book', x1: tower.x, y1: tower.y, x2: tgt.x, y2: tgt.y, t: 0, dur: 0.45 });
+          spawnFloatingText(tower.x, tower.y - 46, '📓 NOTEBOOK: #$@-&"+" (-25% SLOW 20s)!', '#4ade80', 1.3);
+          tower[cdKey] = sk.cd;
+        } else if (slot === 2) {
+          // Moc 2: PlayTime -> respi koło Baldiego Suzi (+20% DMG boost przez 35s!)
+          tower._suziTimer = 35.0;
+          spawnFloatingText(tower.x, tower.y - 46, '👧 PLAYTIME: SUZI (+20% DMG BOOST)!', '#f472b6', 1.35);
+          tower[cdKey] = sk.cd;
+        } else if (slot === 3) {
+          // Moc 3: Math Test -> zjada jabłko -> losowe +5% / +10% / +15% DMG na 7s!
+          const rolls = [0.05, 0.10, 0.15];
+          const pct = rolls[Math.floor(Math.random() * rolls.length)];
+          tower._applePct = pct;
+          tower._appleTimer = 7.0;
+          ultFx().push({ kind: 'apple_eat', x: tower.x, y: tower.y - 24, t: 0, dur: 1.0 });
+          spawnFloatingText(tower.x, tower.y - 48, `🍎 MATH TEST: +${Math.round(pct * 100)}% DMG (7s)!`, '#ef4444', 1.4);
+          tower[cdKey] = sk.cd;
+        } else if (slot === 4) {
+          // Moc 4: Math Domain -> otwarty domain na 1000 range, czarna podłoga + latające liczby i znaki, -33% slow + bleeding!
+          state._baldiDomain = { x: tower.x, y: tower.y, r: 1000, timer: 25.0, tick: 0, tower };
+          spawnFloatingText(tower.x, tower.y - 52, '⬛ MATH DOMAIN (1000 RNG • -33% SLOW + BLEED)!', '#22c55e', 1.5);
+          showBanner('⬛ BALDI OTWORZYŁ MATH DOMAIN (1000 RANGE): Czarna podłoga, równania, -33% Slow & Krwawienie!');
+          tower[cdKey] = sk.cd;
+        }
+      } else if (tower.type === 'scythes_ndja') {
+        if (slot === 1) {
+          // Moc 1: Slyde -> respi Grim Reapera na drodze (5000 DMG / 0.5s!)
+          const lane = (state.map && state.map.waypoints) || [];
+          if (lane.length >= 2) {
+            const baseWp = lane[lane.length - 1];
+            const same = state.shikigami.filter(s => s.kind === 'grim_reaper_ndja' && s.hp > 0);
+            if (same.length >= 4) same[0].hp = 0;
+            state.shikigami.push({
+              id: (state.nextEnemyId = (state.nextEnemyId || 1) + 1),
+              kind: 'grim_reaper_ndja',
+              name: 'Grim Reaper (Slyde)',
+              x: baseWp.x, y: baseWp.y,
+              lane, wpIndex: Math.max(0, lane.length - 2),
+              hp: 15000, maxHp: 15000,
+              speed: 74, dmg: 5000, radius: 22,
+              attackTimer: 0.5, sourceTower: tower
+            });
+          }
+          spawnFloatingText(tower.x, tower.y - 46, '💀 SLYDE: GRIM REAPER (5000 DMG / 0.5s)!', '#facc15', 1.35);
+          tower[cdKey] = sk.cd;
+        } else if (slot === 2) {
+          // Moc 2: Smoke -> wielka czarna chmura na całej planszy strzelająca dużymi żółtymi piorunami!
+          state._ndjaSmoke = { timer: 16.0, tick: 0.2, tower };
+          spawnFloatingText(tower.x, tower.y - 50, '⛈️ SMOKE: CZARNA CHMURA PIORUNÓW!', '#fde047', 1.45);
+          showBanner('⛈️ SCYTHES NDJA — SMOKE: Czarna chmura nad całą planszą razi żółtymi piorunami!');
+          tower[cdKey] = sk.cd;
+        } else if (slot === 3) {
+          // Moc 3: BuffGrind -> +100% DMG wszystkim Mysteriousom i +100% Crit Rate na 25s!
+          state._buffGrindTimer = 25.0;
+          spawnFloatingText(tower.x, tower.y - 50, '⚡ BUFFGRIND: +100% MYSTERIOUS DMG & CRIT (25s)!', '#facc15', 1.45);
+          showBanner('⚡ BUFFGRIND AKTYWNY (25s): +100% DMG dla wszystkich Mysteriousów i +100% Crit Rate!');
+          tower[cdKey] = sk.cd;
+        } else if (slot === 4) {
+          // Moc 4: Farm -> banknot nad głową dający +2500 CE!
+          const walletKey = (state.isCoop2P && tower.owner === 2) ? 'ce2' : 'ce';
+          state[walletKey] = (state[walletKey] || 0) + 2500;
+          ultFx().push({ kind: 'banknote', x: tower.x, y: tower.y - 32, t: 0, dur: 1.5 });
+          spawnFloatingText(tower.x, tower.y - 48, '💵 FARM: +2500 CE!', '#4ade80', 1.4);
+          tower[cdKey] = sk.cd;
+        } else if (slot === 5) {
+          // Moc 5: Ultra Laser -> mega duży biało-czarny przeszywający laser za 30 000 DMG!
+          const tgt = state.enemies.find(aliveE);
+          const ang = tgt ? Math.atan2(tgt.y - tower.y, tgt.x - tower.x) : 0;
+          const x2 = tower.x + Math.cos(ang) * 1100, y2 = tower.y + Math.sin(ang) * 1100;
+          for (const e of state.enemies) {
+            if (aliveE(e) && typeof distToSegment === 'function' && distToSegment(e.x, e.y, tower.x, tower.y, x2, y2) <= (e.radius || 18) + 48) {
+              damageEnemy(e, 30000, tower, { pierce: 1, critText: '⚡ ULTRA LASER 30K!', critColor: '#ffffff' });
+            }
+          }
+          ultFx().push({ kind: 'ultra_laser', x1: tower.x, y1: tower.y, x2, y2, t: 0, dur: 0.85 });
+          spawnFloatingText(tower.x, tower.y - 52, '⚪⚫ ULTRA LASER (30 000 DMG PIERCE)!', '#f8fafc', 1.5);
+          tower[cdKey] = sk.cd;
+        } else if (slot === 6) {
+          // Moc 6: Beamup -> zaznacza wroga ogromnym celownikiem -> po 5s zrzuca gigantyczną stodołę za 75 000 DMG!
+          const tgt = state.enemies.filter(aliveE).sort((a, b) => b.hp - a.hp)[0];
+          if (!tgt) return;
+          state._ndjaBeamups = state._ndjaBeamups || [];
+          state._ndjaBeamups.push({ target: tgt, x: tgt.x, y: tgt.y, timer: 5.0, tower });
+          spawnFloatingText(tgt.x, tgt.y - 46, '🎯 BEAMUP: STODOŁA ZA 5s (75 000 DMG)!', '#ef4444', 1.5);
+          showBanner('🎯 BEAMUP: Cel namierzony! Za 5 sekund spadnie Gigantyczna Stodoła (75 000 DMG)!');
+          tower[cdKey] = sk.cd;
+        }
+      }
+
+      try { sfx.playDomain(); } catch (e) {}
+      if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+      if (typeof updateUI === 'function') updateUI();
+      return;
+    }
+    return _origAct12.apply(this, arguments);
+  };
+
+  // Rysowanie Grim Reapera (Slyde) na drodze!
+  if (typeof drawShikigamiUnit === 'function') {
+    const _origShik12 = drawShikigamiUnit;
+    drawShikigamiUnit = function (c, sh) {
+      if (sh && sh.kind === 'grim_reaper_ndja') {
+        const t = state.time || 0;
+        c.save(); c.translate(sh.x, sh.y + Math.sin(t * 7 + sh.id) * 2);
+        // Czarna peleryna Żniwiarza
+        c.fillStyle = '#09090b'; c.strokeStyle = '#facc15'; c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(0, -18); c.lineTo(-13, 12); c.lineTo(13, 12); c.closePath(); c.fill(); c.stroke();
+        // Czaszka
+        c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(0, -14, 6.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ef4444'; c.beginPath(); c.arc(-2.5, -14.5, 1.5, 0, Math.PI * 2); c.arc(2.5, -14.5, 1.5, 0, Math.PI * 2); c.fill();
+        drawScytheWeapon2D(c, 12, -2, Math.sin(t * 8) * 0.4, 1, 0.9);
+        const pct = Math.max(0, Math.min(1, sh.hp / Math.max(1, sh.maxHp)));
+        c.fillStyle = '#09090b'; c.fillRect(-16, -28, 32, 4.5);
+        c.fillStyle = '#facc15'; c.fillRect(-16, -28, 32 * pct, 4.5);
+        c.restore(); return;
+      }
+      return _origShik12.apply(this, arguments);
+    };
+  }
+
+  // Update: Passive Baldiego (co 4s brązowa przeszywająca linijka!), Suzi, Jabłko, Math Domain, Smoke, BuffGrind, Beamup (5s -> Stodoła 75k!)
+  const _origUpd12 = updateStep;
+  updateStep = function (dt) {
+    _origUpd12.apply(this, arguments);
+    const aliveE = (e) => e && e.hp > 0;
+
+    if ((state._buffGrindTimer || 0) > 0) state._buffGrindTimer = Math.max(0, state._buffGrindTimer - dt);
+
+    for (const t of (state.towers || [])) {
+      if ((t.skill6Cd || 0) > 0) t.skill6Cd = Math.max(0, t.skill6Cd - dt);
+      if (t.type === 'baldi') {
+        if ((t._suziTimer || 0) > 0) t._suziTimer = Math.max(0, t._suziTimer - dt);
+        if ((t._appleTimer || 0) > 0) t._appleTimer = Math.max(0, t._appleTimer - dt);
+        // Passive Baldiego: co 4s strzela brązową przeszywającą linijką!
+        t._rulerPassiveCd = (t._rulerPassiveCd === undefined ? 1.5 : t._rulerPassiveCd) - dt;
+        if (t._rulerPassiveCd <= 0) {
+          const tgt = (state.enemies || []).find(e => aliveE(e) && Math.hypot(e.x - t.x, e.y - t.y) <= getEffectiveRange(t) + 90);
+          if (tgt) {
+            t._rulerPassiveCd = 4.0;
+            const ang = Math.atan2(tgt.y - t.y, tgt.x - t.x);
+            const x2 = t.x + Math.cos(ang) * 520, y2 = t.y + Math.sin(ang) * 520;
+            const rDmg = Math.round(getEffectiveDamage(t) * 1.15);
+            for (const e of state.enemies) {
+              if (aliveE(e) && typeof distToSegment === 'function' && distToSegment(e.x, e.y, t.x, t.y, x2, y2) <= (e.radius || 16) + 22) {
+                damageEnemy(e, rDmg, t, { pierce: 1, critText: '📏 RULER!', critColor: '#d97706' });
+              }
+            }
+            ultFx().push({ kind: 'baldi_ruler', x1: t.x, y1: t.y, x2, y2, ang, t: 0, dur: 0.36 });
+          } else {
+            t._rulerPassiveCd = 0.5;
+          }
+        }
+      }
+    }
+
+    // Baldi Math Domain (1000 range, -33% slow + bleeding!)
+    if (state._baldiDomain && state._baldiDomain.timer > 0) {
+      const d = state._baldiDomain;
+      d.timer -= dt;
+      d.tick -= dt;
+      for (const e of (state.enemies || [])) {
+        if (aliveE(e) && Math.hypot(e.x - d.x, e.y - d.y) <= d.r) {
+          e.slowTimer = Math.max(e.slowTimer || 0, 0.35);
+          e.slowFactor = Math.min(e.slowFactor || 1, 0.67); // -33% slow
+        }
+      }
+      if (d.tick <= 0) {
+        d.tick = 0.65;
+        const bDmg = d.tower ? Math.round(getEffectiveDamage(d.tower) * 0.25) : 1500;
+        for (const e of (state.enemies || [])) {
+          if (aliveE(e) && Math.hypot(e.x - d.x, e.y - d.y) <= d.r) {
+            damageEnemy(e, bDmg, d.tower, { pierce: 1, critText: '🩸 MATH BLEED', critColor: '#ef4444' });
+          }
+        }
+      }
+      if (d.timer <= 0) state._baldiDomain = null;
+    }
+
+    // Scythes Ndja Smoke (czarna chmura na całej planszy + duże żółte pioruny!)
+    if (state._ndjaSmoke && state._ndjaSmoke.timer > 0) {
+      const sm = state._ndjaSmoke;
+      sm.timer -= dt;
+      sm.tick -= dt;
+      if (sm.tick <= 0) {
+        sm.tick = 0.55;
+        const alive = (state.enemies || []).filter(aliveE);
+        if (alive.length > 0) {
+          const strikes = Math.min(3, alive.length);
+          const lDmg = sm.tower ? Math.round(getEffectiveDamage(sm.tower) * 1.45) : 5000;
+          for (let k = 0; k < strikes; k++) {
+            const tgt = alive[Math.floor(Math.random() * alive.length)];
+            damageEnemy(tgt, lDmg, sm.tower, { pierce: 1, critText: '⚡ PIORUN!', critColor: '#facc15' });
+            ultFx().push({ kind: 'yellow_bolt', x: tgt.x, y: tgt.y, t: 0, dur: 0.28 });
+          }
+        }
+      }
+      if (sm.timer <= 0) state._ndjaSmoke = null;
+    }
+
+    // Scythes Ndja Beamup (5s celownik -> zrzut Gigantycznej Stodoły za 75 000 DMG!)
+    if (state._ndjaBeamups && state._ndjaBeamups.length) {
+      for (let i = state._ndjaBeamups.length - 1; i >= 0; i--) {
+        const bm = state._ndjaBeamups[i];
+        if (bm.target && bm.target.hp > 0) { bm.x = bm.target.x; bm.y = bm.target.y; }
+        bm.timer -= dt;
+        if (bm.timer <= 0) {
+          for (const e of (state.enemies || [])) {
+            if (aliveE(e) && Math.hypot(e.x - bm.x, e.y - bm.y) <= 190) {
+              damageEnemy(e, 75000, bm.tower, { pierce: 1, critText: '🏚️ STODOŁA 75K!', critColor: '#ef4444' });
+              e.stunTimer = Math.max(e.stunTimer || 0, 3.0);
+            }
+          }
+          ultFx().push({ kind: 'barn_drop', x: bm.x, y: bm.y, t: 0, dur: 1.25 });
+          state.shake = Math.max(state.shake || 0, 14);
+          try { sfx.playDomain(); } catch (e) {}
+          state._ndjaBeamups.splice(i, 1);
+        }
+      }
+    }
+
+    // Dekrementuj timery nadgłowne i efekty
+    for (const e of (state.enemies || [])) {
+      if ((e._baldiOverloadTimer || 0) > 0) e._baldiOverloadTimer = Math.max(0, e._baldiOverloadTimer - dt);
+    }
+    const list = state.ultFx;
+    if (list && list.length) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        list[i].t += dt;
+        if (list[i].t >= list[i].dur) list.splice(i, 1);
+      }
+    }
+  };
+
+  // Rysowanie wszystkich efektów Baldiego i Scythes Ndja!
+  if (typeof drawEffects === 'function') {
+    const _origDrawUlt = drawEffects;
+    drawEffects = function () {
+      const nowT = (typeof state !== 'undefined' && state.time) ? state.time : 0;
+      // 1. Math Domain Baldiego (czarna podłoga + latające cyfry i znaki matematyczne!)
+      if (state._baldiDomain && state._baldiDomain.timer > 0) {
+        const d = state._baldiDomain;
+        ctx.save();
+        ctx.fillStyle = 'rgba(2, 4, 10, 0.56)';
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(d.x, d.y, Math.min(d.r, 460), 0, Math.PI * 2); ctx.stroke();
+        const syms = ['+', '−', '×', '÷', '=', 'π', '√', '7', '3', '9', '2+2=5', '∑', '∞'];
+        ctx.font = '900 15px monospace'; ctx.textAlign = 'center';
+        for (let k = 0; k < 22; k++) {
+          const ang = nowT * (0.35 + (k % 3) * 0.15) + k * 0.9;
+          const rad = 55 + ((k * 43) % 360);
+          ctx.fillStyle = k % 3 === 0 ? '#ef4444' : '#4ade80';
+          ctx.fillText(syms[k % syms.length], d.x + Math.cos(ang) * rad, d.y + Math.sin(ang) * rad * 0.65);
+        }
+        ctx.restore();
+      }
+
+      _origDrawUlt.apply(this, arguments);
+
+      ctx.save();
+      // 2. Suzi obok Baldiego (PlayTime +20% DMG)
+      for (const t of (state.towers || [])) {
+        if (t.type === 'baldi' && (t._suziTimer || 0) > 0) {
+          const sx = t.x + 28, sy = t.y + 4 + Math.sin(nowT * 9) * 3;
+          ctx.save(); ctx.translate(sx, sy);
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.roundRect(-6, -2, 12, 13, 3); ctx.fill();
+          ctx.fillStyle = '#fde6d2'; ctx.beginPath(); ctx.arc(0, -8, 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#09090b'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(0, -10, 8, Math.PI, Math.PI * 2); ctx.stroke();
+          // Skakanka
+          ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#f472b6'; ctx.font = '900 8px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('SUZI +20%', 0, -18);
+          ctx.restore();
+        }
+      }
+
+      // 3. Znaki #$@-&"+" nad wrogami po Notebooku Baldiego!
+      for (const e of (state.enemies || [])) {
+        if (e && e.hp > 0 && (e._baldiOverloadTimer || 0) > 0) {
+          ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#000000'; ctx.lineWidth = 2.5;
+          ctx.font = '900 10px monospace'; ctx.textAlign = 'center';
+          ctx.strokeText('#$@-&"+"', e.x, e.y - (e.radius || 16) - 12);
+          ctx.fillText('#$@-&"+"', e.x, e.y - (e.radius || 16) - 12);
+        }
+      }
+
+      // 4. Czarna chmura Smoke nad całą planszą
+      if (state._ndjaSmoke && state._ndjaSmoke.timer > 0) {
+        const mw = (typeof MAP_W === 'number') ? MAP_W : 960;
+        const g = ctx.createLinearGradient(0, 0, 0, 115);
+        g.addColorStop(0, 'rgba(5,5,10,0.88)'); g.addColorStop(0.7, 'rgba(15,15,24,0.58)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, mw, 115);
+      }
+
+      // 5. Ogromny Celownik Beamup (5s odliczanie przed zrzutem stodoły!)
+      for (const bm of (state._ndjaBeamups || [])) {
+        const r = 46 + Math.sin(nowT * 14) * 5;
+        ctx.save(); ctx.translate(bm.x, bm.y);
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-r - 12, 0); ctx.lineTo(r + 12, 0); ctx.moveTo(0, -r - 12); ctx.lineTo(0, r + 12); ctx.stroke();
+        ctx.fillStyle = '#fef08a'; ctx.font = '900 13px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`🏚️ ${bm.timer.toFixed(1)}s`, 0, -r - 8);
+        ctx.restore();
+      }
+
+      // 6. Efekty specjalne (Linijka Baldiego, Książka, Jabłko, Teleport Kos Ndja, Pioruny, Banknot, Ultra Laser, Stodoła!)
+      for (const f of (state.ultFx || [])) {
+        const p = Math.min(1, f.t / Math.max(0.01, f.dur));
+        const inv = 1 - p;
+        if (f.kind === 'baldi_ruler') {
+          const x = f.x1 + (f.x2 - f.x1) * p, y = f.y1 + (f.y2 - f.y1) * p;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(f.ang);
+          ctx.fillStyle = '#92400e'; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 1.5;
+          ctx.fillRect(-20, -4, 40, 8); ctx.strokeRect(-20, -4, 40, 8);
+          ctx.restore();
+        } else if (f.kind === 'baldi_book') {
+          const x = f.x1 + (f.x2 - f.x1) * p, y = f.y1 + (f.y2 - f.y1) * p;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(p * 12);
+          ctx.fillStyle = '#2563eb'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+          ctx.fillRect(-10, -12, 20, 24); ctx.strokeRect(-10, -12, 20, 24);
+          ctx.restore();
+        } else if (f.kind === 'apple_eat') {
+          ctx.save(); ctx.globalAlpha = inv; ctx.translate(f.x, f.y - p * 16);
+          ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.ellipse(4, -9, 4, 2, -0.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        } else if (f.kind === 'ndja_tp_slash') {
+          ctx.save(); ctx.globalAlpha = inv * 0.9;
+          // Czarna smuga teleportu
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3 * inv;
+          ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+          // Podwójne cięcie kosami na wrogu!
+          ctx.translate(f.x2, f.y2);
+          ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(0, 0, 28 + p * 14, -1.2 + p * 2, 0.8 + p * 2); ctx.stroke();
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 0, 22 + p * 12, 1.8 - p * 2, 3.6 - p * 2); ctx.stroke();
+          ctx.restore();
+        } else if (f.kind === 'yellow_bolt') {
+          ctx.save(); ctx.globalAlpha = inv;
+          ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.moveTo(f.x - 14, 0); ctx.lineTo(f.x + 12, f.y * 0.45); ctx.lineTo(f.x - 10, f.y * 0.72); ctx.lineTo(f.x, f.y); ctx.stroke();
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 14; ctx.globalAlpha = inv * 0.35; ctx.stroke();
+          ctx.restore();
+        } else if (f.kind === 'banknote') {
+          ctx.save(); ctx.globalAlpha = inv; ctx.translate(f.x, f.y - p * 26);
+          ctx.fillStyle = '#16a34a'; ctx.strokeStyle = '#dcfce7'; ctx.lineWidth = 2;
+          ctx.fillRect(-18, -9, 36, 18); ctx.strokeRect(-18, -9, 36, 18);
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 11px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('$ +2500', 0, 4);
+          ctx.restore();
+        } else if (f.kind === 'ultra_laser') {
+          ctx.save(); ctx.globalAlpha = inv;
+          ctx.strokeStyle = '#000000'; ctx.lineWidth = 46 * inv + 12;
+          ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 22 * inv + 4;
+          ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+          ctx.restore();
+        } else if (f.kind === 'barn_drop') {
+          // Spadająca Gigantyczna Czerwona Stodoła!
+          const dropP = Math.min(1, p / 0.32);
+          const curY = f.y - (1 - dropP) * 380;
+          const fade = p < 0.75 ? 1 : (1 - (p - 0.75) / 0.25);
+          ctx.save(); ctx.globalAlpha = fade; ctx.translate(f.x, curY);
+          // Fala uderzeniowa po upadku
+          if (dropP >= 1) {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6 * fade;
+            ctx.beginPath(); ctx.arc(0, 12, 30 + (p - 0.32) * 240, 0, Math.PI * 2); ctx.stroke();
+          }
+          // Czerwona stodoła z białymi drzwiami X i dachem!
+          ctx.fillStyle = '#b91c1c'; ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 3;
+          ctx.fillRect(-46, -34, 92, 54); ctx.strokeRect(-46, -34, 92, 54);
+          ctx.fillStyle = '#7f1d1d';
+          ctx.beginPath(); ctx.moveTo(-54, -34); ctx.lineTo(-30, -64); ctx.lineTo(30, -64); ctx.lineTo(54, -34); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+          ctx.strokeRect(-18, -14, 36, 34);
+          ctx.beginPath(); ctx.moveTo(-18, -14); ctx.lineTo(18, 20); ctx.moveTo(18, -14); ctx.lineTo(-18, 20); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    };
+  }
+
+
+  // =========================================================================
+  // 11. FIX EVO TAB (Naprawa pustego / niewidocznego panelu Ewolucji!)
+  // =========================================================================
+  function renderEvoFallbackDirect(evoBox) {
+    if (!evoBox || typeof multiverseSave !== 'object') return;
+    const ci = multiverseSave.craftItems || {};
+    const stC = Math.floor(multiverseSave.stCoins || 0);
+    const orbs = Math.floor(ci.potential_orb || 0);
+    const shards = Math.floor(multiverseSave.toiletShards || 0);
+    const gems = Math.floor(multiverseSave.gems || 0);
+    const souls = Math.floor(multiverseSave.souls || 0);
+    const u = multiverseSave.unlocked || {};
+
+    const row = (ok, lbl, cur, req) =>
+      `<div class="flex justify-between items-center px-2 py-1 rounded-lg bg-slate-900 border ${ok ? 'border-emerald-500/60 text-emerald-300' : 'border-slate-700 text-slate-300'} text-[10px]">
+        <span>${ok ? '✔ ' : '• '}${lbl}</span><span class="font-black">${cur} / ${req}</span>
+      </div>`;
+
+    const megS3Id = (typeof HEROES === 'object' && HEROES.megumi_s3) ? 'megumi_s3' : (HEROES.megumi_potential ? 'megumi_potential' : 'megumi_s3');
+
+    const evos = [
+      {
+        id: 'st_large_tv_evo', title: '📺 Large TV Man EVO', sub: 'Wymaga: Large TV Man + Titan TV Man + 50k ST Coins + 20 Potential Orbs + 5 Toilet Shards',
+        owned: !!u.st_large_tv_evo,
+        can: !u.st_large_tv_evo && !!u.st_large_tvman && !!(u.st_titan_tv_1 || u.st_titan_tv_25) && stC >= 50000 && orbs >= 20 && shards >= 5,
+        reqs: [
+          row(!!u.st_large_tvman, 'Large TV Man', u.st_large_tvman ? 1 : 0, 1),
+          row(!!(u.st_titan_tv_1 || u.st_titan_tv_25), 'Titan TV Man (1.0 / 2.5)', (u.st_titan_tv_1 || u.st_titan_tv_25) ? 1 : 0, 1),
+          row(stC >= 50000, 'ST Coins', stC, 50000),
+          row(orbs >= 20, 'Potential Orbs', orbs, 20),
+          row(shards >= 5, 'Toilet Shards', shards, 5)
+        ],
+        doEvo: () => {
+          multiverseSave.stCoins -= 50000;
+          multiverseSave.craftItems.potential_orb -= 20;
+          multiverseSave.toiletShards -= 5;
+          multiverseSave.unlocked.st_large_tv_evo = true;
+          multiverseSave.stars.st_large_tv_evo = Math.max(1, multiverseSave.stars.st_large_tv_evo || 0);
+        }
+      },
+      {
+        id: 'heian_sukuna', title: '👹 Heian Era Sukuna', sub: 'Wymaga: Sukuna + Meguna + 25 Potential Orbs + 250 Souls + 500 Gems',
+        owned: !!u.heian_sukuna,
+        can: !u.heian_sukuna && !!u.sukuna && !!u.meguna && orbs >= 25 && souls >= 250 && gems >= 500,
+        reqs: [
+          row(!!u.sukuna, 'Sukuna', u.sukuna ? 1 : 0, 1),
+          row(!!u.meguna, 'Meguna', u.meguna ? 1 : 0, 1),
+          row(orbs >= 25, 'Potential Orbs', orbs, 25),
+          row(souls >= 250, 'Souls', souls, 250),
+          row(gems >= 500, 'Gems', gems, 500)
+        ],
+        doEvo: () => {
+          multiverseSave.craftItems.potential_orb -= 25;
+          multiverseSave.souls -= 250;
+          multiverseSave.gems -= 500;
+          multiverseSave.unlocked.heian_sukuna = true;
+          multiverseSave.stars.heian_sukuna = Math.max(1, multiverseSave.stars.heian_sukuna || 0);
+        }
+      },
+      {
+        id: 'shinjuku_yuji', title: '🔥 Shinjuku Yuji', sub: 'Wymaga: Yuji + 15 Potential Orbs + 150 Souls',
+        owned: !!u.shinjuku_yuji,
+        can: !u.shinjuku_yuji && !!u.yuji && orbs >= 15 && souls >= 150,
+        reqs: [
+          row(!!u.yuji, 'Yuji', u.yuji ? 1 : 0, 1),
+          row(orbs >= 15, 'Potential Orbs', orbs, 15),
+          row(souls >= 150, 'Souls', souls, 150)
+        ],
+        doEvo: () => {
+          multiverseSave.craftItems.potential_orb -= 15;
+          multiverseSave.souls -= 150;
+          multiverseSave.unlocked.shinjuku_yuji = true;
+          multiverseSave.stars.shinjuku_yuji = Math.max(1, multiverseSave.stars.shinjuku_yuji || 0);
+        }
+      },
+      {
+        id: megS3Id, title: '🐺 Megumi Potential S3', sub: 'Wymaga: Megumi + 15 Potential Orbs + 150 Souls',
+        owned: !!u[megS3Id],
+        can: !u[megS3Id] && !!u.megumi && orbs >= 15 && souls >= 150,
+        reqs: [
+          row(!!u.megumi, 'Megumi', u.megumi ? 1 : 0, 1),
+          row(orbs >= 15, 'Potential Orbs', orbs, 15),
+          row(souls >= 150, 'Souls', souls, 150)
+        ],
+        doEvo: () => {
+          multiverseSave.craftItems.potential_orb -= 15;
+          multiverseSave.souls -= 150;
+          multiverseSave.unlocked[megS3Id] = true;
+          multiverseSave.stars[megS3Id] = Math.max(1, multiverseSave.stars[megS3Id] || 0);
+        }
+      }
+    ];
+
+    evoBox.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      ${evos.map((ev, i) => `
+        <div class="p-3 rounded-xl bg-slate-950 border-2 ${ev.owned ? 'border-emerald-500/70' : 'border-purple-500/70'} space-y-2">
+          <div class="font-black text-sm text-purple-200">${ev.title}</div>
+          <div class="text-[10px] text-slate-400">${ev.sub}</div>
+          <div class="space-y-1">${ev.reqs.join('')}</div>
+          <button data-v16-evo-idx="${i}" ${ev.can ? '' : 'disabled'} class="w-full py-2 rounded-lg font-black text-xs uppercase ${ev.owned ? 'bg-emerald-900 text-emerald-200' : ev.can ? 'bg-gradient-to-r from-purple-500 to-fuchsia-500 text-white shadow' : 'bg-slate-800 text-slate-500'}">
+            ${ev.owned ? '✔ EWOLUOWANO' : ev.can ? '⚡ EWOLUUJ TERAZ!' : '🔒 BRAK WYMAGANYCH SKŁADNIKÓW'}
+          </button>
+        </div>
+      `).join('')}
+    </div>`;
+
+    evoBox.querySelectorAll('button[data-v16-evo-idx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ev = evos[Number(btn.dataset.v16EvoIdx)];
+        if (!ev || !ev.can) return;
+        ev.doEvo();
+        if (typeof saveMultiverseData === 'function') saveMultiverseData();
+        if (typeof buildIndexGrid === 'function') buildIndexGrid();
+        if (typeof buildShop === 'function') buildShop();
+        try { sfx.playDomain(); } catch (e) {}
+        showBanner(`⚡ EWOLUOWANO: ${ev.title}!`);
+        renderEvoFallbackDirect(evoBox);
+      });
+    });
+  }
+
+  function ensureEvoVisible() {
+    const tab = document.getElementById('tab-content-craft');
+    if (!tab) return;
+    let evoBox = document.getElementById('v27-evo-container');
+    if (!evoBox) {
+      evoBox = document.createElement('div');
+      evoBox.id = 'v27-evo-container';
+      evoBox.className = 'space-y-3 mt-2';
+      tab.appendChild(evoBox);
+    }
+    evoBox.classList.remove('hidden');
+    evoBox.style.display = 'block';
+    evoBox.style.visibility = 'visible';
+    evoBox.style.opacity = '1';
+    // Jeśli kontener Evo jest pusty (bug z nicością!), od razu wyrenderuj wszystkie ewolucje!
+    if (!evoBox.innerHTML || evoBox.innerHTML.trim().length < 40) {
+      renderEvoFallbackDirect(evoBox);
+    }
+  }
+
+  if (!window.__v16EvoFixBound) {
+    window.__v16EvoFixBound = true;
+    document.addEventListener('click', (ev) => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('#v27-btn-sub-evo, [id*="evo"]') : null;
+      if (btn && btn.id === 'v27-btn-sub-evo') {
+        setTimeout(ensureEvoVisible, 30);
+        setTimeout(ensureEvoVisible, 160);
+      }
+    }, true);
+  }
+
+  console.log('%c✨ PATCHER v17: NOWY WYGLĄD 2D SCYTHES NDJA (1:1 Z RYSUNKU: KAPELUSZ, MASKA, POMARAŃCZOWE OCZY, PAS Z KLAMRĄ, PODWÓJNE ZĄBKOWANE KOSY)! (ROBLOX 3D v4 PRO: 1:1 z 2D • Ozdobiona Mapa • Brak Q/E) (Roblox 3D v2: Chodzenie Graczem WASD+Spacja • Skybox & Mapa • Foxy, Chica, Curses, Astro Toilets 3D)! ZAŁADOWANY (FIX wyboru trybu Online: brak difficulty dla Christmas Event i osobny Multiverse Boss Rush)! (Swing tylko u Titan TV 2.5 • Nerf Coinów Passa 7k VIP / 2k Free • Przyciski & Scroll Karnetu) (Gładkie modele 3 postaci + Pełna animacja tańca!) (FIX klikania XMAS PASS) (FIX Rudolph Sleigh Lag • Animacje Ataków & Mocy dla KAŻDEJ Postaci: Sword Swing, Titan TV Sword TP, Fuga Fire Arrow, Domain Hand Sign!) (Clean Patch na bazie index_4.html) ZAŁADOWANY! FIX zapisu Xmas Coins • 30 Tierów (Free + VIP 25k) • Rudolph Withered Bonnie • Christmas Titan TV Man • 1x1x1x1 Christmas!', 'color:#fde047;font-weight:bold');
 })();
 </script>
-<!-- CHRISTMAS_PASS_V6_END -->
+<!-- CHRISTMAS_PASS_V17_END -->
 </body>
 </html>
