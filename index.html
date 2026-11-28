@@ -33926,8 +33926,8 @@ aside, #inspector-panel {
 </script>
 <!-- CHRISTMAS_EVENT_V8_END -->
 
-<!-- CHRISTMAS_PASS_V5_START -->
-<script id="christmas-pass-v5">
+<!-- CHRISTMAS_PASS_V6_START -->
+<script id="christmas-pass-v6">
 (function () {
   // =========================================================================
   // 1. PODWÓJNA OCHRONA ZAPISU POSTACI CHRISTMAS + STAN CHRISTMAS SEASON PASS
@@ -35405,9 +35405,608 @@ aside, #inspector-panel {
     };
   }
 
-  console.log('%c🎟️ CHRISTMAS SEASON PASS v5 (Swing tylko u Titan TV 2.5 • Nerf Coinów Passa 7k VIP / 2k Free • Przyciski & Scroll Karnetu) (Gładkie modele 3 postaci + Pełna animacja tańca!) (FIX klikania XMAS PASS) (FIX Rudolph Sleigh Lag • Animacje Ataków & Mocy dla KAŻDEJ Postaci: Sword Swing, Titan TV Sword TP, Fuga Fire Arrow, Domain Hand Sign!) (Clean Patch na bazie index_4.html) ZAŁADOWANY! FIX zapisu Xmas Coins • 30 Tierów (Free + VIP 25k) • Rudolph Withered Bonnie • Christmas Titan TV Man • 1x1x1x1 Christmas!', 'color:#fde047;font-weight:bold');
+
+  // =========================================================================
+  // 8. ONLINE MULTIPLAYER (PeerJS WebRTC • 2 KOMPUTERY • CO-OP & 1v1 VS!)
+  // =========================================================================
+  const NET = {
+    peer: null,
+    conn: null,
+    role: null,      // 'host' | 'guest'
+    mode: 'coop',    // 'coop' | '1v1'
+    roomCode: '',
+    connected: false,
+    inMatch: false,
+    mapId: 'shibuya',
+    diffId: 'normal',
+    oppStats: { hp: 15, maxHp: 15, wave: 0, kills: 0, towers: 0, alive: true },
+    syncTimer: 0,
+    vsStatTimer: 0,
+    _applyingRemote: false
+  };
+  window.ONLINE_MP = NET;
+
+  function loadPeerJsLib(cb) {
+    if (typeof window.Peer !== 'undefined') { cb(true); return; }
+    const urls = [
+      'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+      'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
+    ];
+    let idx = 0;
+    function tryNext() {
+      if (idx >= urls.length) { cb(false); return; }
+      const sc = document.createElement('script');
+      sc.src = urls[idx++];
+      sc.onload = () => cb(typeof window.Peer !== 'undefined');
+      sc.onerror = tryNext;
+      document.head.appendChild(sc);
+    }
+    tryNext();
+  }
+
+  function netSend(msg) {
+    if (NET.conn && NET.conn.open) {
+      try { NET.conn.send(msg); } catch (e) {}
+    }
+  }
+
+  function netLogChat(sender, text, col = '#e2e8f0') {
+    const box = document.getElementById('online-chat-log');
+    if (!box) return;
+    const d = document.createElement('div');
+    d.className = 'text-[11px] leading-snug';
+    d.innerHTML = `<strong style="color:${col}">${sender}:</strong> <span>${String(text).replace(/</g, '&lt;')}</span>`;
+    box.appendChild(d);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function updateOnlineStatusUI(statusText, badgeClass = 'bg-slate-800 text-slate-300') {
+    const st = document.getElementById('online-status-badge');
+    if (st) { st.textContent = statusText; st.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ' + badgeClass; }
+    const startBtn = document.getElementById('btn-online-start-match');
+    if (startBtn) {
+      startBtn.disabled = !(NET.role === 'host' && NET.connected);
+      startBtn.textContent = NET.role === 'guest'
+        ? '⏳ CZEKANIE NA HOSTA...'
+        : NET.connected
+          ? (NET.mode === '1v1' ? '⚔️ ROZPOCZNIJ POJEDYNEK 1v1!' : '🤝 ROZPOCZNIJ MECZ CO-OP!')
+          : '⏳ CZEKANIE NA GRACZA 2...';
+    }
+    const hudBtn = document.getElementById('btn-hud-online-mp');
+    if (hudBtn) {
+      hudBtn.innerHTML = NET.connected
+        ? (NET.mode === '1v1' ? '⚔️ 1v1 LIVE' : '🟢 CO-OP LIVE')
+        : '🌐 Online';
+    }
+  }
+
+  function disconnectOnline() {
+    NET.inMatch = false;
+    NET.connected = false;
+    try { if (NET.conn) NET.conn.close(); } catch (e) {}
+    try { if (NET.peer) NET.peer.destroy(); } catch (e) {}
+    NET.conn = null; NET.peer = null; NET.role = null;
+    document.getElementById('online-vs-hud')?.classList.add('hidden');
+    document.getElementById('online-sabotage-bar')?.classList.add('hidden');
+    updateOnlineStatusUI('ROZŁĄCZONO', 'bg-slate-800 text-slate-300');
+  }
+
+  function launchOnlineMatchLocal(mapId, diffId, mode) {
+    NET.mapId = mapId;
+    NET.diffId = diffId;
+    NET.mode = mode;
+    NET.inMatch = true;
+    NET.oppStats = { hp: 15, maxHp: 15, wave: 0, kills: 0, towers: 0, alive: true };
+
+    document.getElementById('online-mp-modal')?.classList.add('hidden');
+    document.getElementById('overlay-screen')?.classList.add('hidden');
+
+    // W CO-OP aktywujemy tryb 2P (Host = P1, Gość = P2), w 1v1 każdy broni własnej planszy (Solo + Sabotaż!)
+    state.isCoop2P = (mode === 'coop');
+    state.selectedMapId = mapId;
+
+    if (mapId === 'christmas_event' || diffId === 'christmas_event') {
+      const brBtn = document.getElementById('btn-start-boss-rush');
+      if (brBtn) brBtn.click();
+      setTimeout(() => {
+        if (DIFFICULTIES.christmas_event) state.diff = DIFFICULTIES.christmas_event;
+        if (WORLD_STAGE_MAPS.christmas_event) state.map = WORLD_STAGE_MAPS.christmas_event;
+        state.selectedMapId = 'christmas';
+        state.ce = 1200; state.ce2 = 1200; state.maxWaves = 40; state.wave = 0; state.waveActive = false;
+        state.enemies = []; state.spawnQueue = []; state.towers = []; state.shikigami = [];
+        if (typeof updateUI === 'function') updateUI();
+      }, 60);
+    } else if (typeof startGameWithDifficulty === 'function') {
+      startGameWithDifficulty(diffId);
+    }
+
+    // Pokaż pasek 1v1 VS i przyciski Sabotażu w trybie 1v1
+    const vsHud = document.getElementById('online-vs-hud');
+    const sabBar = document.getElementById('online-sabotage-bar');
+    if (mode === '1v1') {
+      vsHud?.classList.remove('hidden');
+      sabBar?.classList.remove('hidden');
+      showBanner('⚔️ START POJEDYNKU 1v1 ONLINE! Broń swojej bazy i wysyłaj wrogów przeciwnikowi!');
+    } else {
+      vsHud?.classList.add('hidden');
+      sabBar?.classList.add('hidden');
+      const roleTxt = NET.role === 'host' ? 'Jesteś HOST (Gracz 1 • niebieskie wieże)' : 'Jesteś GOŚĆ (Gracz 2 • złote wieże — stawiaj normalnie myszką!)';
+      showBanner(`🤝 ONLINE CO-OP ROZPOCZĘTY! ${roleTxt}`);
+    }
+    updateOnlineStatusUI(mode === '1v1' ? '⚔️ 1v1 W TRAKCIE' : '🤝 CO-OP W TRAKCIE', 'bg-emerald-500 text-slate-950');
+  }
+
+  function bindConnEvents(conn) {
+    NET.conn = conn;
+    conn.on('open', () => {
+      NET.connected = true;
+      updateOnlineStatusUI('🟢 POŁĄCZONO!', 'bg-emerald-500 text-slate-950');
+      netLogChat('SYSTEM', 'Połączono z drugim graczem!', '#4ade80');
+      showBanner('🌐 ONLINE: Drugi gracz dołączył do pokoju!');
+      if (NET.role === 'host') {
+        netSend({ kind: 'lobby_cfg', mode: NET.mode, mapId: NET.mapId, diffId: NET.diffId });
+      }
+    });
+
+    conn.on('data', (msg) => {
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.kind === 'chat') {
+        netLogChat(msg.from || 'Gracz', msg.text || '', '#38bdf8');
+        if (NET.inMatch) showBanner(`💬 ${msg.from || 'Gracz'}: ${msg.text}`);
+        return;
+      }
+      if (msg.kind === 'lobby_cfg') {
+        NET.mode = msg.mode || 'coop';
+        NET.mapId = msg.mapId || 'shibuya';
+        NET.diffId = msg.diffId || 'normal';
+        const mInfo = document.getElementById('online-guest-cfg-info');
+        if (mInfo) mInfo.textContent = `Host wybrał: ${NET.mode === '1v1' ? '⚔️ 1v1 VS' : '🤝 CO-OP'} • Mapa: ${NET.mapId.toUpperCase()} • Poziom: ${NET.diffId.toUpperCase()}`;
+        return;
+      }
+      if (msg.kind === 'start_match') {
+        launchOnlineMatchLocal(msg.mapId, msg.diffId, msg.mode);
+        return;
+      }
+
+      // === AKCJE CO-OP ===
+      if (NET.inMatch && NET.mode === 'coop') {
+        NET._applyingRemote = true;
+        try {
+          if (msg.kind === 'place' && typeof placeTower === 'function') {
+            placeTower(msg.type, msg.x, msg.y, msg.owner || 2, true);
+          } else if (msg.kind === 'upgrade' && typeof upgradeTowerInstance === 'function') {
+            const tw = (state.towers || []).find(t => t.id === msg.towerId)
+                    || (state.towers || []).find(t => Math.hypot(t.x - (msg.x || -999), t.y - (msg.y || -999)) < 14);
+            if (tw) upgradeTowerInstance(tw, true);
+          } else if (msg.kind === 'sell' && typeof sellTowerInstance === 'function') {
+            const tw = (state.towers || []).find(t => t.id === msg.towerId)
+                    || (state.towers || []).find(t => Math.hypot(t.x - (msg.x || -999), t.y - (msg.y || -999)) < 14);
+            if (tw) sellTowerInstance(tw, true);
+          } else if (msg.kind === 'skill' && typeof activateHeroSkill === 'function') {
+            const tw = (state.towers || []).find(t => t.id === msg.towerId)
+                    || (state.towers || []).find(t => Math.hypot(t.x - (msg.x || -999), t.y - (msg.y || -999)) < 14);
+            if (tw) activateHeroSkill(tw, msg.slot || 1);
+          } else if (msg.kind === 'start_wave' && typeof startNextWave === 'function') {
+            if (!state.waveActive) startNextWave();
+          } else if (msg.kind === 'coop_sync' && NET.role === 'guest') {
+            // Host synchronizuje HP bazy i CE obu graczy, żeby stan nigdy się nie rozjechał
+            if (typeof msg.hp === 'number') state.hp = msg.hp;
+            if (typeof msg.ce === 'number') state.ce = msg.ce;
+            if (typeof msg.ce2 === 'number') state.ce2 = msg.ce2;
+            if (typeof updateUI === 'function') updateUI();
+          }
+        } catch (e) {}
+        NET._applyingRemote = false;
+        return;
+      }
+
+      // === AKCJE 1v1 VS ===
+      if (NET.inMatch && NET.mode === '1v1') {
+        if (msg.kind === 'vs_stats') {
+          NET.oppStats = { ...NET.oppStats, ...msg };
+          renderVsHudBar();
+        } else if (msg.kind === 'vs_send') {
+          const packs = {
+            rush: { label: '⚡ FAST RUSH x3', types: ['fly_curse', 'f1_foxy', 'gd_spike'] },
+            tank: { label: '🛡️ TANK GOLEM x2', types: ['golem', 'gd_monster'] },
+            boss: { label: '💀 MINI-BOSS!', types: ['boss_jogo'] }
+          };
+          const pk = packs[msg.packId] || packs.rush;
+          if (typeof spawnEnemy === 'function') {
+            pk.types.forEach((et, idx) => {
+              setTimeout(() => { if (state.running) spawnEnemy(et); }, idx * 320);
+            });
+          }
+          showBanner(`⚠️ SABOTAŻ 1v1: Przeciwnik wysłał na Ciebie ${pk.label}!`);
+          try { sfx.playWave(); } catch (e) {}
+        } else if (msg.kind === 'vs_lost') {
+          NET.oppStats.hp = 0;
+          NET.oppStats.alive = false;
+          renderVsHudBar();
+          if (state.running) {
+            multiverseSave.jjkCoins = (multiverseSave.jjkCoins || 0) + 500;
+            multiverseSave.fnafCoins = (multiverseSave.fnafCoins || 0) + 500;
+            multiverseSave.gdCoins = (multiverseSave.gdCoins || 0) + 500;
+            multiverseSave.gems = (multiverseSave.gems || 0) + 5;
+            saveMultiverseData();
+            showBanner('🏆 WYGRANA 1v1 ONLINE! Przeciwnik stracił bazę! Nagroda: +500 Coinów & +5 💎!');
+            if (typeof endGame === 'function') endGame(true);
+          }
+        }
+      }
+    });
+
+    conn.on('close', () => {
+      NET.connected = false;
+      NET.inMatch = false;
+      updateOnlineStatusUI('ROZŁĄCZONO', 'bg-rose-900 text-rose-200');
+      netLogChat('SYSTEM', 'Drugi gracz rozłączył się.', '#f87171');
+      showBanner('🔌 ONLINE: Drugi gracz rozłączył się z pokoju.');
+    });
+  }
+
+  // Hooki na akcje gracza: w Online CO-OP wysyłamy je przez WebRTC + Gość stawia jako owner=2 własną myszką!
+  if (typeof placeTower === 'function') {
+    const _origPlaceNet = placeTower;
+    placeTower = function (type, x, y, owner = 1, fromSync = false) {
+      let effOwner = owner;
+      if (NET.inMatch && NET.mode === 'coop' && !fromSync && !NET._applyingRemote) {
+        effOwner = (NET.role === 'guest') ? 2 : 1;
+      }
+      const ok = _origPlaceNet.call(this, type, x, y, effOwner, fromSync);
+      if (ok && NET.inMatch && NET.mode === 'coop' && !fromSync && !NET._applyingRemote) {
+        netSend({ kind: 'place', type, x, y, owner: effOwner });
+      }
+      return ok;
+    };
+  }
+
+  if (typeof upgradeTowerInstance === 'function') {
+    const _origUpgNet = upgradeTowerInstance;
+    upgradeTowerInstance = function (t, fromSync = false) {
+      const ok = _origUpgNet.apply(this, arguments);
+      if (ok && t && NET.inMatch && NET.mode === 'coop' && !fromSync && !NET._applyingRemote) {
+        netSend({ kind: 'upgrade', towerId: t.id, x: t.x, y: t.y });
+      }
+      return ok;
+    };
+  }
+
+  if (typeof sellTowerInstance === 'function') {
+    const _origSellNet = sellTowerInstance;
+    sellTowerInstance = function (t, fromSync = false) {
+      const tid = t && t.id, tx = t && t.x, ty = t && t.y;
+      const ok = _origSellNet.apply(this, arguments);
+      if (ok && NET.inMatch && NET.mode === 'coop' && !fromSync && !NET._applyingRemote) {
+        netSend({ kind: 'sell', towerId: tid, x: tx, y: ty });
+      }
+      return ok;
+    };
+  }
+
+  if (typeof activateHeroSkill === 'function') {
+    const _origSkNet = activateHeroSkill;
+    activateHeroSkill = function (tower, slot) {
+      const r = _origSkNet.apply(this, arguments);
+      if (tower && NET.inMatch && NET.mode === 'coop' && !NET._applyingRemote) {
+        netSend({ kind: 'skill', towerId: tower.id, x: tower.x, y: tower.y, slot });
+      }
+      return r;
+    };
+  }
+
+  if (typeof startNextWave === 'function') {
+    const _origWaveNet = startNextWave;
+    startNextWave = function () {
+      const wasActive = state.waveActive;
+      const r = _origWaveNet.apply(this, arguments);
+      if (!wasActive && state.waveActive && NET.inMatch && NET.mode === 'coop' && !NET._applyingRemote) {
+        netSend({ kind: 'start_wave' });
+      }
+      return r;
+    };
+  }
+
+  if (typeof endGame === 'function') {
+    const _origEndNet = endGame;
+    endGame = function (isVictory) {
+      if (NET.inMatch && NET.mode === '1v1' && !isVictory && NET.connected) {
+        netSend({ kind: 'vs_lost' });
+      }
+      NET.inMatch = false;
+      return _origEndNet.apply(this, arguments);
+    };
+  }
+
+  // Cykliczna synchronizacja w updateStep (CO-OP: HP/CE co 0.6s; 1v1: statystyki obu graczy co 0.5s!)
+  const _origUpdNet = updateStep;
+  updateStep = function (dt) {
+    _origUpdNet.apply(this, arguments);
+    if (!NET.inMatch || !NET.connected) return;
+    if (NET.mode === 'coop' && NET.role === 'host') {
+      NET.syncTimer += dt;
+      if (NET.syncTimer >= 0.6) {
+        NET.syncTimer = 0;
+        netSend({ kind: 'coop_sync', hp: state.hp, ce: state.ce, ce2: state.ce2 });
+      }
+    } else if (NET.mode === '1v1') {
+      NET.vsStatTimer += dt;
+      if (NET.vsStatTimer >= 0.5) {
+        NET.vsStatTimer = 0;
+        netSend({
+          kind: 'vs_stats',
+          hp: state.hp,
+          maxHp: state.maxHp,
+          wave: state.wave,
+          kills: state.kills,
+          towers: (state.towers || []).length,
+          alive: state.hp > 0
+        });
+        renderVsHudBar();
+      }
+    }
+  };
+
+  function renderVsHudBar() {
+    const el = document.getElementById('online-vs-hud');
+    if (!el || !NET.inMatch || NET.mode !== '1v1') return;
+    const myEl = document.getElementById('vs-my-stats');
+    const opEl = document.getElementById('vs-opp-stats');
+    if (myEl) myEl.textContent = `TY: ❤️ ${state.hp}/${state.maxHp} • Fala ${state.wave} • 💀 ${state.kills} • 🗼 ${(state.towers || []).length}`;
+    if (opEl) opEl.textContent = `WRÓG: ❤️ ${NET.oppStats.hp}/${NET.oppStats.maxHp} • Fala ${NET.oppStats.wave} • 💀 ${NET.oppStats.kills} • 🗼 ${NET.oppStats.towers}`;
+  }
+
+  function sendSabotage1v1(packId, cost, label) {
+    if (!NET.inMatch || NET.mode !== '1v1' || !NET.connected) return;
+    if (state.ce < cost) { showBanner(`Potrzebujesz ${cost} CE, aby wysłać ${label}!`); return; }
+    state.ce -= cost;
+    netSend({ kind: 'vs_send', packId });
+    if (typeof updateUI === 'function') updateUI();
+    try { sfx.playUpgrade(); } catch (e) {}
+    showBanner(`💀 SABOTAŻ WYSŁANY: ${label} leci na mapę przeciwnika!`);
+  }
+
+  function mountOnlineMultiplayerUI() {
+    // 1. Przycisk 🌐 Online w górnym HUD obok 1P Solo
+    const coopBtn = document.getElementById('btn-toggle-coop');
+    if (coopBtn && !document.getElementById('btn-hud-online-mp')) {
+      const b = document.createElement('button');
+      b.id = 'btn-hud-online-mp';
+      b.title = 'Online Multiplayer (2 Komputery • CO-OP & 1v1 VS na kod pokoju!)';
+      b.className = 'px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-600 hover:brightness-115 border border-cyan-200 text-white text-xs font-black shadow transition active:scale-95';
+      b.textContent = '🌐 Online';
+      coopBtn.after(b);
+      b.addEventListener('click', () => openOnlineModal());
+    }
+
+    // 2. Baner 1v1 VS HUD + Pasek Sabotażu nad areną (widoczne tylko w trybie 1v1)
+    const canvasWrap = document.getElementById('canvas-wrapper');
+    if (canvasWrap && !document.getElementById('online-vs-hud')) {
+      const vsHud = document.createElement('div');
+      vsHud.id = 'online-vs-hud';
+      vsHud.className = 'hidden absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-slate-950/92 border-2 border-rose-400/85 shadow-2xl text-[11px] font-black';
+      vsHud.innerHTML = `<span id="vs-my-stats" class="text-cyan-300">TY</span><span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px]">VS</span><span id="vs-opp-stats" class="text-rose-300">WRÓG</span>`;
+      canvasWrap.appendChild(vsHud);
+
+      const sabBar = document.createElement('div');
+      sabBar.id = 'online-sabotage-bar';
+      sabBar.className = 'hidden absolute bottom-2 left-2 z-20 flex items-center gap-1.5 p-1.5 rounded-xl bg-slate-950/92 border border-amber-400/75 shadow-xl';
+      sabBar.innerHTML = `
+        <span class="text-[9px] font-black text-amber-300 uppercase px-1">💀 Sabotaż 1v1:</span>
+        <button id="btn-sab-rush" type="button" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-black text-[10px]">⚡ Rush x3 (250 CE)</button>
+        <button id="btn-sab-tank" type="button" class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-black text-[10px]">🛡️ Tank x2 (600 CE)</button>
+        <button id="btn-sab-boss" type="button" class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black text-[10px]">💀 Boss (1400 CE)</button>
+      `;
+      canvasWrap.appendChild(sabBar);
+      document.getElementById('btn-sab-rush')?.addEventListener('click', () => sendSabotage1v1('rush', 250, 'Fast Rush x3'));
+      document.getElementById('btn-sab-tank')?.addEventListener('click', () => sendSabotage1v1('tank', 600, 'Tank Golem x2'));
+      document.getElementById('btn-sab-boss')?.addEventListener('click', () => sendSabotage1v1('boss', 1400, 'Mini-Boss'));
+    }
+
+    // 3. Modal Online Lobby (#online-mp-modal)
+    if (document.getElementById('online-mp-modal')) return;
+    const modal = document.createElement('div');
+    modal.id = 'online-mp-modal';
+    modal.className = 'hidden fixed inset-0 bg-black/85 backdrop-blur-md flex items-start justify-center p-3 sm:p-4 z-50 overflow-y-auto';
+    modal.style.cssText = 'touch-action: pan-y; -webkit-overflow-scrolling: touch;';
+    modal.innerHTML = `
+      <div class="rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl space-y-4 mt-4 mb-8 border-2 border-cyan-400/80" style="background:linear-gradient(155deg,#071326 0%,#120b29 55%,#1f0816 100%);">
+        <div class="flex items-start justify-between border-b border-cyan-400/30 pb-3 gap-2">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="font-jjk text-lg sm:text-xl font-black text-cyan-200">🌐 ONLINE MULTIPLAYER (CO-OP &amp; 1v1)</h3>
+              <span id="online-status-badge" class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-black uppercase">ROZŁĄCZONO</span>
+            </div>
+            <p class="text-[11px] text-slate-300 mt-0.5">Graj przez internet z drugiego komputera na kod pokoju (WebRTC P2P — bez konta i serwera!).</p>
+          </div>
+          <button id="btn-close-online-mp" type="button" class="text-slate-300 hover:text-white p-1.5"><i class="fa-solid fa-xmark text-2xl"></i></button>
+        </div>
+
+        <!-- Wybór Trybu: CO-OP vs 1v1 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-online-mode-coop" type="button" class="p-3 rounded-xl border-2 border-emerald-400 bg-emerald-950/75 text-left transition">
+            <div class="font-black text-emerald-300 text-sm">🤝 ONLINE CO-OP</div>
+            <div class="text-[10px] text-slate-200 mt-0.5">Wspólna mapa! Każdy stawia własne postacie ze swojego EQ i razem bronicie bazy!</div>
+          </button>
+          <button id="btn-online-mode-1v1" type="button" class="p-3 rounded-xl border-2 border-slate-700 bg-slate-900/80 text-left transition">
+            <div class="font-black text-rose-300 text-sm">⚔️ POJEDYNEK 1v1 (VS)</div>
+            <div class="text-[10px] text-slate-300 mt-0.5">Każdy broni swojej bazy + wysyłacie sobie wrogów (Sabotaż za CE)! Kto przeżyje dłużej, wygrywa!</div>
+          </button>
+        </div>
+
+        <!-- Panel Host (Stwórz Pokój) & Gość (Dołącz) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- HOST -->
+          <div class="p-3.5 rounded-xl bg-slate-950/90 border border-cyan-500/50 space-y-2.5">
+            <div class="text-xs font-black text-cyan-300 uppercase">1. Stwórz Pokój (HOST)</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <select id="online-map-select" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] font-bold text-white">
+                <option value="shibuya">⛩️ JJK</option>
+                <option value="fnaf">🐻 FNAF 1</option>
+                <option value="fnaf2">🎭 FNAF 2</option>
+                <option value="gd">🟨 Geometry Dash</option>
+                <option value="st">🚽 Skibidi Toilet</option>
+                <option value="christmas_event">🎄 Christmas Event</option>
+              </select>
+              <select id="online-diff-select" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] font-bold text-white">
+                <option value="easy">EASY</option>
+                <option value="normal" selected>NORMAL</option>
+                <option value="hard">HARD</option>
+                <option value="extreme">EXTREME</option>
+                <option value="endless">ENDLESS ∞</option>
+                <option value="boss_rush">BOSS RUSH</option>
+              </select>
+            </div>
+            <button id="btn-online-create-room" type="button" class="w-full py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 text-slate-950 font-black text-xs uppercase shadow">🏠 STWÓRZ POKÓJ</button>
+            <div id="online-room-code-box" class="hidden flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-900 border border-cyan-400/60">
+              <span class="text-[11px] text-slate-300">Kod: <strong id="online-room-code-text" class="text-amber-300 text-sm tracking-widest">...</strong></span>
+              <button id="btn-online-copy-code" type="button" class="px-2 py-1 rounded bg-cyan-600 text-white text-[10px] font-black">📋 Kopiuj</button>
+            </div>
+          </div>
+
+          <!-- GOŚĆ -->
+          <div class="p-3.5 rounded-xl bg-slate-950/90 border border-purple-500/50 space-y-2.5">
+            <div class="text-xs font-black text-purple-300 uppercase">2. Dołącz do Pokoju (GOŚĆ)</div>
+            <input id="online-join-input" type="text" placeholder="Wpisz kod np. JJK-4821" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-black text-amber-300 uppercase tracking-wider outline-none focus:border-purple-400">
+            <button id="btn-online-join-room" type="button" class="w-full py-2 rounded-xl bg-gradient-to-r from-purple-500 to-fuchsia-600 hover:brightness-110 text-white font-black text-xs uppercase shadow">🔗 DOŁĄCZ DO POKOJU</button>
+            <div id="online-guest-cfg-info" class="text-[10px] text-slate-400">Wpisz kod od znajomego i kliknij Dołącz.</div>
+          </div>
+        </div>
+
+        <!-- Start meczu + Rozłącz -->
+        <div class="flex items-center gap-2">
+          <button id="btn-online-start-match" type="button" disabled class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs uppercase shadow-lg">⏳ CZEKANIE NA POŁĄCZENIE...</button>
+          <button id="btn-online-disconnect" type="button" class="px-3.5 py-2.5 rounded-xl bg-rose-950 hover:bg-rose-900 border border-rose-500/60 text-rose-200 font-black text-xs uppercase">Rozłącz</button>
+        </div>
+
+        <!-- Mini Czat -->
+        <div class="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2">
+          <div id="online-chat-log" class="h-20 overflow-y-auto space-y-1 text-left pr-1"></div>
+          <div class="flex gap-1.5">
+            <input id="online-chat-input" type="text" placeholder="Napisz wiadomość do znajomego..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-cyan-400">
+            <button id="btn-online-chat-send" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black">Wyślij</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+    document.getElementById('btn-close-online-mp')?.addEventListener('click', () => modal.classList.add('hidden'));
+
+    const setModeUI = (m) => {
+      NET.mode = m;
+      document.getElementById('btn-online-mode-coop').className = m === 'coop' ? 'p-3 rounded-xl border-2 border-emerald-400 bg-emerald-950/75 text-left transition' : 'p-3 rounded-xl border-2 border-slate-700 bg-slate-900/80 text-left transition';
+      document.getElementById('btn-online-mode-1v1').className  = m === '1v1'  ? 'p-3 rounded-xl border-2 border-rose-400 bg-rose-950/75 text-left transition' : 'p-3 rounded-xl border-2 border-slate-700 bg-slate-900/80 text-left transition';
+      if (NET.role === 'host' && NET.connected) netSend({ kind: 'lobby_cfg', mode: NET.mode, mapId: NET.mapId, diffId: NET.diffId });
+      updateOnlineStatusUI(NET.connected ? '🟢 POŁĄCZONO!' : (NET.role ? '⏳ OCZEKIWANIE...' : 'ROZŁĄCZONO'), NET.connected ? 'bg-emerald-500 text-slate-950' : 'bg-amber-500 text-slate-950');
+    };
+    document.getElementById('btn-online-mode-coop')?.addEventListener('click', () => setModeUI('coop'));
+    document.getElementById('btn-online-mode-1v1')?.addEventListener('click', () => setModeUI('1v1'));
+
+    document.getElementById('online-map-select')?.addEventListener('change', (e) => {
+      NET.mapId = e.target.value;
+      if (NET.role === 'host' && NET.connected) netSend({ kind: 'lobby_cfg', mode: NET.mode, mapId: NET.mapId, diffId: NET.diffId });
+    });
+    document.getElementById('online-diff-select')?.addEventListener('change', (e) => {
+      NET.diffId = e.target.value;
+      if (NET.role === 'host' && NET.connected) netSend({ kind: 'lobby_cfg', mode: NET.mode, mapId: NET.mapId, diffId: NET.diffId });
+    });
+
+    document.getElementById('btn-online-create-room')?.addEventListener('click', () => {
+      disconnectOnline();
+      updateOnlineStatusUI('ŁĄCZENIE Z SERWEREM...', 'bg-amber-500 text-slate-950');
+      loadPeerJsLib((ok) => {
+        if (!ok) {
+          updateOnlineStatusUI('BŁĄD SIECI / BRAK PEERJS', 'bg-rose-600 text-white');
+          netLogChat('SYSTEM', 'Nie udało się załadować biblioteki PeerJS (sprawdź połączenie z internetem).', '#f87171');
+          return;
+        }
+        const shortCode = 'JJK-' + Math.floor(1000 + Math.random() * 9000);
+        const peerId = 'jjkfnaf-td-' + shortCode.toLowerCase();
+        NET.role = 'host';
+        NET.roomCode = shortCode;
+        NET.mapId = document.getElementById('online-map-select')?.value || 'shibuya';
+        NET.diffId = document.getElementById('online-diff-select')?.value || 'normal';
+        NET.peer = new window.Peer(peerId);
+        NET.peer.on('open', () => {
+          document.getElementById('online-room-code-box')?.classList.remove('hidden');
+          const txt = document.getElementById('online-room-code-text');
+          if (txt) txt.textContent = shortCode;
+          updateOnlineStatusUI('⏳ CZEKANIE NA GRACZA 2', 'bg-amber-400 text-slate-950');
+          netLogChat('SYSTEM', `Pokój utworzony! Wyślij znajomemu kod: ${shortCode}`, '#fde047');
+        });
+        NET.peer.on('connection', (conn) => bindConnEvents(conn));
+        NET.peer.on('error', (err) => {
+          updateOnlineStatusUI('BŁĄD POŁĄCZENIA', 'bg-rose-600 text-white');
+          netLogChat('BŁĄD', err && err.message ? err.message : String(err), '#f87171');
+        });
+      });
+    });
+
+    document.getElementById('btn-online-copy-code')?.addEventListener('click', () => {
+      if (!NET.roomCode) return;
+      try { navigator.clipboard.writeText(NET.roomCode); showBanner(`📋 Skopiowano kod pokoju: ${NET.roomCode}`); } catch (e) {}
+    });
+
+    document.getElementById('btn-online-join-room')?.addEventListener('click', () => {
+      const raw = (document.getElementById('online-join-input')?.value || '').trim().toUpperCase();
+      if (!raw) { showBanner('Wpisz kod pokoju od Hosta (np. JJK-4821)!'); return; }
+      disconnectOnline();
+      updateOnlineStatusUI('ŁĄCZENIE...', 'bg-amber-500 text-slate-950');
+      loadPeerJsLib((ok) => {
+        if (!ok) {
+          updateOnlineStatusUI('BŁĄD SIECI / BRAK PEERJS', 'bg-rose-600 text-white');
+          return;
+        }
+        NET.role = 'guest';
+        NET.roomCode = raw;
+        const targetId = 'jjkfnaf-td-' + raw.toLowerCase();
+        NET.peer = new window.Peer();
+        NET.peer.on('open', () => {
+          const conn = NET.peer.connect(targetId, { reliable: true });
+          bindConnEvents(conn);
+        });
+        NET.peer.on('error', (err) => {
+          updateOnlineStatusUI('NIE ZNALEZIONO POKOJU', 'bg-rose-600 text-white');
+          netLogChat('BŁĄD', 'Sprawdź kod pokoju: ' + (err && err.message ? err.message : String(err)), '#f87171');
+        });
+      });
+    });
+
+    document.getElementById('btn-online-start-match')?.addEventListener('click', () => {
+      if (NET.role !== 'host' || !NET.connected) return;
+      NET.mapId = document.getElementById('online-map-select')?.value || 'shibuya';
+      NET.diffId = document.getElementById('online-diff-select')?.value || 'normal';
+      netSend({ kind: 'start_match', mapId: NET.mapId, diffId: NET.diffId, mode: NET.mode });
+      launchOnlineMatchLocal(NET.mapId, NET.diffId, NET.mode);
+    });
+
+    document.getElementById('btn-online-disconnect')?.addEventListener('click', () => disconnectOnline());
+
+    const sendChatMsg = () => {
+      const inp = document.getElementById('online-chat-input');
+      const txt = (inp && inp.value || '').trim();
+      if (!txt) return;
+      inp.value = '';
+      const myName = NET.role === 'host' ? 'Host (P1)' : NET.role === 'guest' ? 'Gość (P2)' : 'Ty';
+      netLogChat(myName, txt, '#4ade80');
+      netSend({ kind: 'chat', from: myName, text: txt });
+    };
+    document.getElementById('btn-online-chat-send')?.addEventListener('click', sendChatMsg);
+    document.getElementById('online-chat-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChatMsg(); });
+  }
+
+  function openOnlineModal() {
+    mountOnlineMultiplayerUI();
+    document.getElementById('online-mp-modal')?.classList.remove('hidden');
+  }
+  window.openOnlineModal = openOnlineModal;
+
+  setTimeout(mountOnlineMultiplayerUI, 700);
+
+  console.log('%c🌐 ONLINE MULTIPLAYER (CO-OP & 1v1) + CHRISTMAS PASS v6 ZAŁADOWANY! (Swing tylko u Titan TV 2.5 • Nerf Coinów Passa 7k VIP / 2k Free • Przyciski & Scroll Karnetu) (Gładkie modele 3 postaci + Pełna animacja tańca!) (FIX klikania XMAS PASS) (FIX Rudolph Sleigh Lag • Animacje Ataków & Mocy dla KAŻDEJ Postaci: Sword Swing, Titan TV Sword TP, Fuga Fire Arrow, Domain Hand Sign!) (Clean Patch na bazie index_4.html) ZAŁADOWANY! FIX zapisu Xmas Coins • 30 Tierów (Free + VIP 25k) • Rudolph Withered Bonnie • Christmas Titan TV Man • 1x1x1x1 Christmas!', 'color:#fde047;font-weight:bold');
 })();
 </script>
-<!-- CHRISTMAS_PASS_V5_END -->
+<!-- CHRISTMAS_PASS_V6_END -->
 </body>
 </html>
