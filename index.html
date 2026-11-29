@@ -4482,6 +4482,11 @@ aside, #inspector-panel {
                         if (parsed.unlocked[k]) multiverseSave.unlocked[k] = true;
                     }
                 }
+                if (parsed.unlocked) {
+                    for (const k of Object.keys(parsed.unlocked)) {
+                        if (parsed.unlocked[k]) multiverseSave.unlocked[k] = true;
+                    }
+                }
                 multiverseSave.unlocked.yuji = true;
                 multiverseSave.stars = (parsed.stars && typeof parsed.stars === 'object') ? parsed.stars : { yuji: 1 };
                 multiverseSave.enchants = (parsed.enchants && typeof parsed.enchants === 'object') ? parsed.enchants : {};
@@ -20503,10 +20508,14 @@ aside, #inspector-panel {
                 ctx.translate(state.mouse.x, state.mouse.y);
                 ctx.globalAlpha = 0.85;
                 ctx.scale(0.68, 0.68);
-                drawHeroBodyOutfit(ctx, state.placingType);
-                ctx.save(); ctx.translate(0, -17); ctx.scale(1.08, 1.08);
-                drawHeroPortrait(ctx, state.placingType, 1, false);
-                ctx.restore();
+                if (typeof window.isNonStickmanModel === 'function' && window.isNonStickmanModel(state.placingType)) {
+                    drawStMechanicalModel(ctx, state.placingType, state.time || 0, 0);
+                } else {
+                    drawHeroBodyOutfit(ctx, state.placingType);
+                    ctx.save(); ctx.translate(0, -17); ctx.scale(1.08, 1.08);
+                    drawHeroPortrait(ctx, state.placingType, 1, false);
+                    ctx.restore();
+                }
                 ctx.restore();
             }
 
@@ -20781,8 +20790,10 @@ aside, #inspector-panel {
                 ctx.save();
                 ctx.translate(0, idleBob);
                 ctx.scale(isMahitoSpirit ? 0.74 : 0.68, isMahitoSpirit ? 0.74 : 0.68);
-                if (t.type === 'st_camera_spider' || t.type === 'st_speaker_spider' || t.type === 'st_heli_speaker' || t.type === 'locust' || t.type === 'boiled_one') {
+                if (t.type === 'st_camera_spider' || t.type === 'st_speaker_spider' || t.type === 'st_heli_speaker' || t.type === 'locust' || t.type === 'boiled_one' || t.type === 'ep73_gman_45' || t.type === 'ep73_titan_speaker' || t.type === 'ep73_titan_camera' || t.type === 'ep73_titan_tv_20') {
+ window.__curDrawTower = t;
  drawStMechanicalModel(ctx, t.type, state.time, t.recoil || 0);
+ window.__curDrawTower = null;
  } else {
  const limbs = getHeroLimbColors(t.type);
                 ctx.strokeStyle = isMahitoSpirit ? '#475569' : (t.type === 'choso' && getActiveSkinForHero('choso')?.id === 'choso_full_red' ? '#18181b' : limbs.leg);
@@ -21540,7 +21551,7 @@ aside, #inspector-panel {
 
             c.save();
             c.translate(w / 2 + sway * 0.5, 68 - bounce);
-            if (hero.id === 'st_camera_spider' || hero.id === 'st_speaker_spider' || hero.id === 'st_heli_speaker' || hero.id === 'locust' || hero.id === 'boiled_one') {
+            if (hero.id === 'st_camera_spider' || hero.id === 'st_speaker_spider' || hero.id === 'st_heli_speaker' || hero.id === 'locust' || hero.id === 'boiled_one' || (typeof window.isNonStickmanModel === 'function' && window.isNonStickmanModel(hero.id))) {
  drawStMechanicalModel(c, hero.id, nowSec, 0);
  c.restore();
  return;
@@ -22610,12 +22621,17 @@ aside, #inspector-panel {
 
             const floatY = Math.sin(nowSec * 3.5) * 3;
             c.translate(0, -14 + floatY);
-            drawHeroBodyOutfit(c, heroId);
-            c.save();
-            c.translate(0, -18);
-            c.scale(1.12, 1.12);
-            drawHeroPortrait(c, heroId, 6, false);
-            c.restore();
+            if (typeof window.isNonStickmanModel === 'function' && window.isNonStickmanModel(heroId)) {
+                c.scale(1.15, 1.15);
+                drawStMechanicalModel(c, heroId, nowSec, 0);
+            } else {
+                drawHeroBodyOutfit(c, heroId);
+                c.save();
+                c.translate(0, -18);
+                c.scale(1.12, 1.12);
+                drawHeroPortrait(c, heroId, 6, false);
+                c.restore();
+            }
             c.restore();
 
             c.fillStyle = ringCol;
@@ -22952,7 +22968,7 @@ aside, #inspector-panel {
  c.restore();
  }
  function drawChoreographedHero(c, hero, dance, nowSec, cx, cy, scale = 1.0, phase = 0, showEffects = true) {
- if (hero && (hero.id === 'st_camera_spider' || hero.id === 'st_speaker_spider' || hero.id === 'st_heli_speaker' || hero.id === 'locust' || hero.id === 'boiled_one')) {
+ if (hero && (hero.id === 'st_camera_spider' || hero.id === 'st_speaker_spider' || hero.id === 'st_heli_speaker' || hero.id === 'locust' || hero.id === 'boiled_one' || hero.id === 'ep73_gman_45' || hero.id === 'ep73_titan_speaker' || hero.id === 'ep73_titan_camera' || hero.id === 'ep73_titan_tv_20')) {
  c.save();
  c.translate(cx, cy + Math.sin((nowSec + phase) * 5) * 3.5);
  c.scale(scale * 1.15, scale * 1.15);
@@ -33941,8 +33957,8 @@ aside, #inspector-panel {
 </script>
 <!-- CHRISTMAS_EVENT_V8_END -->
 
-<!-- CHRISTMAS_PASS_V18_START -->
-<script id="christmas-pass-v18">
+<!-- CHRISTMAS_PASS_V28_START -->
+<script id="christmas-pass-v28">
 (function () {
   // =========================================================================
   // 1. PODWÓJNA OCHRONA ZAPISU POSTACI CHRISTMAS + STAN CHRISTMAS SEASON PASS
@@ -33952,9 +33968,9 @@ aside, #inspector-panel {
     'xmas_gd_diff', 'xmas_santa_freddy', 'xmas_yuji', 'xmas_large_cam',
     'xmas_withered_bonnie', 'xmas_tv_man', 'xmas_gd_icon',
     'xmas_santa_jogo', 'xmas_cherno_alpha',
-    'xmas_rudolph_bonnie', 'xmas_titan_tv_man', 'xmas_1x1x1x1', 'scythes_ndja', 'baldi'
+    'xmas_rudolph_bonnie', 'xmas_titan_tv_man', 'xmas_1x1x1x1', 'scythes_ndja', 'baldi', 'ep73_titan_speaker', 'ep73_titan_camera', 'ep73_gman_45', 'ep73_titan_tv_20'
   ];
-  const PASS_ONLY_IDS = ['xmas_rudolph_bonnie', 'xmas_titan_tv_man', 'xmas_1x1x1x1', 'scythes_ndja', 'baldi'];
+  const PASS_ONLY_IDS = ['xmas_rudolph_bonnie', 'xmas_titan_tv_man', 'xmas_1x1x1x1', 'scythes_ndja', 'baldi', 'ep73_titan_speaker', 'ep73_titan_camera', 'ep73_gman_45', 'ep73_titan_tv_20'];
 
   const xmasPassSave = {
     xp: 0,
@@ -35102,7 +35118,7 @@ aside, #inspector-panel {
   //    A 'scythes_ndja' (ULTIMATE) I 'baldi' (MYSTERIOUS) NIGDY W LIMITED EVENT INDEX!
   //    + KOLOROWY ZNACZEK FAZY (ULTIMATE PHASE)
   // =========================================================================
-  const ONLY_LIMITED_PASS_IDS = ['xmas_rudolph_bonnie', 'xmas_titan_tv_man', 'xmas_1x1x1x1'];
+  const ONLY_LIMITED_PASS_IDS = ['xmas_rudolph_bonnie', 'xmas_titan_tv_man', 'xmas_1x1x1x1', 'ep73_titan_speaker', 'ep73_titan_camera', 'ep73_gman_45', 'ep73_titan_tv_20'];
   const EXCLUDE_FROM_LIMITED_IDS = ['scythes_ndja', 'baldi'];
 
   function decoratePhaseBadgesInUI() {
@@ -35152,7 +35168,7 @@ aside, #inspector-panel {
     };
   }
 
-  // Dodatkowy kolorowy znaczek fazy nad Scythes Ndja w Inspektorze i na mapie (2D)!
+  // Dodatkowy kolorowy znaczek fazy nad Scythes Ndja + indywidualny status ręki dla każdego Titan Cameramana w Inspektorze!
   if (typeof updateInspector === 'function') {
     const _origInspPhase = updateInspector;
     updateInspector = function () {
@@ -35161,6 +35177,17 @@ aside, #inspector-panel {
       const rarEl = document.getElementById('insp-rarity') || document.getElementById('inspector-rarity');
       if (t && t.type === 'scythes_ndja' && rarEl) {
         rarEl.innerHTML = '<span style="background:linear-gradient(90deg,#facc15,#f97316,#ec4899,#38bdf8);color:#020617;padding:2px 8px;border-radius:999px;font-weight:900;">⚡ ULTIMATE PHASE</span>';
+      }
+      if (t && t.type === 'ep73_titan_camera') {
+        const s3Nm = document.getElementById('skill3-name');
+        const st = t._tcmArmStage || 0;
+        const labels = [
+          '3. Arm Upgrade → Saw Arm (100s)',
+          '3. Arm Upgrade → Acid Arm (100s)',
+          '3. Arm Upgrade → Astro Arm (100s)',
+          '3. Astro Energy Orb (50s • MAX Ręka)'
+        ];
+        if (s3Nm) s3Nm.textContent = labels[Math.min(3, st)];
       }
       return r;
     };
@@ -37504,9 +37531,2846 @@ aside, #inspector-panel {
     }, true);
   }
 
-  console.log('%c✨ PATCHER v18: XP DO PASSA ZE WSZYSTKICH TRYBÓW + ZBUFFOWANE NAGRODY W PASSIE (COINY LEKKO)! (ROBLOX 3D v4 PRO: 1:1 z 2D • Ozdobiona Mapa • Brak Q/E) (Roblox 3D v2: Chodzenie Graczem WASD+Spacja • Skybox & Mapa • Foxy, Chica, Curses, Astro Toilets 3D)! ZAŁADOWANY (FIX wyboru trybu Online: brak difficulty dla Christmas Event i osobny Multiverse Boss Rush)! (Swing tylko u Titan TV 2.5 • Nerf Coinów Passa 7k VIP / 2k Free • Przyciski & Scroll Karnetu) (Gładkie modele 3 postaci + Pełna animacja tańca!) (FIX klikania XMAS PASS) (FIX Rudolph Sleigh Lag • Animacje Ataków & Mocy dla KAŻDEJ Postaci: Sword Swing, Titan TV Sword TP, Fuga Fire Arrow, Domain Hand Sign!) (Clean Patch na bazie index_4.html) ZAŁADOWANY! FIX zapisu Xmas Coins • 30 Tierów (Free + VIP 25k) • Rudolph Withered Bonnie • Christmas Titan TV Man • 1x1x1x1 Christmas!', 'color:#fde047;font-weight:bold');
+
+  // =========================================================================
+  // 12. PEŁNY UPDATE LOG (NOWE + STARE AKTUALIZACJE • FILTRY: WSZYSTKIE / NOWE / STARE!)
+  // =========================================================================
+  function mountCompleteUpdateLogs() {
+    const modal = document.getElementById('updatelog-modal');
+    if (!modal || modal.dataset.v19LogsMounted) return;
+    modal.dataset.v19LogsMounted = '1';
+
+    // 1. Zaktualizuj napis aktualnej wersji w nagłówku modala
+    const verStrong = modal.querySelector('p strong');
+    if (verStrong) {
+      verStrong.textContent = 'v30.0 — Christmas Pass XP & Buff, Scythes Ndja (Ultimate), Baldi Remodel, Online v3 & Pełne Logi';
+    }
+
+    // 2. Znajdź kontener z listą kart aktualizacji (stare logi v16.0 -> v4.0)
+    const listWrap = modal.querySelector('.space-y-3.text-xs');
+    if (!listWrap) return;
+
+    // Oznacz wszystkie dotychczasowe karty jako STARE i usuń z nich nieaktualny tag "NAJNOWSZE"
+    Array.from(listWrap.children).forEach(card => {
+      card.dataset.logAge = 'old';
+      card.classList.remove('border-emerald-400/70', 'bg-emerald-950/45', 'border-2');
+      card.classList.add('border', 'border-slate-700/70', 'bg-slate-900/90');
+      card.querySelectorAll('span').forEach(sp => {
+        if (sp.textContent && sp.textContent.trim().toUpperCase() === 'NAJNOWSZE') {
+          sp.textContent = 'ARCHIWUM';
+          sp.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-black';
+        }
+      });
+    });
+
+    // 3. Dodaj pasek filtrów (Wszystkie / Nowe / Stare) nad listą
+    const filterBar = document.createElement('div');
+    filterBar.id = 'v19-updatelog-filters';
+    filterBar.className = 'flex items-center gap-2 flex-wrap pb-1';
+    filterBar.innerHTML = `
+      <button data-ul-filter="all" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs uppercase shadow">📜 Wszystkie Logi</button>
+      <button data-ul-filter="new" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/50 font-black text-xs uppercase">🆕 Nowe (v20–v30)</button>
+      <button data-ul-filter="old" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-black text-xs uppercase">🕰️ Stare (v4–v16)</button>
+    `;
+    listWrap.parentElement.insertBefore(filterBar, listWrap);
+
+    // 4. Nowe wpisy Update Log (od najnowszego do v20.0)
+    const NEW_LOGS_HTML = `
+      <div data-log-age="new" class="p-3 rounded-xl bg-amber-950/35 border-2 border-amber-400/85 space-y-1.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="font-jjk font-black text-amber-300 text-sm">v30.0 — XP DO PASSA ZE WSZYSTKICH TRYBÓW, BUFF NAGRÓD &amp; PEŁNY UPDATE LOG</span>
+          <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black">NAJNOWSZE</span>
+        </div>
+        <ul class="list-disc list-inside text-slate-200 space-y-1">
+          <li><strong>XP do Christmas Passa ze wszystkich trybów:</strong> Christmas Event (<strong>+250 XP</strong>), Watchman of Doom (<strong>+125 XP</strong>), Boss Rush (<strong>+10 XP</strong> co 10 fal), Endless (<strong>+5 XP</strong> co 10 fal), Easy (<strong>+1 XP</strong>), Medium/Normal (<strong>+2 XP</strong>), Hard (<strong>+3 XP</strong>), Extreme (<strong>+4 XP</strong>).</li>
+          <li><strong>Buff nagród w Christmas Passie:</strong> mocno zwiększono <strong>Gemy</strong> (Free do 105 💎 / VIP do 224 💎), <strong>Dusze</strong> (Free do 84 👻 / VIP do 148 👻) i <strong>Korony</strong> (Free do 26 👑 / VIP do 63 👑), a <strong>Christmas Coins</strong> lekko podbito (~15%: Free max 2 350 🎄 / VIP max 8 000 🎄).</li>
+          <li><strong>Nowy Update Log:</strong> dodano kompletną historię zmian (stare i nowe aktualizacje) z wygodnymi filtrami.</li>
+        </ul>
+      </div>
+
+      <div data-log-age="new" class="p-3 rounded-xl bg-slate-900/95 border border-yellow-400/60 space-y-1.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="font-jjk font-black text-yellow-300 text-sm">v29.5 — MODEL 2D SCYTHES NDJA (1:1 Z RYSUNKU), ULTIMATE RARITY &amp; FIX EVO</span>
+          <span class="px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-300 border border-yellow-400/50 text-[10px] font-black">NOWE</span>
+        </div>
+        <ul class="list-disc list-inside text-slate-200 space-y-1">
+          <li><strong>Nowy model 2D Scythes Ndja (1:1 z rysunku):</strong> szeroki ciemnoszary kapelusz z płaską górą, paskowana czarna maska ninja, świecące pomarańczowo-żółte oczy, szary tors z ciemnymi naramiennikami, ukośny pas z klamrą oraz podwójne zakrzywione, ząbkowane srebrne kosy z nitami.</li>
+          <li><strong>Pełna rzadkość <code>Ultimate</code> (#11):</strong> zarejestrowano własny tęczowo-złoty styl <code>ULTIMATE</code> w Indexie, Sklepie, EQ, Inspektorze i Summonach + animowany znaczek nad postacią na mapie.</li>
+          <li><strong>Czysty Baldi &amp; Fix Evo:</strong> usunięto dopisek phase z Baldiego oraz naprawiono błąd pustej zakładki Ewolucji (teraz zawsze poprawnie wyświetla wszystkie 4 ewolucje).</li>
+        </ul>
+      </div>
+
+      <div data-log-age="new" class="p-3 rounded-xl bg-slate-900/95 border border-cyan-400/60 space-y-1.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="font-jjk font-black text-cyan-300 text-sm">v29.0 — ONLINE MULTIPLAYER v3 (CO-OP &amp; 1v1), WYGODNE UI &amp; FIX PITY ENCHANTÓW</span>
+          <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 text-[10px] font-black">NOWE</span>
+        </div>
+        <ul class="list-disc list-inside text-slate-200 space-y-1">
+          <li><strong>Online Multiplayer v3 (WebRTC na kod pokoju):</strong> gra na 2 komputery w trybach <strong>CO-OP</strong> oraz <strong>1v1 VS</strong> z sabotażem. Pełna synchronizacja fal i Skipu (Host = autorytet), zsynchronizowana szybkość (1x–10x) i Auto-Skip, <strong>100% osobne CE</strong> dla każdego gracza oraz usunięcie błędnego P2 w Online.</li>
+          <li><strong>Odświeżony, wygodny układ UI:</strong> usunięto ciężki efekt rozmytego szkła, dodano wyraźne kształty kart i przycisków, cienie 2D pod postaciami, aury rzadkości oraz żywe cząsteczki otoczenia (śnieg, sakura, neon, pył).</li>
+          <li><strong>Fix Pity Enchantów:</strong> lista wyboru enchantów w Pity pokazuje wszystkie dostępne enchanty i nie wyświetla <code>Multiversal Threat</code> (0.01% poza zwykłym pity).</li>
+        </ul>
+      </div>
+
+      <div data-log-age="new" class="p-3 rounded-xl bg-slate-900/95 border border-rose-400/60 space-y-1.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="font-jjk font-black text-rose-300 text-sm">v28.5 — SCYTHES NDJA (ULTIMATE • 6 MOCY) &amp; REMODEL BALDI (MYSTERIOUS)</span>
+          <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-400/50 text-[10px] font-black">NOWE</span>
+        </div>
+        <ul class="list-disc list-inside text-slate-200 space-y-1">
+          <li><strong>NOWY ULTIMATE — Scythes Ndja (0.0001% ze wszystkich summonów • 10 000 CE • Twardy limit 1):</strong> 8 poziomów (do 19 900 DMG / 0.15s = 132.6k DPS!), dynamiczne teleporty podwójnymi kosami na drogę oraz <strong>6 Mocy</strong>: <em>1. Slyde (Grim Reaper)</em>, <em>2. Smoke (Chmura Piorunów)</em>, <em>3. BuffGrind (+100% Mysterious DMG &amp; Crit)</em>, <em>4. Farm (+2500 CE)</em>, <em>5. Ultra Laser (30k Pierce)</em> i <em>6. Beamup (Celownik 5s → Stodoła 75k DMG)</em>!</li>
+          <li><strong>Remodel Baldi (Mysterious • 5 000 CE • Max 1 • 0.01% Crate):</strong> 6 poziomów (6k → 35k DMG), pasywna przeszywająca brązowa linijka co 4s oraz 4 moce: <em>Notebook (#$@-&amp;"+" -25% slow 20s)</em>, <em>PlayTime (Suzi +20% DMG)</em>, <em>Math Test (Jabłko +5/10/15% DMG)</em> i <em>Math Domain (1000 RNG, czarna podłoga + równania + slow + bleed)</em>.</li>
+          <li><strong>Porządek w Limited Indexie:</strong> ani Scythes Ndja, ani Baldi nie pojawiają się w zakładce Limited / Event Index.</li>
+        </ul>
+      </div>
+
+      <div data-log-age="new" class="p-3 rounded-xl bg-slate-900/95 border border-emerald-400/60 space-y-1.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="font-jjk font-black text-emerald-300 text-sm">v28.0 — CHRISTMAS EVENT (40 FAL), 30-TIEROWY CHRISTMAS PASS &amp; ANIMACJE MOCY</span>
+          <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 text-[10px] font-black">NOWE</span>
+        </div>
+        <ul class="list-disc list-inside text-slate-200 space-y-1">
+          <li><strong>30-Tierowy Christmas Season Pass (Free + VIP 25 000 🎄):</strong> 3 ekskluzywne postacie Limited (<em>Rudolph Withered Bonnie</em> VIP T15, <em>Christmas Titan TV Man</em> FREE T30, <em>1x1x1x1 Christmas</em> VIP T30) z gładkimi modelami 2D, pełnymi tańcami i unikalnymi mechanikami (Śnieżny Range, Sanie 200 HP, Orbita Prezentu, Cukierkowa Laska po 5 falach, Kopie + Rzut Choinką).</li>
+          <li><strong>Nowe animacje mocy specjalnych:</strong> Teleport Miecza Titan TV Mana 2.5 z czarnej chmury, Ognista Strzała <em>Fuga</em> oraz pieczęć dłoni (<em>Hand Sign</em>) przy otwieraniu Domen JJK!</li>
+          <li><strong>Poprawki krytyczne:</strong> podwójny backup zapisu postaci świątecznych (nie znikają po odświeżeniu), naprawa literówki muzyki <code>stevent.mp3</code> oraz wyeliminowanie lagów Sań Rudolfa.</li>
+        </ul>
+      </div>
+
+      <div data-log-age="new" class="p-3 rounded-xl bg-slate-900/95 border border-purple-400/60 space-y-1.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="font-jjk font-black text-purple-300 text-sm">v20.0 – v27.4 — SKIBIDI TOILET, WATCHMAN OF DOOM, EWOLUCJE &amp; MULTIVERSAL THREAT</span>
+          <span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-400/50 text-[10px] font-black">NOWE</span>
+        </div>
+        <ul class="list-disc list-inside text-slate-200 space-y-1">
+          <li><strong>Świat Skibidi Toilet &amp; Astro Toilets:</strong> nowa mapa, waluta ST Coins, wrogowie Astro (Trooper, Scout, Strider, Mothership i inni), Titan TV Man 2.5, Titan Cameraman, Titan Speakerman oraz <strong>Watchman of Doom Boss Raid</strong>!</li>
+          <li><strong>System Craftingu &amp; Ewolucji:</strong> <em>Large TV Man EVO</em>, <em>Heian Era Sukuna</em>, <em>Shinjuku Yuji</em> oraz <em>Megumi Potential S3</em>.</li>
+          <li><strong>7 Slotów w EQ &amp; Chromowy Enchant:</strong> powiększono drużynę do 7 slotów i dodano ultra-rzadki enchant <strong>Multiversal Threat</strong> (0.01% • +30% DMG, +25% SPD, +30 Range, +20% CE, -15% kosztu).</li>
+        </ul>
+      </div>
+    `;
+
+    const holder = document.createElement('div');
+    holder.innerHTML = NEW_LOGS_HTML;
+    const newCards = Array.from(holder.children);
+    const firstOld = listWrap.firstChild;
+    newCards.forEach(card => listWrap.insertBefore(card, firstOld));
+
+    // Obsługa przełączania filtrów (Wszystkie / Nowe / Stare)
+    filterBar.querySelectorAll('button[data-ul-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.ulFilter;
+        filterBar.querySelectorAll('button[data-ul-filter]').forEach(b => {
+          const active = (b.dataset.ulFilter === mode);
+          b.className = active
+            ? 'px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs uppercase shadow'
+            : 'px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-black text-xs uppercase';
+        });
+        Array.from(listWrap.children).forEach(card => {
+          const age = card.dataset.logAge || 'old';
+          card.style.display = (mode === 'all' || mode === age) ? '' : 'none';
+        });
+      });
+    });
+  }
+
+  document.getElementById('btn-open-updatelog')?.addEventListener('click', () => setTimeout(mountCompleteUpdateLogs, 20));
+  setTimeout(mountCompleteUpdateLogs, 750);
+
+
+  // =========================================================================
+  // 13. MINIGAMES PRO v23 (FIX ZNIKANIA MENU DRAFTU NA INNYCH TRYBACH • ZNERFIONE WARIANTY ZA VARIANT BALL
+  //     (1% Z WYGRANEJ MODÓW / CO 5 FAL ENDLESS & BOSS RUSH) • REVERSE TD: LIMITY 1 SECRET/1 MYSTERIOUS/2 MYTHIC,
+  //     POSTACIE POD MAPĘ & MOCNIEJSI ENEMIES • SANDBOX: MENU ENEMIES & UNITÓW Z IKONAMI I WYSZUKIWANIEM!)
+  // =========================================================================
+  const V20_META_KEY = 'jjk_fnaf_v20_meta_v1';
+  const v20Meta = {
+    variants: {},
+    variantBalls: 0, // Nowa waluta: 1 Variant Ball za 1 spin (1% szans z wygranej lub co 5 fal Endless/Boss Rush!)
+    towerFloor: 1
+  };
+  let v21SelectedVarHeroId = null;
+
+  // ZNERFIONE, ZBALANSOWANE WARIANTY POSTACI (8 RODZAJÓW)
+  const VARIANT_DEFS = {
+    golden:    { id: 'golden',    label: '✨ GOLDEN',     border: '#facc15', bg: 'linear-gradient(90deg,#facc15,#fde047)', text: '#020617', desc: 'Cały złoty blask • +4% DMG & +8% CE',                 dmg: 1.04, spd: 1.00, rng: 1.00 },
+    glitched:  { id: 'glitched',  label: '👾 GLITCHED',   border: '#22d3ee', bg: 'linear-gradient(90deg,#22d3ee,#ec4899)', text: '#020617', desc: 'Glitchuje się RGB • +5% DMG & -4% CD',                dmg: 1.05, spd: 0.96, rng: 1.00 },
+    corrupted: { id: 'corrupted', label: '404 CORRUPTED', border: '#d946ef', bg: 'repeating-linear-gradient(45deg,#d946ef 0 6px,#09090b 6px 12px)', text: '#ffffff', desc: 'Error 404 (fioletowo-czarny) • +8% DMG (+10% kosztu)', dmg: 1.08, spd: 1.00, rng: 1.00 },
+    rainbow:   { id: 'rainbow',   label: '🌈 RAINBOW',    border: '#38bdf8', bg: 'linear-gradient(90deg,#ef4444,#facc15,#22c55e,#38bdf8,#a855f7)', text: '#020617', desc: 'Tęczowa poświata • +7% DMG, -5% CD, +5% Range',       dmg: 1.07, spd: 0.95, rng: 1.05 },
+    shadow:    { id: 'shadow',    label: '🌑 SHADOW',     border: '#7c3aed', bg: 'linear-gradient(90deg,#1e1b4b,#581c87)', text: '#e9d5ff', desc: 'Mroczna mgła cieni • +6% DMG & +8% Range',            dmg: 1.06, spd: 1.00, rng: 1.08 },
+    frozen:    { id: 'frozen',    label: '❄️ FROZEN',     border: '#7dd3fc', bg: 'linear-gradient(90deg,#0284c7,#bae6fd)', text: '#020617', desc: 'Kryształowy lód • +5% DMG + lekki slow',              dmg: 1.05, spd: 1.00, rng: 1.00 },
+    infernal:  { id: 'infernal',  label: '🔥 INFERNAL',   border: '#f97316', bg: 'linear-gradient(90deg,#dc2626,#f97316,#facc15)', text: '#020617', desc: 'Płonący żar • +9% DMG + lekkie podpalenie',           dmg: 1.09, spd: 1.00, rng: 1.00 },
+    celestial: { id: 'celestial', label: '🌌 CELESTIAL',  border: '#e0f2fe', bg: 'linear-gradient(90deg,#38bdf8,#818cf8,#f8fafc)', text: '#020617', desc: 'Gwiezdny blask • +10% DMG, -6% CD, +8% Range',        dmg: 1.10, spd: 0.94, rng: 1.08 }
+  };
+  const VARIANT_KEYS = Object.keys(VARIANT_DEFS);
+
+  function loadV20Meta() {
+    try {
+      const raw = localStorage.getItem(V20_META_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p.variants && typeof p.variants === 'object') v20Meta.variants = p.variants;
+        if (typeof p.variantBalls === 'number') v20Meta.variantBalls = Math.max(0, Math.floor(p.variantBalls));
+        if (typeof p.towerFloor === 'number') v20Meta.towerFloor = Math.max(1, Math.min(100, Math.floor(p.towerFloor)));
+      }
+    } catch (e) {}
+  }
+  function saveV20Meta() {
+    if (MG.mode === 'sandbox' || MG.mode === 'draft') return;
+    try { localStorage.setItem(V20_META_KEY, JSON.stringify(v20Meta)); } catch (e) {}
+  }
+  loadV20Meta();
+
+  function tryDropVariantBall(sourceLabel) {
+    if (MG.mode === 'sandbox' || MG.mode === 'draft') return;
+    if (Math.random() < 0.01) { // 1% szansy!
+      v20Meta.variantBalls = (v20Meta.variantBalls || 0) + 1;
+      saveV20Meta();
+      showBanner(`🔮 TRAFIONO VARIANT BALL (1% z ${sourceLabel})! Masz teraz: ${v20Meta.variantBalls} 🔮`);
+      try { sfx.playDomain(); } catch (e) {}
+    }
+  }
+
+  // --- 4 EKSKLUZYWNE POSTACIE SECRET Z INFINITY TOWER (EP 73 • LIMITED INDEX • MAX 4!) ---
+  const TOWER_DROP_IDS = ['ep73_titan_speaker', 'ep73_titan_camera', 'ep73_gman_45', 'ep73_titan_tv_20'];
+  const TOWER_HEROES = {
+    ep73_titan_speaker: {
+      id: 'ep73_titan_speaker', universe: 'st', limited: true, rarity: 'Secret',
+      name: 'Titan Speakerman 2.5 (Ep 73)', cost: 1350, maxLevel: 5, maxPlace: 4,
+      color: '#991b1b', accent: '#ef4444', damage: 850, cooldown: 0.36, range: 285, armorPierce: 1.0,
+      technique: 'LIMITED SECRET (TOWER 100 • MAX 4 • 24k DPS MAX) • Passive: co 25s szansa na Rapid Shot • Speaker Blast • 4 Kule • Absolute Craziness (400s • 50s Slow 40%)',
+      desc: 'LIMITED SECRET (Infinity Tower): Titan Speakerman 2.5 z Ep 73! Passive: co 25s ma szansę odpalić Rapid Shot. Moc 1: Speaker Blast (odpycha wrogów). Moc 2: Blast (4 kule). Moc 3: Absolute Craziness (400s CD: Rapid + Core Laser + Soundwave Circle -40% slow na 50s!).',
+      skill1: { name: '1. Speaker Blast (Knockback + DMG)', cd: 12, unlockLvl: 1, desc: 'Potężna fala dźwiękowa odpycha wrogów do tyłu po ścieżce i zadaje obrażenia!' },
+      skill2: { name: '2. Blast (4 Czerwone Kule)', cd: 20, unlockLvl: 2, desc: 'Strzela 4 ogromnymi czerwonymi kulami energii zadającymi duży DMG!' },
+      skill3: { name: '3. Absolute Craziness (50s Slow 40% + Laser)', cd: 400, unlockLvl: 3, desc: 'Zaczyna rapid-strzelać, pali wrogów Core Laserem i tworzy Soundwave Circle spowalniający o 40% przez 50s!' },
+      upgrades: [
+        { cost: 1250, dmg: 1420, cd: 0.32, rng: 300, text: 'LVL 2: 1 420 DMG / 0.32s — Odblokowuje Blast (4 Kule)!' },
+        { cost: 2100, dmg: 2240, cd: 0.28, rng: 320, text: 'LVL 3: 2 240 DMG / 0.28s — Odblokowuje Absolute Craziness (400s)!' },
+        { cost: 3300, dmg: 3360, cd: 0.24, rng: 340, text: 'LVL 4: 3 360 DMG / 0.24s — Czerwony Rdzeń 2.5!' },
+        { cost: 4900, dmg: 4800, cd: 0.20, rng: 365, text: 'LVL 5 MAX: 4 800 DMG / 0.20s (24 000 DPS!) — Ep 73 Speakerman!' }
+      ]
+    },
+    ep73_titan_camera: {
+      id: 'ep73_titan_camera', universe: 'st', limited: true, rarity: 'Secret',
+      name: 'Titan Cameraman 2.5 (Ep 73)', cost: 1450, maxLevel: 5, maxPlace: 4,
+      color: '#1e293b', accent: '#38bdf8', damage: 960, cooldown: 0.38, range: 290, armorPierce: 1.0,
+      technique: 'LIMITED SECRET (TOWER 100 • MAX 4 • 27k DPS MAX) • Passive (20 killi): atak zależny od ręki • Cannon Blast (5s) • Core Laser (Niebieski Ogień 20s) • Arm Upgrade (100s)',
+      desc: 'LIMITED SECRET (Infinity Tower): Zaczyna bez ręki (zdj 5) i ulepsza ją Mocą 3 (100s CD — osobno dla każdego Cameramana!): 1. Saw Arm (piła) → 2. Acid Arm (kwas) → 3. Astro Arm (potem co 50s rzuca wybuchową Astro Kulę!). Passive co 20 killi atakuje aktualną ręką (z Astro Arm rzuca Purple Ball!).',
+      skill1: { name: '1. Cannon Blast (20% DMG / 5s Laser)', cd: 14, unlockLvl: 1, desc: 'Strzela ciągłym laserem z turretu na ramieniu zadając 20% DMG wielokrotnie przez 5s!' },
+      skill2: { name: '2. Core Laser (Niebieski Ogień 20s)', cd: 22, unlockLvl: 2, desc: 'Tworzy niebieskie płomienie na drodze! Wróg, który wejdzie, pali się przez 20s (Burn -10% odporności/DMG)!' },
+      skill3: { name: '3. Arm Upgrade (100s • Saw→Acid→Astro / Kula 50s)', cd: 100, unlockLvl: 3, desc: '1. użycie: Saw Arm (piła) • 2. użycie: Acid Arm (kwas) • 3. użycie: Astro Arm (od tego momentu 50s CD i rzuca wybuchową Astro Kulę!).' },
+      upgrades: [
+        { cost: 1350, dmg: 1600, cd: 0.34, rng: 305, text: 'LVL 2: 1 600 DMG / 0.34s — Odblokowuje Core Laser (Niebieski Ogień)!' },
+        { cost: 2250, dmg: 2540, cd: 0.30, rng: 325, text: 'LVL 3: 2 540 DMG / 0.30s — Odblokowuje Arm Upgrade (100s • Saw→Acid→Astro)!' },
+        { cost: 3500, dmg: 3780, cd: 0.25, rng: 345, text: 'LVL 4: 3 780 DMG / 0.25s — Wzmocniony Rdzeń Kamery!' },
+        { cost: 5200, dmg: 5400, cd: 0.20, rng: 370, text: 'LVL 5 MAX: 5 400 DMG / 0.20s (27 000 DPS!) — Ep 73 Cameraman!' }
+      ]
+    },
+    ep73_gman_45: {
+      id: 'ep73_gman_45', universe: 'st', limited: true, rarity: 'Secret',
+      name: 'G-Man 4.5 (Ep 73)', cost: 1550, maxLevel: 5, maxPlace: 4,
+      color: '#27272a', accent: '#facc15', damage: 920, cooldown: 0.36, range: 300, armorPierce: 1.0,
+      technique: 'LIMITED SECRET (TOWER 100 • MAX 4 • 26k DPS MAX) • Passive (50s): Kamikaze Toilets z bazy • Upper Laser • Core Ball (Purple/Green 60%/Yellow) • All Lasers',
+      desc: 'LIMITED SECRET (Infinity Tower): G-Man 4.5 z Ep 73 w okularach i ciężkiej zbroi laserowej! Passive: co 50s wylatują z bazy Kamikaze Toilets i wybuchają na wrogach. Moc 2 (Core Ball) ma 3 warianty: Purple (sojusznik, bez bossów), Green (-60% slow 10s), Yellow (mega wybuch).',
+      skill1: { name: '1. Upper Laser (Górne Lasery)', cd: 9, unlockLvl: 1, desc: 'Strzela górnymi żółtymi laserami koło głowy (szybki CD, lekki DMG)!' },
+      skill2: { name: '2. Core Ball (Purple / Green 60% / Yellow)', cd: 18, unlockLvl: 2, desc: '3 warianty: Purple (zaczarowuje zwykłego wroga na sojusznika!), Green (okrąg -60% slow na 10s!), Yellow (wielki wybuch DMG!).' },
+      skill3: { name: '3. All Lasers (Wszystkie Lasery!)', cd: 30, unlockLvl: 3, desc: 'Odpala WSZYSTKIE żółte lasery naraz, topiąc wrogów potężnym DMG!' },
+      upgrades: [
+        { cost: 1450, dmg: 1540, cd: 0.32, rng: 315, text: 'LVL 2: 1 540 DMG / 0.32s — Odblokowuje Core Ball (3 Warianty)!' },
+        { cost: 2400, dmg: 2440, cd: 0.28, rng: 335, text: 'LVL 3: 2 440 DMG / 0.28s — Odblokowuje All Lasers!' },
+        { cost: 3750, dmg: 3640, cd: 0.24, rng: 355, text: 'LVL 4: 3 640 DMG / 0.24s — Wzmocnione Lasery G-Mana!' },
+        { cost: 5500, dmg: 5200, cd: 0.20, rng: 380, text: 'LVL 5 MAX: 5 200 DMG / 0.20s (26 000 DPS!) — G-Man 4.5 Ep 73!' }
+      ]
+    },
+    ep73_titan_tv_20: {
+      id: 'ep73_titan_tv_20', universe: 'st', limited: true, rarity: 'Secret',
+      name: 'Titan TV Man 2.0 (Ep 73)', cost: 1600, maxLevel: 5, maxPlace: 4,
+      color: '#18181b', accent: '#a855f7', damage: 1000, cooldown: 0.37, range: 295, armorPierce: 1.0,
+      technique: 'LIMITED SECRET (TOWER 100 • MAX 4 • 28k DPS MAX) • Passive: Rage Mode (100s CD • 30s Wkurzona Mina + DMG & Szybciej) • Sword Swing • Core Laser/Blast • TV Rage (Red Screen 20s)',
+      desc: 'LIMITED SECRET (Infinity Tower): Titan TV Man 2.0 z Ep 73 z fioletowym mieczem i trzema ekranami! Passive: co 100s wchodzi w Rage Mode na 30s (wkurzona mina, krótszy CD, większy DMG — osobno dla każdej sztuki!). Moc 3: Red Screen przez 20s!',
+      skill1: { name: '1. Sword Swing (Fioletowy Miecz)', cd: 11, unlockLvl: 1, desc: 'Potężne cięcie fioletowym mieczem energetycznym za duży DMG!' },
+      skill2: { name: '2. Core Laser / Core Blast (2 Warianty)', cd: 19, unlockLvl: 2, desc: '2 warianty: fioletowy Core Laser lub wybuchowy Core Blast — oba zadają duży DMG!' },
+      skill3: { name: '3. TV Rage (Red Screen 20s!)', cd: 45, unlockLvl: 3, desc: 'Używa Red Screen przez 20s — rozwala fale zwykłych wrogów, a bossom zadaje gigantyczny DMG!' },
+      upgrades: [
+        { cost: 1500, dmg: 1680, cd: 0.33, rng: 310, text: 'LVL 2: 1 680 DMG / 0.33s — Odblokowuje Core Laser / Core Blast!' },
+        { cost: 2500, dmg: 2640, cd: 0.29, rng: 330, text: 'LVL 3: 2 640 DMG / 0.29s — Odblokowuje TV Rage (Red Screen 20s)!' },
+        { cost: 3900, dmg: 3920, cd: 0.25, rng: 350, text: 'LVL 4: 3 920 DMG / 0.25s — Fioletowy Rdzeń 2.0!' },
+        { cost: 5800, dmg: 5600, cd: 0.20, rng: 375, text: 'LVL 5 MAX: 5 600 DMG / 0.20s (28 000 DPS!) — Ep 73 Titan TV Man!' }
+      ]
+    }
+  };
+  if (typeof HEROES === 'object') Object.assign(HEROES, TOWER_HEROES);
+  if (typeof multiverseSave === 'object' && multiverseSave.unlocked) {
+    TOWER_DROP_IDS.forEach(id => {
+      if (multiverseSave.unlocked[id] === undefined) multiverseSave.unlocked[id] = false;
+    });
+  }
+
+  // Limby 4 Tytanów Ep 73
+  if (typeof getHeroLimbColors === 'function') {
+    const _origLimbs24 = getHeroLimbColors;
+    getHeroLimbColors = function (type) {
+      if (type === 'ep73_titan_speaker') return { arm: '#7f1d1d', leg: '#18181b', shoe: '#09090b' };
+      if (type === 'ep73_titan_camera')  return { arm: '#18181b', leg: '#09090b', shoe: '#020617' };
+      if (type === 'ep73_gman_45')       return { arm: '#27272a', leg: '#18181b', shoe: '#09090b' };
+      if (type === 'ep73_titan_tv_20')   return { arm: '#18181b', leg: '#09090b', shoe: '#020617' };
+      return _origLimbs24.apply(this, arguments);
+    };
+  }
+
+  // --- MODELE 2D HD 1:1 ZE ZDJĘĆ 1–8 (PEŁNE ANIMACJE + G-MAN BEZ CIAŁA + TCM BEZ RĘKI + DETALE TSM & TTVM!) ---
+  function drawEp73FullAnimatedModel(c, type, nowSec = 0, recoil = 0, towerObj = null) {
+    const t = nowSec || 0;
+    const rec = recoil || 0;
+    const breathe = Math.sin(t * 4.2) * 1.1;
+    const sway = Math.sin(t * 2.6) * 0.035;
+    const armSwing = Math.sin(t * 3.8) * 1.8 + rec * 7.5;
+
+    // -------------------------------------------------------------------------
+    // 1. G-MAN 4.5 (EP 73 • ZDJ 3) — TYLKO MECHANICZNY KORPUS TOALETY + GŁOWA + 6 LASERÓW (ZERO CIAŁA/NÓG!)
+    // -------------------------------------------------------------------------
+    if (type === 'ep73_gman_45') {
+      c.save();
+      const hover = Math.sin(t * 5.2) * 2.8;
+      c.translate(0, hover + 2);
+      c.rotate(sway * 0.6);
+
+      // Cień i żółta poświata silników pod spodem (lewitacja jak Helicopter!)
+      c.fillStyle = 'rgba(0,0,0,0.34)';
+      c.beginPath(); c.ellipse(0, 24 - hover * 0.5, 19, 5.2, 0, 0, Math.PI * 2); c.fill();
+      const thrG = c.createRadialGradient(0, 17, 2, 0, 17, 16);
+      thrG.addColorStop(0, 'rgba(254, 240, 138, 0.75)');
+      thrG.addColorStop(0.55, 'rgba(249, 115, 22, 0.35)');
+      thrG.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = thrG;
+      c.beginPath(); c.arc(0, 17, 16, 0, Math.PI * 2); c.fill();
+
+      // Ciężka pancerna zabudowa tylna (czarno-grafitowa stal)
+      c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.5;
+      c.beginPath(); c.roundRect(-20, -14, 40, 27, 6); c.fill(); c.stroke();
+      // Boczne płyty pancerza
+      c.fillStyle = '#27272a';
+      c.beginPath(); c.roundRect(-24, -4, 9, 16, 3); c.roundRect(15, -4, 9, 16, 3); c.fill(); c.stroke();
+
+      // Dolna misa pancernej toalety
+      c.fillStyle = '#09090b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(-16, 6); c.lineTo(16, 6); c.lineTo(12, 18); c.lineTo(-12, 18); c.closePath();
+      c.fill(); c.stroke();
+
+      // 2 GÓRNE DZIAŁA LASEROWE OBOK GŁOWY (ZDJ 3)
+      for (const s of [-1, 1]) {
+        c.save(); c.translate(s * 14, -14 - rec * 2);
+        c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.2;
+        c.beginPath(); c.roundRect(-5, -5, 10, 10, 3); c.fill(); c.stroke();
+        c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, 0, 3.2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fde047'; c.shadowColor = '#facc15'; c.shadowBlur = 7;
+        c.beginPath(); c.arc(0, 0, 1.8, 0, Math.PI * 2); c.fill();
+        c.shadowBlur = 0;
+        c.restore();
+      }
+
+      // GŁOWA G-MANA 4.5 (włosy, zmarszczki/blizna, czarne okulary, groźna mina!)
+      c.save(); c.translate(0, -10);
+      // Szyja / kołnierz pancerza
+      c.fillStyle = '#27272a'; c.fillRect(-7, 2, 14, 6);
+      // Twarz
+      const fg = c.createLinearGradient(-8, -11, 8, 6);
+      fg.addColorStop(0, '#f3c6a4'); fg.addColorStop(0.6, '#d99e77'); fg.addColorStop(1, '#a86b49');
+      c.fillStyle = fg; c.strokeStyle = '#451a03'; c.lineWidth = 1.1;
+      c.beginPath(); c.roundRect(-8.2, -12, 16.4, 17.5, 4.5); c.fill(); c.stroke();
+      // Ciemne zaczesane włosy
+      c.fillStyle = '#27272a';
+      c.beginPath(); c.roundRect(-8.5, -13.5, 17, 5, 2.5); c.fill();
+      // Zmarszczki/blizna na czole (jak na zdj 3)
+      c.strokeStyle = 'rgba(120, 53, 15, 0.55)'; c.lineWidth = 0.8;
+      c.beginPath(); c.moveTo(-3.5, -7.5); c.lineTo(3.5, -7.5); c.moveTo(-2, -6); c.lineTo(2, -6); c.stroke();
+      // Kultowe czarne okulary przeciwsłoneczne!
+      c.fillStyle = '#09090b'; c.strokeStyle = '#52525b'; c.lineWidth = 0.9;
+      c.beginPath(); c.roundRect(-7.2, -5.2, 6.4, 4.6, 1.4); c.roundRect(0.8, -5.2, 6.4, 4.6, 1.4); c.fill(); c.stroke();
+      c.fillRect(-0.8, -3.6, 1.6, 1.3);
+      // Błysk na szkłach okularów
+      c.fillStyle = 'rgba(255,255,255,0.28)';
+      c.fillRect(-6.2, -4.4, 2.2, 1.1); c.fillRect(1.8, -4.4, 2.2, 1.1);
+      // Nos i surowy wyraz ust
+      c.strokeStyle = '#7c2d12'; c.lineWidth = 1.1;
+      c.beginPath(); c.moveTo(0, -0.8); c.lineTo(0, 1.5); c.moveTo(-3.8, 3.2); c.quadraticCurveTo(0, 2.2, 3.8, 3.2); c.stroke();
+      c.restore();
+
+      // 2 WIELKIE ŚRODKOWE LASERY + 1 CENTRALNY RDZEŃ LASEROWY (ZDJ 3 — świecą jasno żółto!)
+      const laserPods = [
+        { x: -16, y: 1,  r: 5.5, gr: 3.4 },
+        { x: 16,  y: 1,  r: 5.5, gr: 3.4 },
+        { x: 0,   y: 5,  r: 6.2, gr: 3.9 },
+        { x: -11, y: 13, r: 4.4, gr: 2.3 },
+        { x: 11,  y: 13, r: 4.4, gr: 2.3 }
+      ];
+      for (const lp of laserPods) {
+        c.fillStyle = '#18181b'; c.strokeStyle = '#71717a'; c.lineWidth = 1.3;
+        c.beginPath(); c.arc(lp.x, lp.y + rec * 1.5, lp.r, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#fef08a'; c.shadowColor = '#facc15'; c.shadowBlur = 11;
+        c.beginPath(); c.arc(lp.x, lp.y + rec * 1.5, lp.gr + Math.sin(t * 9) * 0.35, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.arc(lp.x, lp.y + rec * 1.5, lp.gr * 0.45, 0, Math.PI * 2); c.fill();
+        c.shadowBlur = 0;
+      }
+      c.restore();
+      return;
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. TITAN SPEAKERMAN 2.5 (EP 73 • ZDJ 1) — SZCZEGÓŁOWA TWARZ GŁOŚNIKA + CZERWONA BLUZA + 2 BLASTERY!
+    // -------------------------------------------------------------------------
+    if (type === 'ep73_titan_speaker') {
+      c.save();
+      c.translate(0, breathe);
+      c.rotate(sway);
+
+      // Cień na ziemi
+      c.fillStyle = 'rgba(0,0,0,0.36)';
+      c.beginPath(); c.ellipse(0, 26, 15, 4.5, 0, 0, Math.PI * 2); c.fill();
+
+      // Ciężki Jetpack / booster rack za lewym ramieniem (jak na zdj 1!)
+      c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.2;
+      c.save(); c.translate(12, -16); c.rotate(0.24);
+      c.beginPath(); c.roundRect(-4.5, -13, 9, 24, 2.5); c.fill(); c.stroke();
+      c.strokeStyle = '#71717a'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(4.5, -9); c.quadraticCurveTo(9, 0, 4.5, 9); c.stroke();
+      c.restore();
+
+      // NOGI (czarne spodnie + lekki rozkrok + wiszący czarny kabel na prawym udzie ze zdj 1!)
+      c.strokeStyle = '#18181b'; c.lineWidth = 6.2; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-5, 9); c.lineTo(-9, 24); c.stroke();
+      c.beginPath(); c.moveTo(5, 9);  c.lineTo(9, 24);  c.stroke();
+      // Wiszący kabelek na prawym kolanie (detal ze zdj 1!)
+      c.strokeStyle = '#09090b'; c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(-9, 13); c.lineTo(-13, 14); c.lineTo(-12, 20); c.lineTo(-8, 19); c.stroke();
+      // Buty
+      c.fillStyle = '#09090b';
+      c.beginPath(); c.ellipse(-10, 25, 4.5, 2.4, 0, 0, Math.PI * 2); c.ellipse(10, 25, 4.5, 2.4, 0, 0, Math.PI * 2); c.fill();
+
+      // TORS: Dopasowana ciemnoczerwona bluza (ZDJ 1)
+      const jg = c.createLinearGradient(-11, -11, 11, 11);
+      jg.addColorStop(0, '#991b1b'); jg.addColorStop(0.5, '#7f1d1d'); jg.addColorStop(1, '#450a0a');
+      c.fillStyle = jg; c.strokeStyle = '#2e0707'; c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(-11, -10); c.lineTo(11, -10); c.lineTo(8, 2); c.lineTo(10, 11); c.lineTo(-10, 11); c.lineTo(-8, 2);
+      c.closePath(); c.fill(); c.stroke();
+
+      // Czarna kamizelka-uprząż + świecący CZERWONY RDZEŃ na piersi
+      c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.1;
+      c.beginPath(); c.roundRect(-6.5, -8, 13, 15, 2.5); c.fill(); c.stroke();
+      // Małe głośniczki po bokach rdzenia
+      c.fillStyle = '#27272a'; c.fillRect(-9, -6, 3, 7); c.fillRect(6, -6, 3, 7);
+      // Centralny czerwony rdzeń
+      c.fillStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 12;
+      c.beginPath(); c.arc(0, -2.5, 4.3, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fecaca'; c.beginPath(); c.arc(-1, -3.5, 1.6, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+
+      // RĘCE + 2 OGROMNE CZERWONE BLASTERY NA PRZEDRAMIONACH (ZDJ 1 — ruszają się przy ataku!)
+      for (const s of [-1, 1]) {
+        c.save();
+        c.translate(s * 11, -7);
+        c.rotate(s * (0.28 + rec * 0.25) + (s === -1 ? -armSwing * 0.025 : armSwing * 0.025));
+        // Czerwony rękaw
+        c.strokeStyle = '#7f1d1d'; c.lineWidth = 4.6; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(s * 3.5, 13); c.stroke();
+        // Czarna rękawica
+        c.fillStyle = '#18181b'; c.beginPath(); c.arc(s * 3.5, 13.5, 2.8, 0, Math.PI * 2); c.fill();
+        // Wielkie czarne działo plazmowe na zewnętrznej stronie ręki!
+        c.save(); c.translate(s * 6.8, 10); c.rotate(s * 0.12);
+        c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.1;
+        c.beginPath(); c.roundRect(-3.8, -8, 7.6, 17, 2); c.fill(); c.stroke();
+        // Świecąca czerwona lufa blastera
+        c.fillStyle = '#ff1e38'; c.shadowColor = '#ef4444'; c.shadowBlur = 11;
+        c.beginPath(); c.ellipse(0, 9.5, 3.8, 3.0, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fecaca'; c.beginPath(); c.arc(0, 9.5, 1.5, 0, Math.PI * 2); c.fill();
+        c.shadowBlur = 0;
+        c.restore();
+        c.restore();
+      }
+
+      // GŁOWA / TWARZ TITAN SPEAKERMANA 2.5 (1:1 ZE ZDJ 1!)
+      c.save(); c.translate(0, -17);
+      // 1. Dwa duże ukośne głośniki boczne z wieloma czerwonymi światłami
+      for (const s of [-1, 1]) {
+        c.save(); c.translate(s * 10.5, -2.5); c.rotate(s * 0.42);
+        c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.1;
+        c.beginPath(); c.roundRect(-3.6, -8.5, 7.2, 16, 1.8); c.fill(); c.stroke();
+        c.fillStyle = '#ef4444';
+        c.beginPath(); c.arc(0, -4.5, 1.3, 0, Math.PI * 2); c.arc(0, 0, 1.6, 0, Math.PI * 2); c.arc(0, 4.5, 1.3, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
+      // 2. Poziomy pasek głośnika pod brodą / na szyi z 2 czerwonymi światłami (ZDJ 1!)
+      c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.1;
+      c.beginPath(); c.roundRect(-8.5, 2.5, 17, 5, 1.4); c.fill(); c.stroke();
+      c.fillStyle = '#ef4444';
+      c.beginPath(); c.arc(-4.2, 5, 1.5, 0, Math.PI * 2); c.arc(4.2, 5, 1.5, 0, Math.PI * 2); c.fill();
+
+      // 3. Wysoka centralna głowa-głośnik + uszkodzona korona z postrzępionych kolców u góry!
+      c.fillStyle = '#18181b'; c.strokeStyle = '#71717a'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-6.5, -9.5, 13, 12.5, 2); c.fill(); c.stroke();
+      // Postrzępione rogi / uszkodzona korona hełmu (ZDJ 1!)
+      c.fillStyle = '#27272a';
+      c.beginPath();
+      c.moveTo(-6, -9.5); c.lineTo(-4.8, -16); c.lineTo(-1.8, -12);
+      c.lineTo(0.8, -17.5); c.lineTo(3.2, -12.5); c.lineTo(6.2, -15.5); c.lineTo(6, -9.5);
+      c.closePath(); c.fill(); c.stroke();
+      // Centralna membrana z mocno świecącym czerwonym punktem!
+      c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, -3.5, 4.8, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ff1e38'; c.shadowColor = '#ef4444'; c.shadowBlur = 12;
+      c.beginPath(); c.arc(0, -3.5, 3.2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fecaca'; c.beginPath(); c.arc(0, -3.5, 1.3, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+      c.restore();
+
+      c.restore();
+      return;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. TITAN CAMERAMAN 2.5 (EP 73 • ZDJ 5 / 6 / 7 / 8 / 2) — STARTUJE BEZ RĘKI!
+    // -------------------------------------------------------------------------
+    if (type === 'ep73_titan_camera') {
+      const armStage = towerObj ? (towerObj._tcmArmStage || 0) : 0; // Domyślnie 0 = BEZ RĘKI (ZDJ 5)!
+      c.save();
+      c.translate(0, breathe);
+      c.rotate(sway);
+
+      // Cień
+      c.fillStyle = 'rgba(0,0,0,0.38)';
+      c.beginPath(); c.ellipse(0, 26, 16, 4.8, 0, 0, Math.PI * 2); c.fill();
+
+      // Skrzydła / Jetpack z tyłu (szaro-czarne panele ze zdj 2, 5, 6, 7, 8)
+      c.fillStyle = '#27272a'; c.strokeStyle = '#52525b'; c.lineWidth = 1.2;
+      for (const s of [-1, 1]) {
+        c.save(); c.translate(s * 10, -8); c.rotate(s * 0.55);
+        c.beginPath(); c.roundRect(-3.2, -11, 6.4, 15, 2); c.fill(); c.stroke();
+        c.restore();
+        c.save(); c.translate(s * 10, 4); c.rotate(s * 0.22);
+        c.beginPath(); c.roundRect(-3.8, -8, 7.6, 20, 2); c.fill(); c.stroke();
+        c.restore();
+      }
+
+      // NOGI z pancernymi nagolennikami (ribbed shin guards ze zdj 2/6/7/8)
+      c.strokeStyle = '#09090b'; c.lineWidth = 6.5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-5.5, 10); c.lineTo(-7.5, 24); c.stroke();
+      c.beginPath(); c.moveTo(5.5, 10);  c.lineTo(7.5, 24);  c.stroke();
+      for (const lx of [-7, 7]) {
+        c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.0;
+        c.beginPath(); c.roundRect(lx - 3.4, 13, 6.8, 9.5, 2); c.fill(); c.stroke();
+        c.strokeStyle = '#3f3f46';
+        c.beginPath(); c.moveTo(lx - 2.5, 16); c.lineTo(lx + 2.5, 16); c.moveTo(lx - 2.5, 19.5); c.lineTo(lx + 2.5, 19.5); c.stroke();
+      }
+      c.fillStyle = '#09090b';
+      c.beginPath(); c.ellipse(-8.5, 25, 4.8, 2.4, 0, 0, Math.PI * 2); c.ellipse(8.5, 25, 4.8, 2.4, 0, 0, Math.PI * 2); c.fill();
+
+      // Długi czarny płaszcz (trenchcoat) z rozkloszowanym dołem
+      c.fillStyle = '#09090b'; c.strokeStyle = '#27272a'; c.lineWidth = 1.3;
+      c.beginPath();
+      c.moveTo(-11.5, -10); c.lineTo(11.5, -10); c.lineTo(13.5, 13); c.lineTo(-13.5, 13);
+      c.closePath(); c.fill(); c.stroke();
+
+      // Pancerny napierśnik z kolcami u dołu + jasnoniebieski rdzeń (ZDJ 2/5/6/7/8)
+      c.fillStyle = '#18181b'; c.strokeStyle = '#475569'; c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(-6.5, -9); c.lineTo(6.5, -9); c.lineTo(7.2, 2); c.lineTo(3.5, 6); c.lineTo(0, 3.5); c.lineTo(-3.5, 6); c.lineTo(-7.2, 2);
+      c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 13;
+      c.beginPath(); c.arc(0, -2.2, 4.4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#e0f2fe'; c.beginPath(); c.arc(0, -2.2, 2.0, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+
+      // LEWA RĘKA (prawa strona ekranu) — zawsze obecna, w czarnym rękawie i rękawicy
+      c.save();
+      c.translate(11, -7);
+      c.rotate(0.18 + armSwing * 0.025);
+      c.strokeStyle = '#09090b'; c.lineWidth = 5.2; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(3.5, 14); c.stroke();
+      c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1;
+      c.beginPath(); c.arc(3.8, 15, 3.2, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.restore();
+
+      // PRAWA RĘKA (lewa strona ekranu) — ZALEŻY OD POZIOMU UPGRADE (0 = BRAK RĘKI, 1 = SAW, 2 = ACID, 3 = ASTRO!)
+      c.save();
+      c.translate(-11, -7);
+      if (armStage === 0) {
+        // ZDJ 5: CAŁKOWICIE BEZ RĘKI — tylko poszarpany pusty rękaw + niebieskie iskry!
+        c.fillStyle = '#09090b'; c.strokeStyle = '#27272a'; c.lineWidth = 1.1;
+        c.beginPath();
+        c.moveTo(1, -2.5); c.lineTo(-4.5, -1); c.lineTo(-5.5, 4); c.lineTo(-3, 2.8); c.lineTo(-1, 5); c.lineTo(1.5, 2);
+        c.closePath(); c.fill(); c.stroke();
+        // Drobna iskra elektryczna na urwanym kikucie
+        if (Math.sin(t * 16) > 0.2) {
+          c.fillStyle = '#7dd3fc'; c.shadowColor = '#38bdf8'; c.shadowBlur = 8;
+          c.beginPath(); c.arc(-4.2, 3.8, 1.8, 0, Math.PI * 2); c.fill();
+          c.shadowBlur = 0;
+        }
+      } else {
+        c.rotate(-0.22 - rec * 0.25 - armSwing * 0.03);
+        c.strokeStyle = '#18181b'; c.lineWidth = 5.0; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(-5, 11); c.stroke();
+        if (armStage === 1) {
+          // ZDJ 6: SAW ARM — wirująca srebrna piła tarczowa!
+          c.save(); c.translate(-7, 15); c.rotate(t * 14);
+          c.fillStyle = '#e2e8f0'; c.strokeStyle = '#475569'; c.lineWidth = 1.2;
+          c.beginPath();
+          for (let k = 0; k < 12; k++) {
+            const a1 = (k / 12) * Math.PI * 2;
+            const a2 = ((k + 0.5) / 12) * Math.PI * 2;
+            const r1 = 8.8, r2 = 6.4;
+            if (k === 0) c.moveTo(Math.cos(a1) * r1, Math.sin(a1) * r1);
+            else c.lineTo(Math.cos(a1) * r1, Math.sin(a1) * r1);
+            c.lineTo(Math.cos(a2) * r2, Math.sin(a2) * r2);
+          }
+          c.closePath(); c.fill(); c.stroke();
+          c.fillStyle = '#1e293b'; c.beginPath(); c.arc(0, 0, 2.8, 0, Math.PI * 2); c.fill();
+          c.restore();
+        } else if (armStage === 2) {
+          // ZDJ 7: ACID ARM — pomarańczowo-rdzawa beczka kwasu + zielony blaster!
+          c.save(); c.translate(-6, 12);
+          c.fillStyle = '#c2410c'; c.strokeStyle = '#431407'; c.lineWidth = 1.1;
+          c.beginPath(); c.roundRect(-8.5, -5.5, 7, 11, 2.2); c.fill(); c.stroke();
+          c.fillStyle = '#18181b'; c.strokeStyle = '#52525b';
+          c.beginPath(); c.roundRect(-3, -2, 7, 11, 2); c.fill(); c.stroke();
+          c.fillStyle = '#4ade80'; c.shadowColor = '#22c55e'; c.shadowBlur = 10;
+          c.beginPath(); c.arc(0.5, 9.5, 3.2, 0, Math.PI * 2); c.fill();
+          c.shadowBlur = 0;
+          c.restore();
+        } else {
+          // ZDJ 8 / 2: ASTRO ARM — szare szczypce Astro Detainer z jasnoniebieskim prętem energii!
+          c.save(); c.translate(-8, 12); c.rotate(0.25);
+          c.strokeStyle = '#52525b'; c.lineWidth = 3.0; c.lineJoin = 'round';
+          c.beginPath();
+          c.moveTo(3, 0); c.lineTo(-4, 0);
+          c.moveTo(-3, -9); c.lineTo(-8, -9); c.lineTo(-8, 9); c.lineTo(-3, 9);
+          c.stroke();
+          c.strokeStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 12; c.lineWidth = 2.8;
+          c.beginPath(); c.moveTo(-6, -8.5); c.lineTo(-6, 8.5); c.stroke();
+          c.strokeStyle = '#e0f2fe'; c.lineWidth = 1.2;
+          c.beginPath(); c.moveTo(-6, -7.5); c.lineTo(-6, 7.5); c.stroke();
+          c.shadowBlur = 0;
+          c.restore();
+        }
+      }
+      c.restore();
+
+      // RAMIONA: Ogień na uszkodzonym prawym ramieniu (ZDJ 2) + Błękitne działko/kamera na lewym!
+      // Ogień (lewa strona ekranu)
+      c.save(); c.translate(-10, -12);
+      const flH = 8 + Math.sin(t * 15) * 2;
+      c.fillStyle = '#ea580c';
+      c.beginPath(); c.moveTo(-4, 2); c.quadraticCurveTo(-5, -flH, 0, -flH - 3); c.quadraticCurveTo(5, -flH, 4, 2); c.closePath(); c.fill();
+      c.fillStyle = '#fde047';
+      c.beginPath(); c.moveTo(-2, 1); c.quadraticCurveTo(0, -flH * 0.65, 2, 1); c.closePath(); c.fill();
+      c.restore();
+      // Działko z niebieskim światłem (prawa strona ekranu)
+      c.fillStyle = '#18181b'; c.strokeStyle = '#475569'; c.lineWidth = 1.2;
+      c.beginPath(); c.arc(10.5, -13, 4.8, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 9;
+      c.beginPath(); c.arc(10.5, -13, 2.6, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+
+      // GŁOWA KAMERY (osadzona prosto na kołnierzu, bez przerwy!)
+      c.save(); c.translate(0, -16);
+      c.fillStyle = '#09090b'; c.strokeStyle = '#64748b'; c.lineWidth = 1.3;
+      c.beginPath(); c.roundRect(-6.8, -6.5, 13.6, 11.5, 2.5); c.fill(); c.stroke();
+      // Antena z czerwoną lampką na górze
+      c.strokeStyle = '#94a3b8'; c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(0, -6.5); c.lineTo(0, -13.5); c.stroke();
+      c.fillStyle = '#ef4444'; c.beginPath(); c.arc(0, -14, 1.4, 0, Math.PI * 2); c.fill();
+      // Błękitny obiektyw
+      c.fillStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 11;
+      c.beginPath(); c.arc(0, -0.8, 4.0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#e0f2fe'; c.beginPath(); c.arc(-1, -1.8, 1.5, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+      c.restore();
+
+      c.restore();
+      return;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. TITAN TV MAN 2.0 (EP 73 • ZDJ 4) — POPRAWIONE POŁOŻENIE WSZYSTKICH ELEMENTÓW!
+    // -------------------------------------------------------------------------
+    if (type === 'ep73_titan_tv_20') {
+      const isRage = !!(towerObj && (towerObj._ttvmRageTimer || 0) > 0);
+      const isRed = !!(towerObj && (towerObj._ttvmRedScreenTimer || 0) > 0);
+      c.save();
+      c.translate(0, breathe);
+      c.rotate(sway);
+
+      // Cień
+      c.fillStyle = 'rgba(0,0,0,0.38)';
+      c.beginPath(); c.ellipse(0, 26, 16, 4.8, 0, 0, Math.PI * 2); c.fill();
+
+      // 4 OSTRE CZARNO-FIOLETOWE KOLCE ZA RAMIONAMI (równo po 2 z każdej strony jak na zdj 4!)
+      c.fillStyle = '#09090b'; c.strokeStyle = '#a855f7'; c.lineWidth = 1.1;
+      for (const s of [-1, 1]) {
+        c.beginPath(); c.moveTo(s * 9, -11); c.lineTo(s * 18, -25); c.lineTo(s * 13, -9); c.closePath(); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(s * 11, -8); c.lineTo(s * 22, -20); c.lineTo(s * 15, -6); c.closePath(); c.fill(); c.stroke();
+      }
+
+      // ROZKLOSZOWANE POŁY CZARNEGO PŁASZCZA PO BOKACH + NOGI Z SZARYMI NAKOLANNIKAMI (ZDJ 4)
+      c.fillStyle = '#09090b'; c.strokeStyle = '#27272a'; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(-9, 6); c.lineTo(-15, 22); c.lineTo(-7, 21); c.lineTo(-5, 8); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(9, 6);  c.lineTo(15, 22);  c.lineTo(7, 21);  c.lineTo(5, 8);  c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#18181b'; c.lineWidth = 5.8; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-5, 9); c.lineTo(-6.5, 24); c.stroke();
+      c.beginPath(); c.moveTo(5, 9);  c.lineTo(6.5, 24);  c.stroke();
+      // Szare nakolanniki ze zdj 4
+      c.fillStyle = '#52525b';
+      c.beginPath(); c.arc(-6, 16, 2.8, 0, Math.PI * 2); c.arc(6, 16, 2.8, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#09090b';
+      c.beginPath(); c.ellipse(-7.5, 25, 4.4, 2.2, 0, 0, Math.PI * 2); c.ellipse(7.5, 25, 4.4, 2.2, 0, 0, Math.PI * 2); c.fill();
+
+      // TORS: Czarny płaszcz + srebrna klamra pasa + WIELKI FIOLETOWY RDZEŃ Z 4 KŁAMI (ZDJ 4!)
+      c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-10.5, -10.5, 21, 19.5, 4); c.fill(); c.stroke();
+      // Srebrna klamra pasa na dole torsu
+      c.fillStyle = '#cbd5e1'; c.strokeStyle = '#09090b'; c.lineWidth = 1;
+      c.fillRect(-4.5, 4.5, 9, 4); c.strokeRect(-4.5, 4.5, 9, 4);
+      // Centralny duży Fioletowy Rdzeń z metalową obręczą i 4 pazurami
+      c.fillStyle = '#09090b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.4;
+      c.beginPath(); c.arc(0, -3, 6.2, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#a855f7'; c.shadowColor = '#c084fc'; c.shadowBlur = 13;
+      c.beginPath(); c.arc(0, -3, 4.2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#f5d0fe'; c.beginPath(); c.arc(0, -3, 1.9, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+      c.strokeStyle = '#27272a'; c.lineWidth = 1.5;
+      for (let k = 0; k < 4; k++) {
+        const a = k * (Math.PI / 2) + Math.PI / 4;
+        c.beginPath(); c.moveTo(Math.cos(a) * 6.8, -3 + Math.sin(a) * 6.8); c.lineTo(Math.cos(a) * 2.5, -3 + Math.sin(a) * 2.5); c.stroke();
+      }
+
+      // RĘCE + FIOLETOWY MIECZ ENERGETYCZNY NA PRAWEJ RĘCE (lewa strona ekranu, 1:1 ze zdj 4!)
+      // Prawa ręka (lewa strona) z fioletowym ostrzem
+      c.save();
+      c.translate(-11.5, -7);
+      c.rotate(-0.14 - rec * 0.45 - armSwing * 0.03);
+      c.strokeStyle = '#18181b'; c.lineWidth = 5.0; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(-2.5, 15); c.stroke();
+      // Ochraniacz przedramienia + Fioletowy Miecz Energetyczny
+      c.fillStyle = '#27272a'; c.fillRect(-5.5, 4, 5, 9);
+      c.fillStyle = '#a855f7'; c.strokeStyle = '#f5d0fe'; c.lineWidth = 1.1; c.shadowColor = '#c084fc'; c.shadowBlur = 10;
+      c.beginPath(); c.moveTo(-4.5, 7); c.lineTo(-8.5, 24); c.lineTo(-2.5, 16); c.closePath(); c.fill(); c.stroke();
+      c.shadowBlur = 0;
+      c.restore();
+
+      // Lewa ręka (prawa strona) z czarnym ochraniaczem przedramienia
+      c.save();
+      c.translate(11.5, -7);
+      c.rotate(0.14 + armSwing * 0.025);
+      c.strokeStyle = '#18181b'; c.lineWidth = 5.0; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(2.5, 15); c.stroke();
+      c.fillStyle = '#27272a'; c.fillRect(0.5, 5, 4.8, 8);
+      c.restore();
+
+      // 2 PIONOWE EKRANY TV NA RAMIONACH (idealnie osadzone na barkach ze zdj 4!)
+      for (const s of [-1, 1]) {
+        c.save(); c.translate(s * 12.5, -10); c.rotate(s * 0.14);
+        c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.1;
+        c.beginPath(); c.roundRect(-3.4, -5.5, 6.8, 10.5, 1.5); c.fill(); c.stroke();
+        c.fillStyle = isRed ? '#ef4444' : '#f1f5f9';
+        c.fillRect(-2.2, -4.3, 4.4, 8.1);
+        c.restore();
+      }
+
+      // GŁÓWNY SZEROKI EKRAN TV NA SZYI (równo wyśrodkowany, z radiatorami u góry — ZDJ 4!)
+      c.save(); c.translate(0, -18.5);
+      // Górne głośniki/radiatory nad ekranem
+      c.fillStyle = '#27272a'; c.fillRect(-10, -8.5, 6, 3); c.fillRect(4, -8.5, 6, 3);
+      // Obudowa głównego TV
+      c.fillStyle = '#18181b'; c.strokeStyle = '#64748b'; c.lineWidth = 1.4;
+      c.beginPath(); c.roundRect(-14.5, -6.5, 29, 13.5, 2.8); c.fill(); c.stroke();
+      // Jasny ekran (Biały normalnie / Czerwony w TV Rage / Różowo-czerwony + >:[ w Rage Mode!)
+      const scrG = c.createLinearGradient(-12, -5, 12, 5);
+      if (isRed) { scrG.addColorStop(0, '#ff1e38'); scrG.addColorStop(1, '#991b1b'); }
+      else if (isRage) { scrG.addColorStop(0, '#fecaca'); scrG.addColorStop(1, '#f87171'); }
+      else { scrG.addColorStop(0, '#ffffff'); scrG.addColorStop(1, '#cbd5e1'); }
+      c.fillStyle = scrG; c.shadowColor = isRed ? '#ef4444' : '#c084fc'; c.shadowBlur = isRed ? 15 : 8;
+      c.beginPath(); c.roundRect(-11.8, -4.5, 23.6, 9.5, 1.6); c.fill();
+      c.shadowBlur = 0;
+      if (isRage || isRed) {
+        c.strokeStyle = '#09090b'; c.lineWidth = 1.8;
+        c.beginPath();
+        c.moveTo(-7.5, -2.5); c.lineTo(-3, -0.2); c.lineTo(-7.5, 2.2);
+        c.moveTo(7.5, -2.5);  c.lineTo(3, -0.2);  c.lineTo(7.5, 2.2);
+        c.moveTo(-4, 3.2);    c.quadraticCurveTo(0, 0.8, 4, 3.2);
+        c.stroke();
+      }
+      c.restore();
+
+      c.restore();
+      return;
+    }
+  }
+
+  // Globalny wykrywacz postaci nie-stickmanowych (naprawia bug małej głowy + stickmanowego ciała w każdym oknie!)
+  const NON_STICKMAN_ALL_IDS = new Set([
+    'st_camera_spider', 'st_speaker_spider', 'st_heli_speaker', 'locust', 'boiled_one',
+    'xmas_cherno_alpha',
+    'ep73_gman_45', 'ep73_titan_speaker', 'ep73_titan_camera', 'ep73_titan_tv_20'
+  ]);
+  window.isNonStickmanModel = function (id) {
+    return !!id && NON_STICKMAN_ALL_IDS.has(id);
+  };
+
+  // Podpięcie pod drawStMechanicalModel (używane przez drawTowers, placing preview, inspect preview i enchant preview!)
+  if (typeof drawStMechanicalModel === 'function') {
+    const _origMech25 = drawStMechanicalModel;
+    drawStMechanicalModel = function (c, type, nowSec = 0, recoil = 0) {
+      if (TOWER_DROP_IDS.includes(type)) {
+        const ownTower = (window.__curDrawTower && window.__curDrawTower.type === type) ? window.__curDrawTower : null;
+        drawEp73FullAnimatedModel(c, type, nowSec, recoil, ownTower);
+        return;
+      }
+      if (type === 'xmas_cherno_alpha' && typeof drawChernoAlphaFull === 'function') {
+        c.save();
+        c.scale(1.18, 1.18);
+        drawChernoAlphaFull(c, false, nowSec || 0, recoil || 0);
+        c.restore();
+        return;
+      }
+      return _origMech25.apply(this, arguments);
+    };
+  }
+
+  // PRAWDZIWE ANIMACJE TAŃCÓW (drawChoreographedHero) DLA EP 73, CHERNO ALPHA I POSTACI MECHANICZNYCH!
+  if (typeof drawChoreographedHero === 'function') {
+    const _origChoreo27 = drawChoreographedHero;
+    drawChoreographedHero = function (c, hero, dance, nowSec, cx, cy, scale = 1.0, phase = 0, showEffects = true) {
+      if (hero && NON_STICKMAN_ALL_IDS.has(hero.id)) {
+        const t = (nowSec || 0) + (phase || 0);
+        const sc = scale || 1.0;
+        let dx = 0, dy = 0, rot = 0, sx = 1, sy = 1, danceRecoil = 0;
+
+        if (dance === 'toctoc') {
+          const side = Math.floor(t * 2.35) % 2 === 0 ? 1 : -1;
+          const hop = Math.sin(((t * 4.7) % 1) * Math.PI);
+          dy = -hop * 14;
+          dx = -side * (4 + hop * 5);
+          rot = -side * (0.16 + hop * 0.12);
+          danceRecoil = hop * 0.9;
+        } else if (dance === 'inlove') {
+          const sway = Math.sin(t * 2.9);
+          const bassPhase = (t * 2.9) % 1;
+          const chestPop = bassPhase < 0.28 ? Math.sin((bassPhase / 0.28) * Math.PI) : 0;
+          dx = sway * 9.5;
+          dy = -Math.abs(Math.cos(t * 2.9)) * 4 - chestPop * 5;
+          rot = sway * 0.18;
+          sx = 1 + chestPop * 0.22;
+          sy = 1 + chestPop * 0.12;
+          danceRecoil = chestPop * 0.85;
+        } else if (dance === 'scuba') {
+          dx = Math.cos(t * 2.4) * 8;
+          dy = Math.sin(t * 4.8) * 7 - 4;
+          rot = 0.35 + Math.sin(t * 4.8) * 0.16;
+          danceRecoil = 0.4 + Math.sin(t * 4.8) * 0.35;
+        } else if (dance === 'nani') {
+          dx = -6 + Math.cos(t * 44) * 2.8;
+          dy = Math.sin(t * 40) * 2.2;
+          rot = -0.32 + Math.sin(t * 22) * 0.08;
+          danceRecoil = 0.65;
+        } else if (dance === 'smug') {
+          dx = Math.sin(t * 3.1) * 10;
+          dy = -Math.abs(Math.sin(t * 6.2)) * 8;
+          rot = Math.sin(t * 3.1) * 0.20;
+          sx = 1 + Math.sin(t * 6.2) * 0.08;
+          danceRecoil = Math.abs(Math.sin(t * 6.2)) * 0.7;
+        } else if (dance === 'spin') {
+          dy = -Math.abs(Math.sin(t * 5.4)) * 9;
+          rot = Math.sin(t * 3.2) * 0.55;
+          sx = Math.cos(t * 5.2);
+          if (Math.abs(sx) < 0.25) sx = sx >= 0 ? 0.25 : -0.25;
+          danceRecoil = 0.5;
+        } else {
+          // gangnam / guitar / default
+          const spd = (dance === 'gangnam' || dance === 'guitar') ? 6.5 : 5.4;
+          dy = -Math.abs(Math.sin(t * spd)) * 9.5;
+          dx = Math.sin(t * spd * 0.5) * 7.5;
+          rot = dx * 0.032;
+          danceRecoil = Math.abs(Math.sin(t * spd)) * 0.75;
+        }
+
+        c.save();
+        c.translate(cx + dx * sc, cy + dy * sc);
+        c.rotate(rot);
+        c.scale(sc * 1.12 * sx, sc * 1.12 * sy);
+        if (TOWER_DROP_IDS.includes(hero.id)) {
+          drawEp73FullAnimatedModel(c, hero.id, t * 1.45, danceRecoil, null);
+        } else if (hero.id === 'xmas_cherno_alpha' && typeof drawChernoAlphaFull === 'function') {
+          c.scale(1.22, 1.22);
+          drawChernoAlphaFull(c, false, t * 1.4, danceRecoil);
+        } else {
+          drawStMechanicalModel(c, hero.id, t * 1.4, danceRecoil);
+        }
+        c.restore();
+        return;
+      }
+      return _origChoreo27.apply(this, arguments);
+    };
+  }
+
+  // Portrety 2D do Indexu, EQ, Paska i Inspektora (idealnie dopasowane do nowych modeli!)
+  const _origPort24 = drawHeroPortrait;
+  drawHeroPortrait = function (c, type, level, withRing) {
+    if (TOWER_DROP_IDS.includes(type)) {
+      const ring = withRing === undefined ? true : withRing;
+      const borderCol = type === 'ep73_titan_speaker' ? '#ef4444'
+                      : type === 'ep73_titan_camera'  ? '#38bdf8'
+                      : type === 'ep73_gman_45'       ? '#facc15' : '#a855f7';
+      c.save();
+      if (ring) {
+        c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = borderCol; c.lineWidth = 2.4; c.stroke();
+      }
+      // Wykadruj miniaturę pełnego modelu w kółku portretu!
+      c.beginPath(); c.arc(0, 0, 19.5, 0, Math.PI * 2); c.clip();
+      const sc = type === 'ep73_gman_45' ? 0.72 : 0.68;
+      const oy = type === 'ep73_gman_45' ? 3 : 8;
+      c.translate(0, oy); c.scale(sc, sc);
+      drawEp73FullAnimatedModel(c, type, (typeof state !== 'undefined' && state.time) ? state.time : 0, 0, null);
+      c.restore();
+      return;
+    }
+    return _origPort24.apply(this, arguments);
+  };
+
+  // --- POMOCNICY NA DRODZE: KAMIKAZE TOILET (ZDJ 9!) & ZACZAROWANY SOJUSZNIK (PURPLE BALL!) ---
+  function isEp73BossEnemy(e) {
+    if (!e) return true;
+    if (e.isBoss) return true;
+    const tp = String(e.type || '').toLowerCase();
+    const nm = String(e.name || '').toLowerCase();
+    return tp.includes('boss') || nm.includes('boss') || tp.includes('watchman') || tp.includes('mothership') || tp.includes('sukuna') || tp.includes('bloodbath');
+  }
+
+  function spawnEp73RoadAlly(kind, sourceTower, customName = null, customHp = null, customDmg = null) {
+    const lane = (state.map && state.map.waypoints) || [];
+    if (lane.length < 2) return;
+    const baseWp = lane[lane.length - 1];
+    const isKami = (kind === 'ep73_kamikaze_toilet');
+    // Znerfione HP zaczarowanych pomocników (max 1200 HP zamiast 2500+!)
+    const hpVal = customHp || (isKami ? 450 : Math.min(1200, Math.max(200, Math.round(getEffectiveDamage(sourceTower) * 0.35))));
+    const dmgVal = customDmg || (isKami ? Math.round(getEffectiveDamage(sourceTower) * 3.8) : Math.min(900, Math.max(80, Math.round(getEffectiveDamage(sourceTower) * 0.55))));
+    const same = (state.shikigami || []).filter(s => s.kind === kind && s.hp > 0);
+    if (same.length >= 6) same[0].hp = 0;
+    state.shikigami.push({
+      id: (state.nextEnemyId = (state.nextEnemyId || 1) + 1),
+      kind,
+      name: customName || (isKami ? 'Kamikaze Toilet' : 'Charmed Ally'),
+      x: baseWp.x, y: baseWp.y,
+      lane, wpIndex: Math.max(0, lane.length - 2),
+      hp: hpVal, maxHp: hpVal,
+      speed: isKami ? 145 : 82,
+      dmg: dmgVal,
+      radius: isKami ? 20 : 18,
+      attackTimer: 0.1,
+      sourceTower,
+      explodeOnHit: isKami
+    });
+  }
+
+  if (typeof drawShikigamiUnit === 'function') {
+    const _origShik24 = drawShikigamiUnit;
+    drawShikigamiUnit = function (c, sh) {
+      if (sh && sh.kind === 'ep73_kamikaze_toilet') {
+        // ZDJ 9: Kamikaze Toilet z czerwonymi beczkami TNT i krzyczącą głową!
+        c.save(); c.translate(sh.x, sh.y + Math.sin((state.time || 0) * 14 + sh.id) * 2);
+        // Czerwone beczki TNT po bokach
+        c.fillStyle = '#b91c1c'; c.strokeStyle = '#450a0a'; c.lineWidth = 1.2;
+        c.beginPath(); c.roundRect(-16, -6, 8, 12, 2); c.roundRect(8, -6, 8, 12, 2); c.fill(); c.stroke();
+        c.fillStyle = '#f8fafc'; c.fillRect(-15, -2, 6, 3); c.fillRect(9, -2, 6, 3);
+        // Baza toalety + krzycząca głowa
+        c.fillStyle = '#d6d3d1'; c.beginPath(); c.arc(0, 2, 10, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#e2b18d'; c.beginPath(); c.arc(0, -3, 6.2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#09090b'; c.beginPath(); c.ellipse(0, -1, 2.5, 3.2, 0, 0, Math.PI * 2); c.fill();
+        c.restore(); return;
+      }
+      if (sh && sh.kind === 'ep73_charmed_enemy') {
+        // Zaczarowany wróg (fioletowa aura kontroli umysłu!)
+        c.save(); c.translate(sh.x, sh.y);
+        c.fillStyle = 'rgba(168,85,247,0.32)'; c.strokeStyle = '#d946ef'; c.lineWidth = 2;
+        c.beginPath(); c.arc(0, 0, 17, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#f0abfc'; c.font = '900 13px Inter, sans-serif'; c.textAlign = 'center';
+        c.fillText('💜', 0, 5);
+        const pct = Math.max(0, Math.min(1, sh.hp / Math.max(1, sh.maxHp)));
+        c.fillStyle = '#09090b'; c.fillRect(-15, -24, 30, 4);
+        c.fillStyle = '#d946ef'; c.fillRect(-15, -24, 30 * pct, 4);
+        c.restore(); return;
+      }
+      return _origShik24.apply(this, arguments);
+    };
+  }
+
+  // --- MECHANIKA 4 TYTANÓW EP 73 (PASSYWKI, MOCE 1–3, STREFY OGNIA/SLOW/RED SCREEN!) ---
+  const ep73Fx = () => (state.ep73Fx || (state.ep73Fx = []));
+
+  // Statystyki: Rapid Shot (TSM), Absolute Craziness (TSM), Rage Mode (TTVM)
+  const _origGedEp73 = getEffectiveDamage;
+  getEffectiveDamage = function (t) {
+    let v = _origGedEp73.apply(this, arguments);
+    if (!t) return v;
+    if (t.type === 'ep73_titan_tv_20' && (t._ttvmRageTimer || 0) > 0) v = Math.round(v * 1.40);
+    if (t.type === 'ep73_titan_speaker' && (t._tsmCrazyTimer || 0) > 0) v = Math.round(v * 1.35);
+    return v;
+  };
+  const _origGecEp73 = getEffectiveCooldown;
+  getEffectiveCooldown = function (t) {
+    let v = _origGecEp73.apply(this, arguments);
+    if (!t) return v;
+    if (t.type === 'ep73_titan_speaker' && ((t._tsmRapidTimer || 0) > 0 || (t._tsmCrazyTimer || 0) > 0)) v *= 0.45;
+    if (t.type === 'ep73_titan_tv_20' && (t._ttvmRageTimer || 0) > 0) v *= 0.70;
+    return Math.max(0.05, v);
+  };
+
+  // Zliczanie 20 zabójstw dla Passive Titan Cameramana 2.5!
+  if (typeof damageEnemy === 'function') {
+    const _origDmgEp73 = damageEnemy;
+    damageEnemy = function (e, dmg, sourceTower, opts) {
+      const wasAlive = e && e.hp > 0;
+      const effDmg = (e && (e._tcmBlueBurnTimer || 0) > 0) ? Math.round(dmg * 1.10) : dmg; // -10% odporności z Blue Burn!
+      const res = _origDmgEp73.call(this, e, effDmg, sourceTower, opts);
+      if (wasAlive && e && e.hp <= 0 && sourceTower && sourceTower.type === 'ep73_titan_camera') {
+        sourceTower._tcmKills = (sourceTower._tcmKills || 0) + 1;
+        if (sourceTower._tcmKills >= 20) {
+          sourceTower._tcmKills = 0;
+          triggerTcm20KillPassive(sourceTower);
+        }
+      }
+      return res;
+    };
+  }
+
+  function triggerTcm20KillPassive(tower) {
+    const st = tower._tcmArmStage || 0;
+    const dmg = getEffectiveDamage(tower);
+    const aliveE = (e) => e && e.hp > 0;
+    const tgt = (state.enemies || []).find(e => aliveE(e) && Math.hypot(e.x - tower.x, e.y - tower.y) <= getEffectiveRange(tower) + 90) || (state.enemies || []).find(aliveE);
+    if (!tgt) return;
+
+    if (st === 0) {
+      // Bez ręki: potężne uderzenie AoE!
+      for (const e of state.enemies) {
+        if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 130) {
+          damageEnemy(e, Math.round(dmg * 4.5), tower, { pierce: 1, critText: '💥 HEAVY SLAM!', critColor: '#38bdf8' });
+        }
+      }
+      ep73Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 130, col: '#38bdf8', t: 0, dur: 0.45 });
+    } else if (st === 1) {
+      // Saw Arm: przecina wrogów piłą!
+      for (const e of state.enemies) {
+        if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 145) {
+          damageEnemy(e, Math.round(dmg * 5.8), tower, { pierce: 1, critText: '🪚 SAW SLICE!', critColor: '#e2e8f0' });
+        }
+      }
+      ep73Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 145, col: '#cbd5e1', t: 0, dur: 0.45 });
+    } else if (st === 2) {
+      // Acid Arm: strzela kwasem!
+      for (const e of state.enemies) {
+        if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 155) {
+          damageEnemy(e, Math.round(dmg * 6.5), tower, { pierce: 1, critText: '🧪 ACID BLAST!', critColor: '#4ade80' });
+          e.slowTimer = Math.max(e.slowTimer || 0, 5);
+          e.slowFactor = Math.min(e.slowFactor || 1, 0.70);
+        }
+      }
+      ep73Fx().push({ kind: 'beam', x1: tower.x, y1: tower.y, x2: tgt.x, y2: tgt.y, col: '#22c55e', w: 9, t: 0, dur: 0.45 });
+      ep73Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 155, col: '#4ade80', t: 0, dur: 0.50 });
+    } else {
+      // Astro Arm: rzuca Purple Ball zaczarowujący ZWYKŁEGO wroga (NIE działa na bossów! + znerfione HP)
+      const nonBoss = (state.enemies || []).find(e => aliveE(e) && !isEp73BossEnemy(e) && Math.hypot(e.x - tower.x, e.y - tower.y) <= getEffectiveRange(tower) + 120);
+      if (nonBoss) {
+        nonBoss.hp = 0;
+        const charmedHp = Math.min(1200, Math.max(180, Math.round((nonBoss.maxHp || 500) * 0.30)));
+        spawnEp73RoadAlly('ep73_charmed_enemy', tower, `Charmed ${nonBoss.name || 'Enemy'}`, charmedHp);
+        ep73Fx().push({ kind: 'orb', x1: tower.x, y1: tower.y, x2: nonBoss.x, y2: nonBoss.y, col: '#d946ef', r: 12, t: 0, dur: 0.45 });
+        spawnFloatingText(tower.x, tower.y - 46, `💜 ASTRO PURPLE BALL: ZACZAROWANO (${charmedHp} HP)!`, '#e879f9', 1.35);
+      } else {
+        damageEnemy(tgt, Math.round(dmg * 3.5), tower, { pierce: 1, critText: '💜 BOSS ODPORNY!', critColor: '#d946ef' });
+        ep73Fx().push({ kind: 'orb', x1: tower.x, y1: tower.y, x2: tgt.x, y2: tgt.y, col: '#d946ef', r: 12, t: 0, dur: 0.45 });
+        spawnFloatingText(tower.x, tower.y - 46, '💜 BOSS ODPORNY NA ZACZAROWANIE!', '#f0abfc', 1.25);
+      }
+    }
+  }
+
+  // Obsługa Mocy 1–3 dla wszystkich 4 Tytanów Ep 73!
+  const _origActEp73 = activateHeroSkill;
+  activateHeroSkill = function (tower, slot) {
+    if (MG.mode === 'reverse' && !MG._bypassLock) {
+      showBanner('🤖 Nie możesz używać mocy wież AI w Reverse TD!');
+      return;
+    }
+    if (tower && TOWER_DROP_IDS.includes(tower.type)) {
+      const hero = HEROES[tower.type];
+      const sk = hero && hero['skill' + slot];
+      const cdKey = 'skill' + slot + 'Cd';
+      if (!sk || (tower.level || 1) < (sk.unlockLvl || 1) || (tower[cdKey] || 0) > 0) return;
+      const dmg = getEffectiveDamage(tower);
+      const rng = getEffectiveRange(tower);
+      const aliveE = (e) => e && e.hp > 0;
+      const tgt = (state.enemies || []).find(e => aliveE(e) && Math.hypot(e.x - tower.x, e.y - tower.y) <= rng + 100) || (state.enemies || []).find(aliveE);
+
+      if (tower.type === 'ep73_titan_speaker') {
+        if (slot === 1) {
+          // 1. Speaker Blast: odpycha wrogów do tyłu + DMG!
+          for (const e of (state.enemies || [])) {
+            if (aliveE(e) && Math.hypot(e.x - tower.x, e.y - tower.y) <= rng + 60) {
+              damageEnemy(e, Math.round(dmg * 3.8), tower, { pierce: 1, critText: '🔊 KNOCKBACK!', critColor: '#ef4444' });
+              if (typeof e.wpIndex === 'number' && e.wpIndex > 1) e.wpIndex = Math.max(1, e.wpIndex - 1);
+              e.stunTimer = Math.max(e.stunTimer || 0, 0.8);
+            }
+          }
+          ep73Fx().push({ kind: 'ring', x: tower.x, y: tower.y, r: rng + 40, col: '#ef4444', t: 0, dur: 0.55 });
+          tower[cdKey] = sk.cd;
+        } else if (slot === 2) {
+          // 2. Blast: strzela 4 czerwone kule za duży DMG!
+          if (!tgt) return;
+          for (let k = 0; k < 4; k++) {
+            setTimeout(() => {
+              if (!state.running) return;
+              const curT = (state.enemies || []).find(aliveE) || tgt;
+              for (const e of (state.enemies || [])) {
+                if (aliveE(e) && Math.hypot(e.x - curT.x, e.y - curT.y) <= 125) {
+                  damageEnemy(e, Math.round(dmg * 3.2), tower, { pierce: 1, critText: '🔴 BLAST!', critColor: '#ff1e38' });
+                }
+              }
+              ep73Fx().push({ kind: 'orb', x1: tower.x, y1: tower.y, x2: curT.x, y2: curT.y, col: '#ef4444', r: 14, t: 0, dur: 0.35 });
+              ep73Fx().push({ kind: 'ring', x: curT.x, y: curT.y, r: 125, col: '#ef4444', t: 0, dur: 0.35 });
+            }, k * 140);
+          }
+          tower[cdKey] = sk.cd;
+        } else if (slot === 3) {
+          // 3. Absolute Craziness (400s CD): Rapid + Core Laser + Soundwave Circle -40% slow przez 50s!
+          tower._tsmCrazyTimer = 50.0;
+          tower._tsmCrazyLaserTick = 0;
+          spawnFloatingText(tower.x, tower.y - 50, '🔴 ABSOLUTE CRAZINESS (50s RAPID + LASER + SLOW 40%)!', '#ff1e38', 1.45);
+          showBanner('🔊 TITAN SPEAKERMAN 2.5: ABSOLUTE CRAZINESS AKTYWNE PRZEZ 50 SEKUND!');
+          tower[cdKey] = 400;
+        }
+      } else if (tower.type === 'ep73_titan_camera') {
+        if (slot === 1) {
+          // 1. Cannon Blast: laser z turretu bije 20% DMG przez 5s!
+          tower._tcmCannonTimer = 5.0;
+          tower._tcmCannonTick = 0;
+          spawnFloatingText(tower.x, tower.y - 44, '🔵 CANNON BLAST (5s LASER)!', '#38bdf8', 1.25);
+          tower[cdKey] = sk.cd;
+        } else if (slot === 2) {
+          // 2. Core Laser: niebieskie płomienie na drodze (podpalają na 20s + burn -10%)!
+          const fx = tgt ? tgt.x : tower.x + 70;
+          const fy = tgt ? tgt.y : tower.y;
+          state._ep73Zones = state._ep73Zones || [];
+          state._ep73Zones.push({ kind: 'blue_fire', x: fx, y: fy, r: 115, timer: 14.0, tower });
+          ep73Fx().push({ kind: 'beam', x1: tower.x, y1: tower.y, x2: fx, y2: fy, col: '#38bdf8', w: 12, t: 0, dur: 0.6 });
+          spawnFloatingText(fx, fy - 32, '🔥 NIEBIESKIE PŁOMIENIE NA DRODZE (BURN 20s)!', '#38bdf8', 1.35);
+          tower[cdKey] = sk.cd;
+        } else if (slot === 3) {
+          // 3. Arm Upgrade (0->1 Saw, 1->2 Acid, 2->3 Astro: 200s CD) -> na 3 rzuca Astro Kulą (50s CD)!
+          const st = tower._tcmArmStage || 0;
+          if (st < 3) {
+            tower._tcmArmStage = st + 1;
+            const names = ['', '🪚 SAW ARM', '🧪 ACID ARM', '⚡ ASTRO ARM'];
+            spawnFloatingText(tower.x, tower.y - 50, `🔧 ARM UPGRADE: ${names[tower._tcmArmStage]}!`, '#38bdf8', 1.45);
+            showBanner(`🔧 TITAN CAMERAMAN 2.5 ULEPSZYŁ RĘKĘ: ${names[tower._tcmArmStage]}!`);
+            triggerTcm20KillPassive(tower);
+            tower[cdKey] = 100;
+          } else {
+            // Ma już Astro Arm -> rzuca wielką Astro Kulą z ogromnym wybuchem (50s CD)!
+            if (!tgt) return;
+            for (const e of (state.enemies || [])) {
+              if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 185) {
+                damageEnemy(e, Math.round(dmg * 9.5), tower, { pierce: 1, critText: '⚡ ASTRO ORB BOOM!', critColor: '#38bdf8' });
+                e.stunTimer = Math.max(e.stunTimer || 0, 2.5);
+              }
+            }
+            ep73Fx().push({ kind: 'orb', x1: tower.x, y1: tower.y, x2: tgt.x, y2: tgt.y, col: '#38bdf8', r: 18, t: 0, dur: 0.45 });
+            ep73Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 185, col: '#38bdf8', t: 0, dur: 0.55 });
+            tower[cdKey] = 50;
+          }
+        }
+      } else if (tower.type === 'ep73_gman_45') {
+        if (slot === 1) {
+          // 1. Upper Laser: górne lasery koło głowy (mały DMG, krótki CD)
+          if (!tgt) return;
+          damageEnemy(tgt, Math.round(dmg * 1.9), tower, { pierce: 1, critText: '⚡ UPPER LASER', critColor: '#fde047' });
+          ep73Fx().push({ kind: 'beam', x1: tower.x - 10, y1: tower.y - 14, x2: tgt.x, y2: tgt.y, col: '#facc15', w: 5, t: 0, dur: 0.35 });
+          ep73Fx().push({ kind: 'beam', x1: tower.x + 10, y1: tower.y - 14, x2: tgt.x, y2: tgt.y, col: '#facc15', w: 5, t: 0, dur: 0.35 });
+          tower[cdKey] = sk.cd;
+        } else if (slot === 2) {
+          // 2. Core Ball: 3 warianty (Purple = sojusznik, Green = okrąg -60% slow 10s, Yellow = wielki wybuch!)
+          if (!tgt) return;
+          const variant = Math.floor(Math.random() * 3);
+          if (variant === 0) {
+            const nonBoss = (state.enemies || []).find(e => aliveE(e) && !isEp73BossEnemy(e) && Math.hypot(e.x - tower.x, e.y - tower.y) <= rng + 140);
+            if (nonBoss) {
+              nonBoss.hp = 0;
+              const charmedHp = Math.min(1200, Math.max(180, Math.round((nonBoss.maxHp || 500) * 0.30)));
+              spawnEp73RoadAlly('ep73_charmed_enemy', tower, `Charmed ${nonBoss.name || 'Enemy'}`, charmedHp);
+              ep73Fx().push({ kind: 'orb', x1: tower.x, y1: tower.y, x2: nonBoss.x, y2: nonBoss.y, col: '#d946ef', r: 15, t: 0, dur: 0.45 });
+              spawnFloatingText(tower.x, tower.y - 46, `💜 CORE BALL (PURPLE): ZACZAROWANO (${charmedHp} HP)!`, '#e879f9', 1.35);
+            } else {
+              damageEnemy(tgt, Math.round(dmg * 3.0), tower, { pierce: 1, critText: '💜 BOSS ODPORNY!', critColor: '#d946ef' });
+              ep73Fx().push({ kind: 'orb', x1: tower.x, y1: tower.y, x2: tgt.x, y2: tgt.y, col: '#d946ef', r: 15, t: 0, dur: 0.45 });
+              spawnFloatingText(tower.x, tower.y - 46, '💜 BOSS ODPORNY NA ZACZAROWANIE!', '#f0abfc', 1.25);
+            }
+          } else if (variant === 1) {
+            state._ep73Zones = state._ep73Zones || [];
+            state._ep73Zones.push({ kind: 'green_slow', x: tgt.x, y: tgt.y, r: 155, timer: 10.0, tower });
+            ep73Fx().push({ kind: 'orb', x1: tower.x, y1: tower.y, x2: tgt.x, y2: tgt.y, col: '#22c55e', r: 15, t: 0, dur: 0.42 });
+            spawnFloatingText(tgt.x, tgt.y - 34, '💚 CORE BALL (GREEN): OKRĄG -60% SLOW (10s)!', '#4ade80', 1.35);
+          } else {
+            for (const e of (state.enemies || [])) {
+              if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 175) {
+                damageEnemy(e, Math.round(dmg * 8.2), tower, { pierce: 1, critText: '💛 YELLOW BOOM!', critColor: '#fde047' });
+              }
+            }
+            ep73Fx().push({ kind: 'orb', x1: tower.x, y1: tower.y, x2: tgt.x, y2: tgt.y, col: '#facc15', r: 17, t: 0, dur: 0.42 });
+            ep73Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 175, col: '#facc15', t: 0, dur: 0.55 });
+            spawnFloatingText(tgt.x, tgt.y - 34, '💛 CORE BALL (YELLOW): GIGANTYCZNY WYBUCH!', '#fde047', 1.4);
+          }
+          tower[cdKey] = sk.cd;
+        } else if (slot === 3) {
+          // 3. All Lasers: strzela wszystkimi 6 laserami naraz za ogromny DMG!
+          if (!tgt) return;
+          for (const e of (state.enemies || [])) {
+            if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 170) {
+              damageEnemy(e, Math.round(dmg * 9.0), tower, { pierce: 1, critText: '⚡ ALL LASERS!', critColor: '#facc15' });
+            }
+          }
+          for (const [ox, oy] of [[-14, -12], [14, -12], [-15, 0], [15, 0], [-14, 10], [14, 10]]) {
+            ep73Fx().push({ kind: 'beam', x1: tower.x + ox, y1: tower.y + oy, x2: tgt.x, y2: tgt.y, col: '#facc15', w: 7, t: 0, dur: 0.65 });
+          }
+          ep73Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 170, col: '#fde047', t: 0, dur: 0.55 });
+          tower[cdKey] = sk.cd;
+        }
+      } else if (tower.type === 'ep73_titan_tv_20') {
+        if (slot === 1) {
+          // 1. Sword Swing: atakuje fioletowym mieczem za duży DMG!
+          if (!tgt) return;
+          for (const e of (state.enemies || [])) {
+            if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 145) {
+              damageEnemy(e, Math.round(dmg * 5.8), tower, { pierce: 1, critText: '⚔️ SWORD SWING!', critColor: '#c084fc' });
+            }
+          }
+          ep73Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 145, col: '#a855f7', t: 0, dur: 0.45 });
+          tower[cdKey] = sk.cd;
+        } else if (slot === 2) {
+          // 2. Core Laser / Core Blast (2 warianty — oba duży DMG!)
+          if (!tgt) return;
+          const isBlast = Math.random() < 0.5;
+          for (const e of (state.enemies || [])) {
+            if (aliveE(e) && Math.hypot(e.x - tgt.x, e.y - tgt.y) <= (isBlast ? 170 : 135)) {
+              damageEnemy(e, Math.round(dmg * (isBlast ? 7.2 : 6.8)), tower, { pierce: 1, critText: isBlast ? '🟣 CORE BLAST!' : '🟣 CORE LASER!', critColor: '#d8b4fe' });
+            }
+          }
+          if (isBlast) {
+            ep73Fx().push({ kind: 'orb', x1: tower.x, y1: tower.y, x2: tgt.x, y2: tgt.y, col: '#a855f7', r: 16, t: 0, dur: 0.42 });
+            ep73Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 170, col: '#a855f7', t: 0, dur: 0.5 });
+          } else {
+            ep73Fx().push({ kind: 'beam', x1: tower.x, y1: tower.y, x2: tgt.x, y2: tgt.y, col: '#a855f7', w: 13, t: 0, dur: 0.55 });
+          }
+          tower[cdKey] = sk.cd;
+        } else if (slot === 3) {
+          // 3. TV Rage: Red Screen przez 20s — rozwala fale zwykłych wrogów, a bossom zadaje wielki DMG!
+          tower._ttvmRedScreenTimer = 20.0;
+          tower._ttvmRedTick = 0;
+          spawnFloatingText(tower.x, tower.y - 52, '🟥 TV RAGE: RED SCREEN (20s)!', '#ef4444', 1.5);
+          showBanner('🟥 TITAN TV MAN 2.0: RED SCREEN AKTYWNY PRZEZ 20 SEKUND!');
+          tower[cdKey] = sk.cd;
+        }
+      }
+
+      try { sfx.playDomain(); } catch (e) {}
+      if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+      if (typeof updateUI === 'function') updateUI();
+      return;
+    }
+    return _origActEp73.apply(this, arguments);
+  };
+
+  // Update: Passive TSM (25s), Absolute Craziness (50s), TCM Cannon (5s) + Blue Fire (20s burn), G-Man Kamikaze (50s), TTVM Rage Mode (100s->30s) & Red Screen (20s)!
+  const _origUpdEp73 = updateStep;
+  updateStep = function (dt) {
+    _origUpdEp73.apply(this, arguments);
+    if (!state.running) return;
+    const aliveE = (e) => e && e.hp > 0;
+
+    // Kamikaze Toilets wybuchają przy uderzeniu we wroga!
+    for (const sh of (state.shikigami || [])) {
+      if (sh && sh.hp > 0 && sh.explodeOnHit) {
+        const hit = (state.enemies || []).find(e => aliveE(e) && Math.hypot(e.x - sh.x, e.y - sh.y) <= 38);
+        if (hit) {
+          for (const e of (state.enemies || [])) {
+            if (aliveE(e) && Math.hypot(e.x - sh.x, e.y - sh.y) <= 135) {
+              damageEnemy(e, sh.dmg || 2500, sh.sourceTower, { pierce: 1, critText: '💥 KAMIKAZE!', critColor: '#ef4444' });
+            }
+          }
+          ep73Fx().push({ kind: 'ring', x: sh.x, y: sh.y, r: 135, col: '#f97316', t: 0, dur: 0.45 });
+          sh.hp = 0;
+        }
+      }
+    }
+
+    for (const t of (state.towers || [])) {
+      if (t.type === 'ep73_titan_speaker') {
+        if ((t._tsmRapidTimer || 0) > 0) t._tsmRapidTimer = Math.max(0, t._tsmRapidTimer - dt);
+        t._tsmPassiveCd = (t._tsmPassiveCd === undefined ? 25.0 : t._tsmPassiveCd) - dt;
+        if (t._tsmPassiveCd <= 0) {
+          t._tsmPassiveCd = 25.0;
+          if (Math.random() < 0.55) {
+            t._tsmRapidTimer = 5.0;
+            spawnFloatingText(t.x, t.y - 42, '🔴 RAPID SHOT (5s)!', '#ef4444', 1.2);
+          }
+        }
+        if ((t._tsmCrazyTimer || 0) > 0) {
+          t._tsmCrazyTimer = Math.max(0, t._tsmCrazyTimer - dt);
+          const rng = getEffectiveRange(t) + 40;
+          for (const e of (state.enemies || [])) {
+            if (aliveE(e) && Math.hypot(e.x - t.x, e.y - t.y) <= rng) {
+              e.slowTimer = Math.max(e.slowTimer || 0, 0.35);
+              e.slowFactor = Math.min(e.slowFactor || 1, 0.60); // 40% slow!
+            }
+          }
+          t._tsmCrazyLaserTick = (t._tsmCrazyLaserTick || 0) - dt;
+          if (t._tsmCrazyLaserTick <= 0) {
+            t._tsmCrazyLaserTick = 0.6;
+            const tgt = (state.enemies || []).find(e => aliveE(e) && Math.hypot(e.x - t.x, e.y - t.y) <= rng);
+            if (tgt) {
+              damageEnemy(tgt, Math.round(getEffectiveDamage(t) * 1.15), t, { pierce: 1 });
+              ep73Fx().push({ kind: 'beam', x1: t.x, y1: t.y, x2: tgt.x, y2: tgt.y, col: '#ef4444', w: 7, t: 0, dur: 0.25 });
+            }
+          }
+        }
+      } else if (t.type === 'ep73_titan_camera') {
+        if ((t._tcmCannonTimer || 0) > 0) {
+          t._tcmCannonTimer = Math.max(0, t._tcmCannonTimer - dt);
+          t._tcmCannonTick = (t._tcmCannonTick || 0) - dt;
+          if (t._tcmCannonTick <= 0) {
+            t._tcmCannonTick = 0.35;
+            const tgt = (state.enemies || []).find(e => aliveE(e) && Math.hypot(e.x - t.x, e.y - t.y) <= getEffectiveRange(t) + 90);
+            if (tgt) {
+              damageEnemy(tgt, Math.max(1, Math.round(getEffectiveDamage(t) * 0.20)), t, { pierce: 1 });
+              ep73Fx().push({ kind: 'beam', x1: t.x + 10, y1: t.y - 12, x2: tgt.x, y2: tgt.y, col: '#38bdf8', w: 5, t: 0, dur: 0.22 });
+            }
+          }
+        }
+      } else if (t.type === 'ep73_gman_45') {
+        // Passive G-Mana: co 50s lecą z bazy Kamikaze Toilets!
+        t._gmanKamiCd = (t._gmanKamiCd === undefined ? 12.0 : t._gmanKamiCd) - dt;
+        if (t._gmanKamiCd <= 0) {
+          t._gmanKamiCd = 50.0;
+          spawnEp73RoadAlly('ep73_kamikaze_toilet', t);
+          setTimeout(() => { if (state.running) spawnEp73RoadAlly('ep73_kamikaze_toilet', t); }, 450);
+          spawnFloatingText(t.x, t.y - 46, '💣 KAMIKAZE TOILETS WYLATUJĄ Z BAZY!', '#f97316', 1.3);
+        }
+      } else if (t.type === 'ep73_titan_tv_20') {
+        // Passive: Rage Mode (100s CD -> 30s!)
+        if ((t._ttvmRageTimer || 0) > 0) t._ttvmRageTimer = Math.max(0, t._ttvmRageTimer - dt);
+        if (t._ttvmRageCd === undefined) t._ttvmRageCd = 100.0; // Osobny 100s CD dla każdego Titan TV Mana!
+        t._ttvmRageCd -= dt;
+        if (t._ttvmRageCd <= 0) {
+          t._ttvmRageCd = 100.0;
+          t._ttvmRageTimer = 30.0;
+          spawnFloatingText(t.x, t.y - 48, '😡 RAGE MODE (30s • +40% DMG & -30% CD)!', '#ef4444', 1.35);
+        }
+        // Moc 3: Red Screen przez 20s!
+        if ((t._ttvmRedScreenTimer || 0) > 0) {
+          t._ttvmRedScreenTimer = Math.max(0, t._ttvmRedScreenTimer - dt);
+          t._ttvmRedTick = (t._ttvmRedTick || 0) - dt;
+          if (t._ttvmRedTick <= 0) {
+            t._ttvmRedTick = 0.65;
+            const rng = getEffectiveRange(t) + 90;
+            const baseDmg = getEffectiveDamage(t);
+            for (const e of (state.enemies || [])) {
+              if (aliveE(e) && Math.hypot(e.x - t.x, e.y - t.y) <= rng) {
+                const hitDmg = e.isBoss ? Math.round(baseDmg * 2.4) : Math.max(Math.round(baseDmg * 4.5), Math.round((e.maxHp || 1000) * 0.45));
+                damageEnemy(e, hitDmg, t, { pierce: 1, critText: '🟥 RED SCREEN!', critColor: '#ef4444' });
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Strefy na drodze: Niebieski Ogień TCM (podpala na 20s) + Zielony Okrąg G-Mana (-60% slow na 10s)
+    if (state._ep73Zones && state._ep73Zones.length) {
+      for (let i = state._ep73Zones.length - 1; i >= 0; i--) {
+        const z = state._ep73Zones[i];
+        z.timer -= dt;
+        for (const e of (state.enemies || [])) {
+          if (!aliveE(e) || Math.hypot(e.x - z.x, e.y - z.y) > z.r) continue;
+          if (z.kind === 'blue_fire') {
+            e._tcmBlueBurnTimer = 20.0;
+            e._tcmBlueBurnTower = z.tower;
+          } else if (z.kind === 'green_slow') {
+            e.slowTimer = Math.max(e.slowTimer || 0, 0.35);
+            e.slowFactor = Math.min(e.slowFactor || 1, 0.40); // 60% slow!
+          }
+        }
+        if (z.timer <= 0) state._ep73Zones.splice(i, 1);
+      }
+    }
+
+    // Tikający niebieski ogień (20s burn na wrogach!)
+    for (const e of (state.enemies || [])) {
+      if (aliveE(e) && (e._tcmBlueBurnTimer || 0) > 0) {
+        e._tcmBlueBurnTimer = Math.max(0, e._tcmBlueBurnTimer - dt);
+        e._tcmBurnTick = (e._tcmBurnTick || 0) - dt;
+        if (e._tcmBurnTick <= 0) {
+          e._tcmBurnTick = 0.8;
+          const bDmg = e._tcmBlueBurnTower ? Math.round(getEffectiveDamage(e._tcmBlueBurnTower) * 0.30) : 350;
+          damageEnemy(e, bDmg, e._tcmBlueBurnTower, { pierce: 1, critText: '🔥', critColor: '#38bdf8' });
+        }
+      }
+    }
+
+    const list = state.ep73Fx;
+    if (list && list.length) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        list[i].t += dt;
+        if (list[i].t >= list[i].dur) list.splice(i, 1);
+      }
+    }
+  };
+
+  // Przekazywanie dynamicznego stanu ręki TCM i miny TTVM do drawTowers + rysowanie stref (Soundwave Circle, Blue Fire, Green Slow, Red Screen)!
+  const _origTowEp73 = drawTowers;
+  drawTowers = function () {
+    const nowT = (typeof state !== 'undefined' && state.time) ? state.time : 0;
+    // Każda wieża Ep 73 pobiera swój własny stan bezpośrednio z window.__curDrawTower!
+
+    // Rysuj strefy pod wieżami (Soundwave Circle, Blue Fire, Green Slow, Red Screen!)
+    if (typeof ctx !== 'undefined') {
+      ctx.save();
+      for (const z of (state._ep73Zones || [])) {
+        if (z.kind === 'blue_fire') {
+          const g = ctx.createRadialGradient(z.x, z.y, 10, z.x, z.y, z.r);
+          g.addColorStop(0, 'rgba(56,189,248,0.45)'); g.addColorStop(1, 'rgba(14,165,233,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+        } else if (z.kind === 'green_slow') {
+          ctx.fillStyle = 'rgba(34,197,94,0.22)'; ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+      for (const t of (state.towers || [])) {
+        if (t.type === 'ep73_titan_speaker' && (t._tsmCrazyTimer || 0) > 0) {
+          const rng = getEffectiveRange(t) + 40;
+          ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(t.x, t.y, rng, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(239,68,68,0.55)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(t.x, t.y, ((nowT * 140) % rng), 0, Math.PI * 2); ctx.stroke();
+        }
+        if (t.type === 'ep73_titan_tv_20' && (t._ttvmRedScreenTimer || 0) > 0) {
+          const rng = getEffectiveRange(t) + 90;
+          const rg = ctx.createRadialGradient(t.x, t.y, 15, t.x, t.y, rng);
+          rg.addColorStop(0, 'rgba(239,68,68,0.42)'); rg.addColorStop(1, 'rgba(220,38,38,0)');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(t.x, t.y, rng, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    const res = _origTowEp73.apply(this, arguments);
+
+    // Rysuj pociski / wiązki Ep 73
+    if (typeof ctx !== 'undefined' && state.ep73Fx && state.ep73Fx.length) {
+      ctx.save();
+      for (const f of state.ep73Fx) {
+        const p = Math.min(1, f.t / Math.max(0.01, f.dur));
+        const inv = 1 - p;
+        ctx.globalAlpha = inv;
+        if (f.kind === 'beam') {
+          ctx.strokeStyle = f.col; ctx.lineWidth = f.w || 6;
+          ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+        } else if (f.kind === 'ring') {
+          ctx.strokeStyle = f.col; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(f.x, f.y, 12 + p * f.r, 0, Math.PI * 2); ctx.stroke();
+        } else if (f.kind === 'orb') {
+          const x = f.x1 + (f.x2 - f.x1) * p, y = f.y1 + (f.y2 - f.y1) * p;
+          ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(x, y, f.r || 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, (f.r || 12) * 0.45, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+    return res;
+  };
+
+  const MG = {
+    mode: null, // null | 'draft' | 'reverse' | 'tower' | 'sandbox'
+    _startingMinigame: false,
+    selectedMapChoice: 'shibuya',
+    draftUnits: [],
+    draftDmgMult: 1.0,
+    draftSpdMult: 1.0,
+    draftPendingWave: 0,
+    reverseCeTick: 0,
+    reverseAiTick: 0,
+    reverseAiHp: 300,
+    reverseAiMaxHp: 300,
+    sandboxGod: true,
+    sandboxSelectedEnemy: 'boss_jogo',
+    sandboxSelectedUnit: 'gojo',
+    snapshotUnlocked: null,
+    snapshotBackup: null,
+    towerCurFloor: 1,
+    towerMod: null,
+    _bypassLock: false
+  };
+  window.MINIGAMES_V20 = MG;
+
+  // --- GLOBALNY RESET MINIGAMES (NAPRAWIA BUG Z POZOSTAJĄCYM MENU DRAFTU NA INNYCH TRYBACH!) ---
+  function resetMinigamesState(rebuildShopAfter = true) {
+    if (MG.mode === 'sandbox' || MG.mode === 'draft') restoreUnlockSnapshotIfNeeded();
+    MG.mode = null;
+    MG.draftUnits = [];
+    MG.draftPendingWave = 0;
+    MG.towerMod = null;
+    hideAllMinigameHudBars();
+    document.getElementById('mg-draft-modal')?.classList.add('hidden');
+    document.getElementById('mg-tower-win-modal')?.classList.add('hidden');
+    document.getElementById('sb-picker-modal')?.classList.add('hidden');
+    if (rebuildShopAfter && typeof buildShop === 'function') {
+      setTimeout(() => { if (!MG.mode) buildShop(); }, 30);
+    }
+  }
+
+  // Kiedy gracz uruchamia ZWYKŁY tryb (startGameWithDifficulty bez MG._startingMinigame), ZAWSZE czyść Minigames!
+  if (typeof startGameWithDifficulty === 'function') {
+    const _origStartDiff23 = startGameWithDifficulty;
+    startGameWithDifficulty = function () {
+      if (!MG._startingMinigame && MG.mode !== null) {
+        resetMinigamesState(true);
+      }
+      return _origStartDiff23.apply(this, arguments);
+    };
+  }
+
+  // Dodatkowy guard na przyciski startu zwykłych map/eventów w Lobby (Boss Rush, Christmas, Watchman, Easy..Endless)
+  if (!window.__v23NormalModeResetBound) {
+    window.__v23NormalModeResetBound = true;
+    document.addEventListener('click', (ev) => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('[data-diff], #btn-start-boss-rush, #btn-christmas-event-soon, #btn-start-watchman, #btn-menu') : null;
+      if (btn && MG.mode !== null) {
+        resetMinigamesState(true);
+      }
+    }, true);
+  }
+
+  // --- SANDBOX: STAWIANIE GDZIE CHCESZ ---
+  if (typeof isValidPlacement === 'function') {
+    const _origValidPlc22 = isValidPlacement;
+    isValidPlacement = function (x, y) {
+      if (MG.mode === 'sandbox') {
+        const mw = (typeof MAP_W === 'number') ? MAP_W : 960;
+        const mh = (typeof MAP_H === 'number') ? MAP_H : 540;
+        return x >= 10 && x <= mw - 10 && y >= 10 && y <= mh - 10;
+      }
+      return _origValidPlc22.apply(this, arguments);
+    };
+  }
+
+  if (typeof getMaxPlacementForHero === 'function') {
+    const _origMaxPlc22 = getMaxPlacementForHero;
+    getMaxPlacementForHero = function (heroId) {
+      if (MG.mode === 'sandbox') return 99;
+      if (TOWER_DROP_IDS.includes(heroId)) return 4;
+      return _origMaxPlc22.apply(this, arguments);
+    };
+  }
+
+  if (typeof startPlacingHero === 'function') {
+    const _origStartPlc22 = startPlacingHero;
+    startPlacingHero = function (heroId) {
+      const canTempUnlock = (MG.mode === 'sandbox') || (MG.mode === 'draft' && MG.draftUnits.includes(heroId));
+      if (canTempUnlock && typeof multiverseSave === 'object' && multiverseSave.unlocked) {
+        const prev = !!multiverseSave.unlocked[heroId];
+        multiverseSave.unlocked[heroId] = true;
+        const res = _origStartPlc22.apply(this, arguments);
+        multiverseSave.unlocked[heroId] = prev;
+        return res;
+      }
+      return _origStartPlc22.apply(this, arguments);
+    };
+  }
+
+  function findGuaranteedValidSpot(preferNearRoad = false) {
+    const mw = (typeof MAP_W === 'number') ? MAP_W : 960;
+    const mh = (typeof MAP_H === 'number') ? MAP_H : 540;
+    const wps = (state.map && state.map.waypoints) || [];
+    const valid = (x, y) => (typeof isValidPlacement === 'function') ? isValidPlacement(x, y) : true;
+
+    if (preferNearRoad && wps.length >= 2) {
+      for (let attempt = 0; attempt < 90; attempt++) {
+        const wp = wps[Math.floor(Math.random() * wps.length)];
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 42 + Math.random() * 68;
+        const x = Math.max(55, Math.min(mw - 55, wp.x + Math.cos(ang) * dist));
+        const y = Math.max(55, Math.min(mh - 55, wp.y + Math.sin(ang) * dist));
+        if (valid(x, y)) return { x, y };
+      }
+    }
+    for (let attempt = 0; attempt < 120; attempt++) {
+      const x = 70 + Math.random() * (mw - 140);
+      const y = 70 + Math.random() * (mh - 140);
+      if (valid(x, y)) return { x, y };
+    }
+    for (let y = 70; y < mh - 60; y += 28) {
+      for (let x = 70; x < mw - 60; x += 28) {
+        if (valid(x, y)) return { x, y };
+      }
+    }
+    return { x: 180 + Math.random() * 400, y: 120 + Math.random() * 260 };
+  }
+
+  const AVAILABLE_MAPS_V21 = [
+    { id: 'shibuya', label: '⛩️ JJK (Shibuya)' },
+    { id: 'fnaf', label: '🐻 FNAF 1 (Pizzeria)' },
+    { id: 'fnaf2', label: '🎭 FNAF 2' },
+    { id: 'gd', label: '🟨 Geometry Dash' },
+    { id: 'st', label: '🚽 Skibidi Toilet' },
+    { id: 'christmas_event', label: '🎄 Christmas Event' },
+    { id: 'mystery_void', label: '🌀 Mystery Void (???)' }
+  ];
+
+  function applyChosenMapToState(mapId) {
+    if (!mapId || typeof state === 'undefined') return;
+    MG.selectedMapChoice = mapId;
+    state.selectedMapId = mapId;
+    if (typeof WORLD_STAGE_MAPS === 'object') {
+      if (mapId === 'christmas_event' && WORLD_STAGE_MAPS.christmas_event) {
+        state.map = WORLD_STAGE_MAPS.christmas_event;
+      } else if (WORLD_STAGE_MAPS[mapId]) {
+        const entry = WORLD_STAGE_MAPS[mapId];
+        state.map = entry.waypoints ? entry : (entry.normal || entry.easy || entry.hard || Object.values(entry)[0]);
+      } else if (typeof MAPS === 'object' && MAPS[mapId]) {
+        state.map = MAPS[mapId];
+      }
+    }
+    if (typeof updateUI === 'function') updateUI();
+  }
+
+  // --- REVERSE TD: DOBÓR POSTACI AI POD MAPĘ + LIMITY RZADKOŚCI (1 SECRET, 1 MYSTERIOUS, 2 MYTHIC!) ---
+  function getReverseAiPoolForMap(mapId) {
+    const all = Object.values(HEROES || {}).filter(h => h && h.id && h.damage > 0 && h.rarity !== 'Ultimate');
+    let filtered = [];
+    if (mapId === 'fnaf' || mapId === 'fnaf2') {
+      filtered = all.filter(h => h.universe === 'fnaf' || h.universe === 'fnaf2');
+    } else if (mapId === 'gd') {
+      filtered = all.filter(h => h.universe === 'gd');
+    } else if (mapId === 'st') {
+      filtered = all.filter(h => h.universe === 'st');
+    } else if (mapId === 'christmas_event') {
+      filtered = all.filter(h => h.id.startsWith('xmas_'));
+    } else if (mapId === 'shibuya') {
+      filtered = all.filter(h => h.universe === 'jjk');
+    } else {
+      filtered = all; // mystery_void / inne -> pełna pula
+    }
+    return filtered.length >= 3 ? filtered : all;
+  }
+
+  function pickAllowedReverseAiHero(mapId) {
+    const pool = getReverseAiPoolForMap(mapId);
+    const placed = state.towers || [];
+    const countRar = (rar) => placed.filter(t => HEROES[t.type] && HEROES[t.type].rarity === rar).length;
+    const secCnt = countRar('Secret');
+    const mysCnt = countRar('Mysterious');
+    const mytCnt = countRar('Mythic');
+
+    const allowed = pool.filter(h => {
+      if (h.rarity === 'Secret' && secCnt >= 1) return false;
+      if (h.rarity === 'Mysterious' && mysCnt >= 1) return false;
+      if (h.rarity === 'Mythic' && mytCnt >= 2) return false;
+      return true;
+    });
+    if (!allowed.length) return null;
+    // Preferuj silniejsze jednostki (w tym Secret / Mysterious / Mythic dopóki limity pozwalają!)
+    const highTier = allowed.filter(h => ['Secret', 'Mysterious', 'Mythic', 'Legendary', 'Exclusive'].includes(h.rarity));
+    const finalPool = (highTier.length && Math.random() < 0.70) ? highTier : allowed;
+    return finalPool[Math.floor(Math.random() * finalPool.length)];
+  }
+
+  function getTowerModifierForFloor(floor) {
+    const mods = [
+      { type: 'hard', name: '⚡ Szybcy Wrogowie (+25% SPD)', spdMult: 1.25, hpMult: 1.0, dmgMult: 1.0, ceMult: 1.0 },
+      { type: 'easy', name: '🔥 Furia Wież (+20% DMG)',      spdMult: 1.0,  hpMult: 1.0, dmgMult: 1.20, ceMult: 1.0 },
+      { type: 'hard', name: '🛡️ Opancerzeni (+30% HP)',       spdMult: 1.0,  hpMult: 1.30, dmgMult: 1.0, ceMult: 1.0 },
+      { type: 'easy', name: '❄️ Mroźna Arena (Wrogowie -15% SPD)', spdMult: 0.85, hpMult: 1.0, dmgMult: 1.0, ceMult: 1.0 },
+      { type: 'hard', name: '💀 Elitarna Horda (+20% HP & +15% SPD)', spdMult: 1.15, hpMult: 1.20, dmgMult: 1.0, ceMult: 1.0 },
+      { type: 'easy', name: '💰 Złota Gorączka (+35% Start CE)', spdMult: 1.0, hpMult: 1.0, dmgMult: 1.0, ceMult: 1.35 }
+    ];
+    return mods[(Math.max(1, floor) - 1) % mods.length];
+  }
+
+  function getTowerDropChancePct(floor) {
+    return +(1.0 + (Math.max(1, floor) - 1) * 0.1).toFixed(1);
+  }
+
+  // --- A. STATYSTYKI: ZNERFIONE WARIANTY + DRAFT + TOWER MOD + REVERSE AI BUFF ---
+  const _origGed20 = getEffectiveDamage;
+  getEffectiveDamage = function (t) {
+    let v = _origGed20.apply(this, arguments);
+    if (!t) return v;
+    const vd = VARIANT_DEFS[v20Meta.variants[t.type]];
+    const varMult = vd ? vd.dmg : 1.0;
+    const drMult = (MG.mode === 'draft') ? (MG.draftDmgMult || 1) : 1;
+    const twMult = (MG.mode === 'tower' && MG.towerMod) ? (MG.towerMod.dmgMult || 1) : 1;
+    const revAiBuff = (MG.mode === 'reverse') ? 1.25 : 1.0;
+    return Math.round(v * varMult * drMult * twMult * revAiBuff);
+  };
+
+  const _origGec20 = getEffectiveCooldown;
+  getEffectiveCooldown = function (t) {
+    let v = _origGec20.apply(this, arguments);
+    if (!t) return v;
+    const vd = VARIANT_DEFS[v20Meta.variants[t.type]];
+    const varSpd = vd ? vd.spd : 1.0;
+    const drSpd = (MG.mode === 'draft') ? (MG.draftSpdMult || 1) : 1;
+    return Math.max(0.05, v * varSpd * drSpd);
+  };
+
+  const _origGer20 = getEffectiveRange;
+  getEffectiveRange = function (t) {
+    let v = _origGer20.apply(this, arguments);
+    if (!t) return v;
+    const vd = VARIANT_DEFS[v20Meta.variants[t.type]];
+    const varRng = vd ? vd.rng : 1.0;
+    return Math.round(v * varRng);
+  };
+
+  if (typeof performTowerAttack === 'function') {
+    const _origPerfVar22 = performTowerAttack;
+    performTowerAttack = function (tower, target) {
+      const r = _origPerfVar22.apply(this, arguments);
+      if (tower && target && target.hp > 0) {
+        const vr = v20Meta.variants[tower.type];
+        if (vr === 'frozen') {
+          target.slowTimer = Math.max(target.slowTimer || 0, 1.4);
+          target.slowFactor = Math.min(target.slowFactor || 1, 0.85);
+        } else if (vr === 'infernal') {
+          damageEnemy(target, Math.round(getEffectiveDamage(tower) * 0.08), tower, { pierce: 1, critText: '🔥', critColor: '#f97316' });
+        }
+      }
+      return r;
+    };
+  }
+
+  if (typeof upgradeTowerInstance === 'function') {
+    const _origUpg22 = upgradeTowerInstance;
+    upgradeTowerInstance = function (t, fromSync = false) {
+      if (MG.mode === 'reverse' && !MG._bypassLock && !fromSync) {
+        showBanner('🤖 Nie możesz ulepszać wież AI w Reverse TD!');
+        return false;
+      }
+      return _origUpg22.apply(this, arguments);
+    };
+  }
+
+  if (typeof sellTowerInstance === 'function') {
+    const _origSell22 = sellTowerInstance;
+    sellTowerInstance = function (t, fromSync = false) {
+      if (MG.mode === 'reverse' && !MG._bypassLock && !fromSync) {
+        showBanner('🤖 Nie możesz sprzedawać wież AI w Reverse TD!');
+        return false;
+      }
+      return _origSell22.apply(this, arguments);
+    };
+  }
+
+  if (typeof placeTower === 'function') {
+    const _origPlace20 = placeTower;
+    placeTower = function (type, x, y, owner = 1, fromSync = false) {
+      if (MG.mode === 'draft' && !MG._bypassLock && !MG.draftUnits.includes(type)) {
+        showBanner('🔒 W trybie Tower Draft postacie z EQ są zablokowane! Używaj postaci z Draftu!');
+        return false;
+      }
+      if (MG.mode === 'reverse' && !MG._bypassLock) {
+        showBanner('🔄 W Reverse TD nie stawiasz wież — wysyłaj wrogów z dolnego paska!');
+        return false;
+      }
+      const ok = _origPlace20.apply(this, arguments);
+      if (ok && !fromSync && v20Meta.variants[type] === 'corrupted' && MG.mode !== 'sandbox') {
+        const h = HEROES[type];
+        const extra = h ? Math.round((h.cost || 0) * 0.10) : 0;
+        if (extra > 0) state.ce = Math.max(0, state.ce - extra);
+      }
+      return ok;
+    };
+  }
+
+  if (typeof openEquipmentModal === 'function') {
+    const _origOpenEq21 = openEquipmentModal;
+    openEquipmentModal = function () {
+      if (MG.mode === 'draft' && state.running) {
+        showBanner('🔒 Ekwipunek jest zablokowany w trybie Tower Draft!');
+        return;
+      }
+      return _origOpenEq21.apply(this, arguments);
+    };
+  }
+
+  if (typeof saveMultiverseData === 'function') {
+    const _origSaveSbGuard = saveMultiverseData;
+    saveMultiverseData = function () {
+      if (MG.mode === 'sandbox' || MG.mode === 'draft') return;
+      return _origSaveSbGuard.apply(this, arguments);
+    };
+  }
+
+  function takeUnlockSnapshot() {
+    if (typeof multiverseSave === 'object') MG.snapshotUnlocked = { ...multiverseSave.unlocked };
+    if (typeof xmasPassSave === 'object') MG.snapshotBackup = { ...xmasPassSave.unlockedBackup };
+  }
+  function restoreUnlockSnapshotIfNeeded() {
+    if (MG.snapshotUnlocked && typeof multiverseSave === 'object') {
+      multiverseSave.unlocked = { ...MG.snapshotUnlocked };
+      MG.snapshotUnlocked = null;
+    }
+    if (MG.snapshotBackup && typeof xmasPassSave === 'object') {
+      xmasPassSave.unlockedBackup = { ...MG.snapshotBackup };
+      MG.snapshotBackup = null;
+    }
+  }
+
+  // --- EFEKTY WIZUALNE 8 WARIANTÓW NA MAPIE ---
+  const _origTow20 = drawTowers;
+  drawTowers = function () {
+    const r = _origTow20.apply(this, arguments);
+    if (typeof ctx !== 'undefined' && Array.isArray(state.towers)) {
+      const nowT = (typeof state !== 'undefined' && state.time) ? state.time : 0;
+      ctx.save();
+      for (const t of state.towers) {
+        const vr = v20Meta.variants[t.type];
+        if (!vr) continue;
+        if (vr === 'golden') {
+          ctx.save();
+          const gg = ctx.createRadialGradient(t.x, t.y - 2, 2, t.x, t.y - 2, 24);
+          gg.addColorStop(0, 'rgba(254, 240, 138, 0.78)'); gg.addColorStop(0.65, 'rgba(250, 204, 21, 0.48)'); gg.addColorStop(1, 'rgba(234, 179, 8, 0)');
+          ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(t.x, t.y - 2, 24, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(t.x, t.y, 20 + Math.sin(nowT * 7) * 1.8, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        } else if (vr === 'glitched') {
+          ctx.save();
+          const jitter = Math.sin(nowT * 48 + t.id) > 0.35 ? (Math.random() - 0.5) * 10 : 0;
+          ctx.globalAlpha = 0.72;
+          ctx.fillStyle = '#22d3ee'; ctx.fillRect(t.x - 16 + jitter, t.y - 14, 14, 4); ctx.fillRect(t.x + 2 - jitter, t.y + 2, 15, 3.5);
+          ctx.fillStyle = '#ec4899'; ctx.fillRect(t.x - 14 - jitter, t.y - 4, 16, 4); ctx.fillRect(t.x - 6 + jitter, t.y - 22, 12, 3);
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6; ctx.strokeRect(t.x - 17 + jitter * 0.5, t.y - 20, 34, 38);
+          ctx.restore();
+        } else if (vr === 'corrupted') {
+          ctx.save();
+          const sz = 6; ctx.globalAlpha = 0.78;
+          for (let row = -3; row <= 2; row++) {
+            for (let col = -2; col <= 2; col++) {
+              ctx.fillStyle = (((row + col + Math.floor(nowT * 4)) & 1) === 0) ? '#d946ef' : '#09090b';
+              if ((Math.abs(row) + Math.abs(col)) <= 3) ctx.fillRect(t.x + col * sz - 3, t.y + row * sz - 2, sz, sz);
+            }
+          }
+          ctx.globalAlpha = 1; ctx.strokeStyle = '#d946ef'; ctx.lineWidth = 2; ctx.strokeRect(t.x - 18, t.y - 22, 36, 40);
+          ctx.fillStyle = '#f0abfc'; ctx.font = '900 7.5px monospace'; ctx.textAlign = 'center'; ctx.fillText('404', t.x, t.y - 25);
+          ctx.restore();
+        } else if (vr === 'rainbow') {
+          ctx.save();
+          const hue = Math.round((nowT * 140 + (t.id || 0) * 35) % 360);
+          ctx.strokeStyle = `hsl(${hue}, 95%, 60%)`; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(t.x, t.y, 21 + Math.sin(nowT * 8) * 2, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = `hsla(${hue}, 95%, 60%, 0.24)`; ctx.beginPath(); ctx.arc(t.x, t.y, 20, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        } else if (vr === 'shadow') {
+          ctx.save();
+          const sg = ctx.createRadialGradient(t.x, t.y, 3, t.x, t.y, 24);
+          sg.addColorStop(0, 'rgba(9, 9, 11, 0.55)'); sg.addColorStop(0.7, 'rgba(88, 28, 135, 0.48)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(t.x, t.y, 24, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(t.x, t.y, 20, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        } else if (vr === 'frozen') {
+          ctx.save();
+          ctx.fillStyle = 'rgba(125, 211, 252, 0.34)'; ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let k = 0; k < 6; k++) {
+            const a = k * (Math.PI / 3) + nowT * 0.6;
+            const px = t.x + Math.cos(a) * 22, py = t.y + Math.sin(a) * 22;
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        } else if (vr === 'infernal') {
+          ctx.save();
+          const fg = ctx.createRadialGradient(t.x, t.y, 2, t.x, t.y, 24);
+          fg.addColorStop(0, 'rgba(254, 240, 138, 0.55)'); fg.addColorStop(0.6, 'rgba(249, 115, 22, 0.45)'); fg.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(t.x, t.y, 24, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(t.x, t.y, 19 + Math.sin(nowT * 12) * 2.2, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        } else if (vr === 'celestial') {
+          ctx.save();
+          ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(t.x, t.y, 22, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          for (let k = 0; k < 4; k++) {
+            const a = nowT * 2.8 + k * (Math.PI / 2);
+            ctx.beginPath(); ctx.arc(t.x + Math.cos(a) * 22, t.y + Math.sin(a) * 22, 2.6, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+    return r;
+  };
+
+  function decorateVariantBadgesInContainer(container) {
+    if (!container || typeof HEROES !== 'object') return;
+    const ownedVariantEntries = Object.entries(v20Meta.variants || {})
+      .filter(([hid, vKey]) => HEROES[hid] && HEROES[hid].name && VARIANT_DEFS[vKey]);
+    if (!ownedVariantEntries.length) return;
+
+    Array.from(container.children).forEach(card => {
+      if (!card || card.querySelector('.v22-variant-badge')) return;
+      const txt = card.textContent || '';
+      for (const [hid, vKey] of ownedVariantEntries) {
+        if (txt.includes(HEROES[hid].name)) {
+          const vd = VARIANT_DEFS[vKey];
+          card.style.borderColor = vd.border;
+          card.style.boxShadow = `0 0 10px ${vd.border}55`;
+          const badge = document.createElement('span');
+          badge.className = 'v22-variant-badge inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider shadow';
+          badge.style.background = vd.bg;
+          badge.style.color = vd.text;
+          badge.style.border = `1px solid ${vd.border}`;
+          badge.textContent = vd.label;
+          card.appendChild(badge);
+          break;
+        }
+      }
+    });
+  }
+
+  function refreshAllVariantBadgesUI() {
+    decorateVariantBadgesInContainer(document.getElementById('index-grid'));
+    decorateVariantBadgesInContainer(document.getElementById('eq-grid'));
+    decorateVariantBadgesInContainer(document.getElementById('eq-loadout-slots'));
+    decorateVariantBadgesInContainer(document.getElementById('shop-list'));
+  }
+
+  if (typeof buildIndexGrid === 'function') {
+    const _origIdxVar22 = buildIndexGrid;
+    buildIndexGrid = function () {
+      const r = _origIdxVar22.apply(this, arguments);
+      decorateVariantBadgesInContainer(document.getElementById('index-grid'));
+      return r;
+    };
+  }
+  if (typeof renderEquipmentModal === 'function') {
+    const _origEqVar22 = renderEquipmentModal;
+    renderEquipmentModal = function () {
+      const r = _origEqVar22.apply(this, arguments);
+      decorateVariantBadgesInContainer(document.getElementById('eq-grid'));
+      decorateVariantBadgesInContainer(document.getElementById('eq-loadout-slots'));
+      return r;
+    };
+  }
+
+  // --- HOOK NA buildShop() — KŁÓDKI TYLKO W DRAFT + MOCNIEJSI ENEMIES W REVERSE TD + BADGE WARIANTÓW! ---
+  if (typeof buildShop === 'function') {
+    const _origBuildShop21 = buildShop;
+    buildShop = function () {
+      const shopList = document.getElementById('shop-list');
+      if (MG.mode === 'reverse' && shopList) {
+        shopList.innerHTML = '';
+        const candidates = [
+          { id: 'fly_curse',          name: 'Fly Curse',            cost: 70,   info: 'Szybki zwiadowca',        col: '#38bdf8' },
+          { id: 'f1_foxy',            name: 'Foxy Sprint',          cost: 160,  info: 'Bardzo szybki',           col: '#f97316' },
+          { id: 'golem',              name: 'Opancerzony Golem',    cost: 320,  info: 'Ciężki Tank',             col: '#22c55e' },
+          { id: 'gd_monster',         name: 'GD Monster',           cost: 580,  info: 'Silny potwór',            col: '#ec4899' },
+          { id: 'boss_jogo',          name: 'Boss Jogo',            cost: 950,  info: '🔥 Mini-Boss',            col: '#f97316' },
+          { id: 'boss_f1_golden',     name: 'Golden Freddy Boss',   cost: 1300, info: '🐻 FNAF Boss',            col: '#facc15' },
+          { id: 'boss_mahito',        name: 'Boss Mahito',          cost: 1650, info: '💀 Boss Przemiany',       col: '#c084fc' },
+          { id: 'boss_f2_puppet',     name: 'The Puppet Boss',      cost: 2000, info: '🎭 Szybki Boss FNAF 2',   col: '#e2e8f0' },
+          { id: 'boss_gd_bloodbath',  name: 'Bloodbath Demon Boss', cost: 2500, info: '🟥 Extreme Demon Boss',   col: '#ef4444' },
+          { id: 'boss_sukuna',        name: 'Król Klątw Sukuna',    cost: 3200, info: '👑 Mega Boss JJK',        col: '#dc2626' },
+          { id: 'boss_astro_juggernaut', name: 'Astro Juggernaut',  cost: 4000, info: '🚽 Potężny Astro Boss',   col: '#fb7185' },
+          { id: 'boss_astro_mothership', name: 'Astro Mothership',  cost: 5500, info: '🛸 GIGANTYCZNY BOSS',     col: '#a855f7' },
+          { id: 'boss_watchman_doom', name: 'Watchman of Doom',     cost: 7500, info: '☄️ ABSOLUTNY RAID BOSS',  col: '#facc15' }
+        ].filter(c => typeof ENEMY_TYPES !== 'object' || ENEMY_TYPES[c.id]);
+
+        candidates.forEach(en => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'w-full text-left p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border-2 border-rose-500/70 transition flex items-center justify-between gap-2';
+          b.innerHTML = `
+            <div>
+              <div class="font-black text-xs" style="color:${en.col}">${en.name}</div>
+              <div class="text-[10px] text-slate-300">${en.info}</div>
+            </div>
+            <span class="px-2 py-1 rounded-lg bg-rose-600 text-white font-black text-[10px] shrink-0">${en.cost} CE</span>
+          `;
+          b.addEventListener('click', () => {
+            if (state.ce < en.cost) { showBanner(`Potrzebujesz ${en.cost} CE!`); return; }
+            state.ce -= en.cost;
+            if (typeof spawnEnemy === 'function') spawnEnemy(en.id);
+            if (typeof updateUI === 'function') updateUI();
+          });
+          shopList.appendChild(b);
+        });
+        return;
+      }
+
+      const r = _origBuildShop21.apply(this, arguments);
+
+      if (MG.mode === 'draft' && shopList) {
+        Array.from(shopList.children).forEach(btn => {
+          btn.disabled = true;
+          btn.style.opacity = '0.42';
+          btn.style.pointerEvents = 'none';
+          const lock = document.createElement('span');
+          lock.className = 'ml-auto px-2 py-0.5 rounded bg-rose-950 border border-rose-400 text-rose-200 text-[10px] font-black';
+          lock.textContent = '🔒 EQ ZABLOKOWANE';
+          btn.appendChild(lock);
+        });
+
+        const draftHeader = document.createElement('div');
+        draftHeader.className = 'text-[10px] font-black uppercase text-amber-300 px-1 pt-1';
+        draftHeader.textContent = `🎲 TWOJE POSTACIE Z DRAFTU (${MG.draftUnits.length} • Tylko na ten mecz):`;
+        shopList.prepend(draftHeader);
+
+        MG.draftUnits.forEach(hid => {
+          const h = HEROES[hid];
+          if (!h) return;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'w-full text-left p-2.5 rounded-xl bg-amber-950/60 hover:bg-amber-900/70 border-2 border-amber-400 transition flex items-center justify-between gap-2';
+          b.innerHTML = `
+            <div>
+              <div class="font-black text-xs text-amber-200">🎲 ${h.name}</div>
+              <div class="text-[10px] text-slate-300">${h.rarity || 'Rare'} • DMG: ${h.damage}</div>
+            </div>
+            <span class="px-2 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-[10px]">${h.cost} CE</span>
+          `;
+          b.addEventListener('click', () => {
+            if (typeof startPlacingHero === 'function') startPlacingHero(hid);
+          });
+          draftHeader.after(b);
+        });
+      } else {
+        decorateVariantBadgesInContainer(shopList);
+      }
+      return r;
+    };
+  }
+
+  // --- B. URUCHAMIANIE 4 TRYBÓW MINIGAMES ---
+  function hideAllMinigameHudBars() {
+    document.getElementById('mg-sandbox-bar')?.classList.add('hidden');
+    document.getElementById('mg-reverse-bar')?.classList.add('hidden');
+    document.getElementById('mg-tower-banner')?.classList.add('hidden');
+    document.getElementById('mg-map-swap-btn')?.classList.add('hidden');
+  }
+
+  const TOWER_MAP_ROTATION = ['shibuya', 'fnaf', 'fnaf2', 'gd', 'st', 'christmas_event', 'mystery_void'];
+
+  function getTowerMapForFloor(floor) {
+    return TOWER_MAP_ROTATION[(Math.max(1, floor) - 1) % TOWER_MAP_ROTATION.length];
+  }
+
+  function grantDraftEndlessMilestone(completedWave) {
+    if (typeof multiverseSave !== 'object') return;
+    const isTen = (completedWave % 10 === 0);
+    const gemGain = isTen ? 18 : 10;
+    const soulGain = isTen ? 14 : 8;
+    const coinGain = isTen ? 600 : 350;
+    multiverseSave.gems = (multiverseSave.gems || 0) + gemGain;
+    multiverseSave.souls = (multiverseSave.souls || 0) + soulGain;
+    multiverseSave.jjkCoins = (multiverseSave.jjkCoins || 0) + coinGain;
+    multiverseSave.fnafCoins = (multiverseSave.fnafCoins || 0) + coinGain;
+    multiverseSave.gdCoins = (multiverseSave.gdCoins || 0) + coinGain;
+    multiverseSave.stCoins = (multiverseSave.stCoins || 0) + coinGain;
+    if (isTen && typeof addXmasPassXp === 'function') {
+      addXmasPassXp(7, `Draft Endless Fala ${completedWave}`);
+    }
+    tryDropVariantBall(`Draft Endless Fala ${completedWave}`);
+    // Zapisz zdobyte waluty bez zapisywania tymczasowych postaci Draftu!
+    const prevMode = MG.mode;
+    restoreUnlockSnapshotIfNeeded();
+    MG.mode = null;
+    if (typeof saveMultiverseData === 'function') saveMultiverseData();
+    MG.mode = prevMode;
+    takeUnlockSnapshot();
+    showBanner(`🎲 DRAFT ENDLESS (FALA ${completedWave}): +${gemGain} 💎 • +${soulGain} 👻 • +${coinGain} Coinów${isTen ? ' • +7 Pass XP!' : '!'}`);
+  }
+
+  // W trybie Infinity Tower dopasuj przeciwników fali do aktualnej mapy piętra!
+  if (typeof startNextWave === 'function') {
+    const _origWaveTower28 = startNextWave;
+    startNextWave = function () {
+      const r = _origWaveTower28.apply(this, arguments);
+      if (MG.mode === 'tower' && state.map && typeof buildDeterministicWaveQueue === 'function') {
+        const q = buildDeterministicWaveQueue(state.wave, state.map, state.diff);
+        if (Array.isArray(q) && q.length > 0 && state.map.id !== 'christmas_event') {
+          state.spawnQueue = q;
+        }
+      }
+      return r;
+    };
+  }
+
+  function startMinigameMode(mode, chosenMapId = null) {
+    restoreUnlockSnapshotIfNeeded();
+    MG.mode = mode;
+    MG.draftUnits = [];
+    MG.draftDmgMult = 1.0;
+    MG.draftSpdMult = 1.0;
+    MG.draftPendingWave = 0;
+    MG.draftRewardedFives = 0;
+    MG.reverseAiTick = 0;
+    MG.towerMod = null;
+
+    let mapToUse = chosenMapId || document.getElementById('mg-map-select')?.value || MG.selectedMapChoice || 'shibuya';
+    if (mode === 'tower') {
+      // Na Infinity Tower mapa ZAWSZE zmienia się automatycznie pod aktualne piętro!
+      mapToUse = getTowerMapForFloor(v20Meta.towerFloor || 1);
+    }
+    MG.selectedMapChoice = mapToUse;
+
+    document.getElementById('minigames-modal')?.classList.add('hidden');
+    document.getElementById('overlay-screen')?.classList.add('hidden');
+    hideAllMinigameHudBars();
+
+    if (mode === 'sandbox' || mode === 'draft') takeUnlockSnapshot();
+
+    MG._startingMinigame = true;
+    try {
+      if (typeof startGameWithDifficulty === 'function') {
+        startGameWithDifficulty(mode === 'tower' ? 'hard' : mode === 'draft' ? 'endless' : 'normal');
+      }
+    } finally {
+      MG._startingMinigame = false;
+    }
+    applyChosenMapToState(mapToUse);
+    // Na Infinity Tower nie można ręcznie zmieniać mapy!
+    if (mode !== 'tower') {
+      document.getElementById('mg-map-swap-btn')?.classList.remove('hidden');
+    } else {
+      document.getElementById('mg-map-swap-btn')?.classList.add('hidden');
+    }
+
+    if (mode === 'sandbox') {
+      state.ce = 9999999;
+      state.maxWaves = 999999;
+      MG.sandboxGod = true;
+      updateSandboxQuickLabels();
+      document.getElementById('mg-sandbox-bar')?.classList.remove('hidden');
+      showBanner('🧪 SANDBOX: Kliknij "👾 Wybierz Enemy" lub "🗼 Wybierz Unit" — pełne ikony + wyszukiwanie!');
+    } else if (mode === 'draft') {
+      state.ce = 900;
+      state.maxWaves = 999999; // ENDLESS ∞!
+      MG.draftUnits = ['yuji'];
+      if (typeof buildShop === 'function') buildShop();
+      showBanner('🎲 TOWER DRAFT ENDLESS (∞): EQ zablokowane 🔒 • Lepsze nagrody Endlessa co 5 i 10 fal!');
+      setTimeout(openDraftPickModal, 400);
+    } else if (mode === 'reverse') {
+      state.ce = 800;
+      state.hp = 300; state.maxHp = 300;
+      MG.reverseAiHp = 300; MG.reverseAiMaxHp = 300;
+      if (typeof buildShop === 'function') buildShop();
+      // SMART AI pod wybraną mapę + limity rzadkości (1 Secret, 1 Mysterious, 2 Mythic)!
+      MG._bypassLock = true;
+      for (let i = 0; i < 6; i++) {
+        const picked = pickAllowedReverseAiHero(mapToUse);
+        if (!picked) break;
+        const spot = findGuaranteedValidSpot(true);
+        const savedCe = state.ce; state.ce = 9999999;
+        const beforeLen = (state.towers || []).length;
+        if (typeof placeTower === 'function') placeTower(picked.id, spot.x, spot.y, 1, true);
+        if ((state.towers || []).length > beforeLen && typeof upgradeTowerInstance === 'function') {
+          upgradeTowerInstance(state.towers[state.towers.length - 1], true);
+        }
+        state.ce = savedCe;
+      }
+      MG._bypassLock = false;
+      const hpEl = document.getElementById('mg-rev-ai-hp');
+      if (hpEl) hpEl.textContent = `Baza AI: ${MG.reverseAiHp}/${MG.reverseAiMaxHp} HP`;
+      document.getElementById('mg-reverse-bar')?.classList.remove('hidden');
+      showBanner('🔄 REVERSE TD (HARD): AI stawia jednostki pod mapę (max 1 Secret, 1 Mysterious, 2 Mythic)! Wysyłaj mocnych bossów!');
+    } else if (mode === 'tower') {
+      MG.towerCurFloor = v20Meta.towerFloor || 1;
+      MG.towerMod = getTowerModifierForFloor(MG.towerCurFloor);
+      state.ce = Math.round((950 + MG.towerCurFloor * 30) * (MG.towerMod.ceMult || 1));
+      state.maxWaves = 20;
+      const dropPct = getTowerDropChancePct(MG.towerCurFloor);
+      const tb = document.getElementById('mg-tower-banner');
+      if (tb) {
+        tb.classList.remove('hidden');
+        const mapLabel = (AVAILABLE_MAPS_V21.find(mp => mp.id === mapToUse)?.label) || mapToUse.toUpperCase();
+        tb.innerHTML = `🗼 INFINITY TOWER — PIĘTRO <strong>${MG.towerCurFloor}/100</strong> • Mapa: <strong class="text-cyan-300">${mapLabel}</strong> • <span class="${MG.towerMod.type === 'hard' ? 'text-rose-300' : 'text-emerald-300'}">${MG.towerMod.name}</span> • Drop: <strong class="text-amber-300">${dropPct}%</strong>`;
+      }
+      if (typeof buildShop === 'function') buildShop();
+      showBanner(`🗼 PIĘTRO ${MG.towerCurFloor}/100 (20 Fal) • ${MG.towerMod.name} • Szansa na postać 1 z 4: ${dropPct}%!`);
+    }
+    if (typeof updateUI === 'function') updateUI();
+  }
+
+  function openDraftPickModal() {
+    if (MG.mode !== 'draft' || !state.running) return;
+    state.paused = true;
+    let m = document.getElementById('mg-draft-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'mg-draft-modal';
+      m.className = 'hidden fixed inset-0 bg-black/85 flex items-center justify-center p-3 z-50';
+      document.body.appendChild(m);
+    }
+    const allIds = Object.keys(HEROES || {}).filter(id => HEROES[id] && HEROES[id].name && HEROES[id].damage > 0);
+    const pickRandomId = () => allIds[Math.floor(Math.random() * allIds.length)];
+    const h1 = HEROES[pickRandomId()], h2 = HEROES[pickRandomId()];
+
+    const choices = [
+      {
+        heroId: h1.id,
+        badge: `🦸 NOWA POSTAĆ • ${h1.rarity || 'Rare'}`,
+        title: h1.name,
+        desc: `Dodaje ${h1.name} do paska Draftu (tylko na ten mecz, bez dropu) + stawia 1 szt. za 0 CE!`,
+        apply: () => {
+          if (!MG.draftUnits.includes(h1.id)) MG.draftUnits.push(h1.id);
+          const spot = findGuaranteedValidSpot(true);
+          const saved = state.ce; state.ce = 9999999;
+          MG._bypassLock = true;
+          if (typeof placeTower === 'function') placeTower(h1.id, spot.x, spot.y, 1, true);
+          MG._bypassLock = false;
+          state.ce = saved;
+          if (typeof buildShop === 'function') buildShop();
+          showBanner(`🎲 DRAFT: Postawiono i dodano do paska: ${h1.name}!`);
+        }
+      },
+      {
+        heroId: null,
+        badge: '⚡ POWER-UP DRUŻYNY',
+        title: '+25% DMG & -10% CD',
+        desc: 'Permanentny bonus dla WSZYSTKICH Twoich jednostek do końca tego biegu Tower Draft!',
+        apply: () => {
+          MG.draftDmgMult *= 1.25;
+          MG.draftSpdMult *= 0.90;
+          showBanner('🎲 DRAFT: +25% DMG i szybsze ataki dla drużyny!');
+        }
+      },
+      {
+        heroId: h2.id,
+        badge: `💰 PAKIET • ${h2.rarity || 'Rare'}`,
+        title: `+800 CE + ${h2.name}`,
+        desc: `Daje +800 CE, dodaje ${h2.name} do paska Draftu (bez dropu) i stawia go na mapie!`,
+        apply: () => {
+          state.ce += 800;
+          if (!MG.draftUnits.includes(h2.id)) MG.draftUnits.push(h2.id);
+          const spot = findGuaranteedValidSpot(true);
+          const saved = state.ce; state.ce = 9999999;
+          MG._bypassLock = true;
+          if (typeof placeTower === 'function') placeTower(h2.id, spot.x, spot.y, 1, true);
+          MG._bypassLock = false;
+          state.ce = saved;
+          if (typeof buildShop === 'function') buildShop();
+          showBanner(`🎲 DRAFT: +800 CE oraz postawiono ${h2.name}!`);
+        }
+      }
+    ];
+
+    m.innerHTML = `
+      <div class="rounded-2xl max-w-2xl w-full p-5 bg-slate-950 border-2 border-amber-400 shadow-2xl space-y-4">
+        <div class="text-center">
+          <h3 class="font-jjk text-xl font-black text-amber-300">🎲 TOWER DRAFT — FALA ${state.wave}</h3>
+          <p class="text-[11px] text-slate-300">Wybierz 1 z 3 kart (co 5 fal • Wylosowane postacie nie dropią na stałe!)</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          ${choices.map((ch, idx) => `
+            <button data-draft-idx="${idx}" type="button" class="p-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border-2 border-cyan-400/80 hover:border-amber-300 text-center flex flex-col items-center gap-2 transition">
+              <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-black text-[9px] uppercase">${ch.badge}</span>
+              ${ch.heroId ? `<canvas id="draft-cv-${idx}" width="64" height="64" class="w-16 h-16 rounded-full bg-slate-950 border border-slate-700"></canvas>` : `<div class="w-16 h-16 rounded-full bg-indigo-950 border-2 border-amber-400 flex items-center justify-center text-3xl">⚡</div>`}
+              <div class="font-black text-sm text-white">${ch.title}</div>
+              <div class="text-[10px] text-slate-300 leading-snug">${ch.desc}</div>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    choices.forEach((ch, idx) => {
+      if (ch.heroId && typeof drawHeroPortrait === 'function') {
+        const cv = document.getElementById('draft-cv-' + idx);
+        if (cv) {
+          const c = cv.getContext('2d');
+          c.save(); c.translate(32, 32); c.scale(1.3, 1.3);
+          try { drawHeroPortrait(c, ch.heroId, 1, true); } catch (e) {}
+          c.restore();
+        }
+      }
+    });
+    m.querySelectorAll('button[data-draft-idx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        choices[Number(btn.dataset.draftIdx)].apply();
+        m.classList.add('hidden');
+        state.paused = false;
+        if (typeof updateUI === 'function') updateUI();
+      });
+    });
+    m.classList.remove('hidden');
+  }
+
+  function openTowerVictoryModal(floorCleared, gemGain, soulGain, dropPct, droppedHeroId) {
+    let m = document.getElementById('mg-tower-win-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'mg-tower-win-modal';
+      m.className = 'hidden fixed inset-0 bg-black/85 flex items-center justify-center p-3 z-50';
+      document.body.appendChild(m);
+    }
+    const droppedName = droppedHeroId && HEROES[droppedHeroId] ? HEROES[droppedHeroId].name : null;
+    m.innerHTML = `
+      <div class="rounded-2xl max-w-md w-full p-5 bg-slate-950 border-2 border-purple-400 shadow-2xl space-y-4 text-center">
+        <div class="text-3xl">🗼🏆</div>
+        <h3 class="font-jjk text-xl font-black text-purple-300">PIĘTRO ${floorCleared} / 100 UKOŃCZONE!</h3>
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-700 space-y-1.5 text-xs">
+          <div class="font-black text-emerald-300">🎁 ZDOBYTE NAGRODY:</div>
+          <div class="text-white font-bold">+${gemGain} 💎 Gemów • +${soulGain} 👻 Dusz</div>
+          <div class="text-[11px] text-amber-300">Szansa na ekskluzywną postać (1 z 4): <strong>${dropPct}%</strong></div>
+          ${droppedName
+            ? `<div class="p-2 rounded-lg bg-amber-950/80 border border-amber-400 text-amber-200 font-black">🎉 TRAFIONO POSTAĆ Z WIEŻY: ${droppedName}!</div>`
+            : `<div class="text-[10px] text-slate-400">Tym razem bez dropu — na piętrze ${Math.min(100, floorCleared + 1)} szansa rośnie do ${getTowerDropChancePct(floorCleared + 1)}%!</div>`}
+        </div>
+        <div class="flex gap-2">
+          ${floorCleared < 100
+            ? `<button id="btn-tower-continue" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase">▶ GRAJ DALEJ (PIĘTRO ${floorCleared + 1})</button>`
+            : `<div class="flex-1 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs uppercase">👑 100/100 MAX!</div>`}
+          <button id="btn-tower-quit" type="button" class="px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-black text-xs uppercase">🚪 QUIT</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('btn-tower-continue')?.addEventListener('click', () => {
+      m.classList.add('hidden');
+      startMinigameMode('tower', null);
+    });
+    document.getElementById('btn-tower-quit')?.addEventListener('click', () => {
+      m.classList.add('hidden');
+      resetMinigamesState(true);
+      document.getElementById('overlay-screen')?.classList.remove('hidden');
+    });
+    m.classList.remove('hidden');
+  }
+
+  // --- UPDATE LOOP: MINIGAMES + 1% VARIANT BALL CO 5 FAL W ENDLESS I BOSS RUSH! ---
+  const _origUpd20 = updateStep;
+  updateStep = function (dt) {
+    const prevHp = state.hp;
+    const prevWaveActive = state.waveActive;
+    _origUpd20.apply(this, arguments);
+
+    if (!state.running) return;
+
+    // 1% szansy na Variant Ball co 5 fal w Endless lub Boss Rush!
+    if (state.diff && (state.diff.id === 'endless' || state.diff.id === 'boss_rush') && state.hp > 0) {
+      if (state.wave === 0) {
+        state._vbRewardedFives = 0;
+      } else {
+        const completedWave = state.waveActive ? Math.max(0, state.wave - 1) : state.wave;
+        const completedFives = Math.floor(completedWave / 5);
+        if (completedFives > (state._vbRewardedFives || 0)) {
+          state._vbRewardedFives = completedFives;
+          tryDropVariantBall(`${state.diff.id === 'boss_rush' ? 'Boss Rush' : 'Endless'} Fala ${completedFives * 5}`);
+        }
+      }
+    }
+
+    if (!MG.mode) return;
+
+    if (MG.mode === 'sandbox') {
+      state.ce = 9999999;
+      if (MG.sandboxGod && state.hp < state.maxHp) state.hp = state.maxHp;
+    } else if (MG.mode === 'tower' && MG.towerMod) {
+      for (const e of (state.enemies || [])) {
+        if (e && !e._towerModApplied) {
+          e._towerModApplied = true;
+          if (MG.towerMod.hpMult !== 1) {
+            e.hp = Math.round(e.hp * MG.towerMod.hpMult);
+            e.maxHp = Math.round(e.maxHp * MG.towerMod.hpMult);
+          }
+          if (MG.towerMod.spdMult !== 1) {
+            e.speed = e.speed * MG.towerMod.spdMult;
+          }
+        }
+      }
+    } else if (MG.mode === 'reverse') {
+      MG.reverseCeTick += dt;
+      if (MG.reverseCeTick >= 0.40) {
+        MG.reverseCeTick = 0;
+        state.ce += 55; // szybsze CE, żebyś mógł wysyłać także najmocniejszych bossów!
+      }
+      MG.reverseAiTick += dt;
+      if (MG.reverseAiTick >= 7.0) {
+        MG.reverseAiTick = 0;
+        MG._bypassLock = true;
+        const savedCe = state.ce; state.ce = 9999999;
+        const nextPick = pickAllowedReverseAiHero(MG.selectedMapChoice);
+        if (nextPick && (state.towers || []).length < 16 && Math.random() < 0.55) {
+          const spot = findGuaranteedValidSpot(true);
+          if (typeof placeTower === 'function') placeTower(nextPick.id, spot.x, spot.y, 1, true);
+          showBanner(`🤖 AI (Mapa ${MG.selectedMapChoice.toUpperCase()}) postawiło: ${nextPick.name} (${nextPick.rarity})!`);
+        } else if ((state.towers || []).length > 0 && typeof upgradeTowerInstance === 'function') {
+          const upgradeable = state.towers.filter(tw => tw && (tw.level || 1) < (HEROES[tw.type]?.maxLevel || 5));
+          if (upgradeable.length) {
+            const tw = upgradeable[Math.floor(Math.random() * upgradeable.length)];
+            upgradeTowerInstance(tw, true);
+          }
+        }
+        state.ce = savedCe;
+        MG._bypassLock = false;
+      }
+
+      if (state.hp < prevHp) {
+        const dmgDone = (prevHp - state.hp) * 10;
+        MG.reverseAiHp = Math.max(0, MG.reverseAiHp - dmgDone);
+        state.hp = state.maxHp;
+        const hpEl = document.getElementById('mg-rev-ai-hp');
+        if (hpEl) hpEl.textContent = `Baza AI: ${MG.reverseAiHp}/${MG.reverseAiMaxHp} HP`;
+        if (MG.reverseAiHp <= 0) {
+          multiverseSave.gems = (multiverseSave.gems || 0) + 25;
+          multiverseSave.souls = (multiverseSave.souls || 0) + 18;
+          saveMultiverseData();
+          tryDropVariantBall('Reverse TD');
+          showBanner('🏆 WYGRANA REVERSE TD (HARD)! Zniszczyłeś bazę AI! Nagroda: +25 💎 & +18 👻!');
+          resetMinigamesState(true);
+          if (typeof endGame === 'function') endGame(true);
+        }
+      }
+    } else if (MG.mode === 'draft') {
+      if (prevWaveActive && !state.waveActive && state.wave > MG.draftPendingWave && state.wave % 5 === 0 && state.hp > 0) {
+        MG.draftPendingWave = state.wave;
+        grantDraftEndlessMilestone(state.wave);
+        setTimeout(openDraftPickModal, 300);
+      }
+    }
+  };
+
+  if (typeof endGame === 'function') {
+    const _origEnd20 = endGame;
+    endGame = function (isVictory) {
+      if (MG.mode === 'sandbox' || MG.mode === 'draft') {
+        resetMinigamesState(true);
+        return _origEnd20.apply(this, arguments);
+      }
+      if (MG.mode === 'tower' && isVictory && state.hp > 0) {
+        const fl = MG.towerCurFloor || 1;
+        const gemGain = fl % 10 === 0 ? 25 : 6;
+        const soulGain = fl % 10 === 0 ? 18 : 4;
+        const dropPct = getTowerDropChancePct(fl);
+        let droppedId = null;
+        if (Math.random() * 100 < dropPct) {
+          droppedId = TOWER_DROP_IDS[Math.floor(Math.random() * TOWER_DROP_IDS.length)];
+          multiverseSave.unlocked[droppedId] = true;
+          multiverseSave.stars[droppedId] = (multiverseSave.stars[droppedId] || 0) + 1;
+          if (typeof xmasPassSave === 'object') xmasPassSave.unlockedBackup[droppedId] = true;
+        }
+        multiverseSave.gems = (multiverseSave.gems || 0) + gemGain;
+        multiverseSave.souls = (multiverseSave.souls || 0) + soulGain;
+        if (fl >= v20Meta.towerFloor && v20Meta.towerFloor < 100) v20Meta.towerFloor = fl + 1;
+        tryDropVariantBall(`Infinity Tower P${fl}`);
+        saveV20Meta();
+        saveMultiverseData();
+        state.running = false;
+        openTowerVictoryModal(fl, gemGain, soulGain, dropPct, droppedId);
+        return;
+      }
+      if (isVictory && state.hp > 0) {
+        tryDropVariantBall((state.diff && state.diff.label) || 'Wygrana');
+      }
+      resetMinigamesState(true);
+      return _origEnd20.apply(this, arguments);
+    };
+  }
+
+  // --- C. OKNO WARIANTÓW POSTACI (ZA 1 🔮 VARIANT BALL!) ---
+  function openVariantsModal() {
+    let m = document.getElementById('v20-talent-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'v20-talent-modal';
+      m.className = 'hidden fixed inset-0 bg-black/85 flex items-start justify-center p-3 z-50 overflow-y-auto';
+      document.body.appendChild(m);
+      m.addEventListener('click', (e) => { if (e.target === m) m.classList.add('hidden'); });
+    }
+    const balls = Math.floor(v20Meta.variantBalls || 0);
+    const ownedHeroes = Object.keys((multiverseSave && multiverseSave.unlocked) || {}).filter(id => multiverseSave.unlocked[id] && HEROES[id]);
+    if (!v21SelectedVarHeroId || !ownedHeroes.includes(v21SelectedVarHeroId)) {
+      v21SelectedVarHeroId = ownedHeroes[0] || '';
+    }
+
+    m.innerHTML = `
+      <div class="rounded-2xl max-w-2xl w-full p-5 mt-4 mb-8 bg-slate-950 border-2 border-amber-400 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div>
+            <h3 class="font-jjk text-lg font-black text-amber-300">✨ WARIANTY POSTACI (8 RODZAJÓW)</h3>
+            <p class="text-[11px] text-slate-300">Twoje Variant Balls: <strong class="text-fuchsia-300 text-sm">${balls} 🔮</strong> • Koszt: <strong>1 🔮 za spin</strong> (1% szans z wygranej trybów lub co 5 fal Endless / Boss Rush!)</p>
+          </div>
+          <button id="btn-close-v20-tal" type="button" class="text-slate-400 hover:text-white text-xl font-black">✕</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${VARIANT_KEYS.map(k => {
+            const vd = VARIANT_DEFS[k];
+            return `
+              <div class="p-2.5 rounded-xl bg-slate-900 border flex items-center justify-between gap-2" style="border-color:${vd.border}">
+                <div>
+                  <span class="inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase" style="background:${vd.bg};color:${vd.text}">${vd.label}</span>
+                  <div class="text-[10px] text-slate-300 mt-1">${vd.desc}</div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-900 border border-fuchsia-400/60 space-y-2.5">
+          <div class="font-black text-xs text-fuchsia-300 uppercase">🔮 Zakręć Wariantem (1 Variant Ball za spin!)</div>
+          <div class="flex gap-2 flex-wrap">
+            <select id="v20-var-hero-sel" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-white">
+              ${ownedHeroes.map(id => `<option value="${id}" ${id === v21SelectedVarHeroId ? 'selected' : ''}>${HEROES[id].name} [${(v20Meta.variants[id] || 'brak').toUpperCase()}]</option>`).join('')}
+            </select>
+            <button id="btn-v20-roll-var" type="button" ${balls < 1 || !ownedHeroes.length ? 'disabled' : ''} class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-fuchsia-500 to-amber-400 hover:brightness-110 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs uppercase">🔮 Spin (1 Variant Ball)</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('btn-close-v20-tal')?.addEventListener('click', () => m.classList.add('hidden'));
+    const varSel = document.getElementById('v20-var-hero-sel');
+    if (varSel) {
+      varSel.value = v21SelectedVarHeroId;
+      varSel.addEventListener('change', () => { v21SelectedVarHeroId = varSel.value; });
+    }
+    document.getElementById('btn-v20-roll-var')?.addEventListener('click', () => {
+      const hid = v21SelectedVarHeroId || (document.getElementById('v20-var-hero-sel')?.value);
+      if (!hid || (v20Meta.variantBalls || 0) < 1) return;
+      v20Meta.variantBalls -= 1;
+      const picked = VARIANT_KEYS[Math.floor(Math.random() * VARIANT_KEYS.length)];
+      v20Meta.variants[hid] = picked;
+      saveV20Meta();
+      refreshAllVariantBadgesUI();
+      try { sfx.playDomain(); } catch (e) {}
+      showBanner(`🔮 VARIANT SPIN: ${HEROES[hid].name} otrzymał [${VARIANT_DEFS[picked].label}]!`);
+      openVariantsModal();
+    });
+    m.classList.remove('hidden');
+  }
+
+  // --- SANDBOX MENU WYBIERANIA ENEMIES I UNITÓW Z IKONAMI 2D + WYSZUKIWANIEM! ---
+  function updateSandboxQuickLabels() {
+    const eLbl = document.getElementById('sb-cur-enemy-name');
+    if (eLbl) {
+      const en = typeof ENEMY_TYPES === 'object' && ENEMY_TYPES[MG.sandboxSelectedEnemy];
+      eLbl.textContent = (en && en.name) || MG.sandboxSelectedEnemy;
+    }
+    const uLbl = document.getElementById('sb-cur-unit-name');
+    if (uLbl) {
+      const h = typeof HEROES === 'object' && HEROES[MG.sandboxSelectedUnit];
+      uLbl.textContent = (h && h.name) || MG.sandboxSelectedUnit;
+    }
+  }
+
+  function openSandboxPickerModal(kind) {
+    // kind: 'enemy' | 'unit'
+    let m = document.getElementById('sb-picker-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'sb-picker-modal';
+      m.className = 'hidden fixed inset-0 bg-black/85 flex items-start justify-center p-3 z-50 overflow-y-auto';
+      document.body.appendChild(m);
+      m.addEventListener('click', (e) => { if (e.target === m) m.classList.add('hidden'); });
+    }
+
+    const isUnit = (kind === 'unit');
+    m.innerHTML = `
+      <div class="rounded-2xl max-w-4xl w-full p-4 sm:p-5 mt-3 mb-8 bg-slate-950 border-2 ${isUnit ? 'border-cyan-400' : 'border-rose-400'} shadow-2xl space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2 gap-2">
+          <h3 class="font-jjk text-lg font-black ${isUnit ? 'text-cyan-300' : 'text-rose-300'}">${isUnit ? '🗼 SANDBOX — WYBIERZ UNITA (IKONY + SZUKAJ)' : '👾 SANDBOX — WYBIERZ ENEMY / BOSSA (IKONY + SZUKAJ)'}</h3>
+          <button id="btn-close-sb-picker" type="button" class="text-slate-400 hover:text-white text-xl font-black">✕</button>
+        </div>
+        <input id="sb-picker-search" type="text" placeholder="🔍 Szukaj po nazwie lub rzadkości..." class="w-full bg-slate-900 border-2 border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs font-bold text-white outline-none">
+        <div id="sb-picker-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[62vh] overflow-y-auto pr-1"></div>
+      </div>
+    `;
+    document.getElementById('btn-close-sb-picker')?.addEventListener('click', () => m.classList.add('hidden'));
+
+    const grid = document.getElementById('sb-picker-grid');
+    const searchInp = document.getElementById('sb-picker-search');
+
+    function renderGrid(filterText = '') {
+      const q = (filterText || '').trim().toLowerCase();
+      grid.innerHTML = '';
+
+      if (isUnit) {
+        const list = Object.values(HEROES || {}).filter(h => {
+          if (!h || !h.id || !h.name) return false;
+          if (!q) return true;
+          return h.name.toLowerCase().includes(q) || (h.rarity || '').toLowerCase().includes(q) || h.id.toLowerCase().includes(q);
+        });
+        list.forEach((h, idx) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 hover:border-cyan-400 flex flex-col items-center text-center gap-1.5 transition';
+          const cvId = `sb-u-cv-${idx}`;
+          card.innerHTML = `
+            <canvas id="${cvId}" width="52" height="52" class="w-[52px] h-[52px] rounded-full bg-slate-950 border border-slate-700"></canvas>
+            <div class="font-black text-xs text-white leading-tight">${h.name}</div>
+            <div class="text-[9px] font-bold text-amber-300 uppercase">${h.rarity || 'Common'} • DMG ${h.damage}</div>
+          `;
+          card.addEventListener('click', () => {
+            MG.sandboxSelectedUnit = h.id;
+            updateSandboxQuickLabels();
+            m.classList.add('hidden');
+            if (typeof startPlacingHero === 'function') {
+              startPlacingHero(h.id);
+              showBanner(`📍 SANDBOX: Kliknij GDZIE CHCESZ na mapie, aby postawić ${h.name}!`);
+            }
+          });
+          grid.appendChild(card);
+          if (typeof drawHeroPortrait === 'function') {
+            const cv = document.getElementById(cvId);
+            if (cv) {
+              const c = cv.getContext('2d');
+              c.save(); c.translate(26, 26); c.scale(1.1, 1.1);
+              try { drawHeroPortrait(c, h.id, 1, true); } catch (e) {}
+              c.restore();
+            }
+          }
+        });
+      } else {
+        const list = Object.entries(ENEMY_TYPES || {}).filter(([id, en]) => {
+          if (!en) return false;
+          if (!q) return true;
+          return (en.name || '').toLowerCase().includes(q) || id.toLowerCase().includes(q);
+        });
+        list.forEach(([id, en]) => {
+          const isBoss = id.includes('boss_') || !!en.isBoss;
+          const col = en.color || (isBoss ? '#ef4444' : '#38bdf8');
+          const iconEmoji = id.includes('f1_') || id.includes('f2_') ? '🐻' : id.includes('gd_') ? '🟨' : id.includes('astro_') ? '🚽' : isBoss ? '💀' : '👾';
+          const card = document.createElement('div');
+          card.className = `p-2.5 rounded-xl bg-slate-900 border-2 ${isBoss ? 'border-rose-500/70' : 'border-slate-700'} flex flex-col items-center text-center gap-1.5`;
+          card.innerHTML = `
+            <div class="w-12 h-12 rounded-full flex items-center justify-center text-2xl border-2 shadow" style="background:${col}33;border-color:${col}">${iconEmoji}</div>
+            <div class="font-black text-xs text-white leading-tight">${en.name || id}</div>
+            <div class="text-[9px] text-slate-300">HP: ${en.hp || '?'} ${isBoss ? '• 💀 BOSS' : ''}</div>
+            <div class="flex gap-1 w-full pt-1">
+              <button data-sp-cnt="1" type="button" class="flex-1 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-black text-[10px]">+1x</button>
+              <button data-sp-cnt="10" type="button" class="flex-1 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[10px]">+10x</button>
+              <button data-sp-cnt="50" type="button" class="flex-1 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-black text-[10px]">+50x</button>
+            </div>
+          `;
+          card.querySelectorAll('button[data-sp-cnt]').forEach(sb => {
+            sb.addEventListener('click', () => {
+              MG.sandboxSelectedEnemy = id;
+              updateSandboxQuickLabels();
+              const cnt = Number(sb.dataset.spCnt) || 1;
+              if (typeof spawnEnemy === 'function') {
+                for (let i = 0; i < cnt; i++) {
+                  setTimeout(() => { if (state.running) spawnEnemy(id); }, i * 45);
+                }
+              }
+              showBanner(`🧪 SANDBOX: Zespawnowano ${cnt}x ${en.name || id}!`);
+            });
+          });
+          grid.appendChild(card);
+        });
+      }
+    }
+
+    searchInp?.addEventListener('input', () => renderGrid(searchInp.value));
+    renderGrid('');
+    m.classList.remove('hidden');
+    setTimeout(() => searchInp?.focus(), 40);
+  }
+
+  function openMapSwitcherModal() {
+    if (MG.mode === 'tower') {
+      showBanner('🔒 Na Infinity Tower nie można ręcznie zmieniać mapy — zmienia się sama co piętro!');
+      return;
+    }
+    let m = document.getElementById('mg-map-swap-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'mg-map-swap-modal';
+      m.className = 'hidden fixed inset-0 bg-black/80 flex items-center justify-center p-3 z-50';
+      document.body.appendChild(m);
+      m.addEventListener('click', (e) => { if (e.target === m) m.classList.add('hidden'); });
+    }
+    m.innerHTML = `
+      <div class="rounded-2xl max-w-md w-full p-4 bg-slate-950 border-2 border-cyan-400 shadow-2xl space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <h3 class="font-jjk text-base font-black text-cyan-300">🗺️ ZMIEŃ MAPĘ</h3>
+          <button id="btn-close-map-swap" type="button" class="text-slate-400 hover:text-white font-black">✕</button>
+        </div>
+        <div class="grid grid-cols-1 gap-2">
+          ${AVAILABLE_MAPS_V21.map(mp => `
+            <button data-swap-map="${mp.id}" type="button" class="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border ${MG.selectedMapChoice === mp.id ? 'border-amber-400 text-amber-200' : 'border-slate-700 text-white'} font-black text-xs text-left">
+              ${mp.label}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    document.getElementById('btn-close-map-swap')?.addEventListener('click', () => m.classList.add('hidden'));
+    m.querySelectorAll('button[data-swap-map]').forEach(b => {
+      b.addEventListener('click', () => {
+        applyChosenMapToState(b.dataset.swapMap);
+        m.classList.add('hidden');
+        showBanner(`🗺️ Zmieniono mapę na: ${b.textContent.trim()}!`);
+      });
+    });
+    m.classList.remove('hidden');
+  }
+
+  function openMinigamesModal() {
+    let m = document.getElementById('minigames-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'minigames-modal';
+      m.className = 'hidden fixed inset-0 bg-black/85 flex items-start justify-center p-3 z-50 overflow-y-auto';
+      document.body.appendChild(m);
+      m.addEventListener('click', (e) => { if (e.target === m) m.classList.add('hidden'); });
+    }
+    const fl = v20Meta.towerFloor || 1;
+    const mod = getTowerModifierForFloor(fl);
+    const pct = getTowerDropChancePct(fl);
+
+    m.innerHTML = `
+      <div class="rounded-2xl max-w-3xl w-full p-5 mt-4 mb-8 bg-slate-950 border-2 border-cyan-400 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div>
+            <h3 class="font-jjk text-lg font-black text-cyan-300">🎮 MINIGAMES — SPECJALNE TRYBY GRY</h3>
+            <p class="text-[11px] text-slate-400">Wybierz mapę i tryb: Draft (co 5 fal), Reverse TD (Pod Mapę + Limity AI), Infinity Tower lub Sandbox (Ikony + Szukaj)!</p>
+          </div>
+          <button id="btn-close-minigames" type="button" class="text-slate-400 hover:text-white text-xl font-black">✕</button>
+        </div>
+
+        <div class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-900 border border-cyan-500/50">
+          <span class="text-xs font-black text-cyan-300 uppercase">🗺️ Wybierz Mapę:</span>
+          <select id="mg-map-select" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white">
+            ${AVAILABLE_MAPS_V21.map(mp => `<option value="${mp.id}" ${mp.id === MG.selectedMapChoice ? 'selected' : ''}>${mp.label}</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button data-mg-start="draft" type="button" class="p-4 rounded-xl bg-slate-900 hover:bg-slate-800 border-2 border-amber-400/80 text-left space-y-1 transition">
+            <div class="font-black text-sm text-amber-300">🎲 TOWER DRAFT ENDLESS (∞ • CO 5 FAL)</div>
+            <div class="text-[11px] text-slate-300">Tryb Endless ∞ • Lepsze nagrody Endlessa co 5 i 10 fal (Gemy, Dusze, Coiny, +7 Pass XP, 1% Variant Ball) • EQ zablokowane 🔒!</div>
+          </button>
+          <button data-mg-start="reverse" type="button" class="p-4 rounded-xl bg-slate-900 hover:bg-slate-800 border-2 border-rose-400/80 text-left space-y-1 transition">
+            <div class="font-black text-sm text-rose-300">🔄 REVERSE TD (HARD • POD MAPĘ)</div>
+            <div class="text-[11px] text-slate-300">AI stawia jednostki pod wybraną mapę (limit: 1 Secret, 1 Mysterious, 2 Mythic)! Wysyłaj potężnych bossów z dolnego paska!</div>
+          </button>
+          <button data-mg-start="tower" type="button" class="p-4 rounded-xl bg-slate-900 hover:bg-slate-800 border-2 border-purple-400/80 text-left space-y-1 transition">
+            <div class="font-black text-sm text-purple-300">🗼 INFINITY TOWER (PIĘTRO ${fl} / 100 • 20 FAL)</div>
+            <div class="text-[11px] text-slate-300">Auto-zmiana mapy i wrogów co piętro (zakaz zmiany mapy) • Modyfikator: <strong>${mod.name}</strong> • Drop 1 z 4: <strong class="text-amber-300">${pct}%</strong>!</div>
+          </button>
+          <button data-mg-start="sandbox" type="button" class="p-4 rounded-xl bg-slate-900 hover:bg-slate-800 border-2 border-emerald-400/80 text-left space-y-1 transition">
+            <div class="font-black text-sm text-emerald-300">🧪 CUSTOM SANDBOX (IKONY + SZUKAJ!)</div>
+            <div class="text-[11px] text-slate-300">Menu wyboru każdego Enemy i każdego Unita z ikonami 2D i wyszukiwarką + stawianie gdzie chcesz!</div>
+          </button>
+        </div>
+      </div>
+    `;
+    document.getElementById('btn-close-minigames')?.addEventListener('click', () => m.classList.add('hidden'));
+    m.querySelectorAll('button[data-mg-start]').forEach(b => {
+      b.addEventListener('click', () => startMinigameMode(b.dataset.mgStart));
+    });
+    m.classList.remove('hidden');
+  }
+
+  function mountV20MinigamesAndTalentsUI() {
+    const brBtn = document.getElementById('btn-start-boss-rush');
+    if (brBtn && !document.getElementById('btn-open-minigames')) {
+      const wrap = document.createElement('div');
+      wrap.className = 'pt-2 grid grid-cols-1 sm:grid-cols-3 gap-2';
+      wrap.innerHTML = `
+        <button id="btn-open-minigames" type="button" class="sm:col-span-2 p-3 rounded-2xl bg-gradient-to-r from-cyan-950 via-indigo-950 to-purple-950 hover:brightness-115 border-2 border-cyan-400/85 text-left flex items-center justify-between gap-2 shadow-xl transition">
+          <div>
+            <div class="font-jjk font-black text-sm text-cyan-200">🎮 MINIGAMES (4 TRYBY + WYBÓR MAPY)</div>
+            <div class="text-[10px] text-slate-300">Tower Draft • Reverse TD (Pod Mapę) • Infinity Tower (100) • Sandbox</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-cyan-400 text-slate-950 font-black text-[10px] uppercase">OTWÓRZ</span>
+        </button>
+        <button id="btn-open-talents-lobby" type="button" class="p-3 rounded-2xl bg-gradient-to-r from-amber-950 to-fuchsia-950 hover:brightness-115 border-2 border-amber-400/85 text-left flex items-center justify-between gap-2 shadow-xl transition">
+          <div>
+            <div class="font-jjk font-black text-sm text-amber-300">🔮 WARIANTY</div>
+            <div class="text-[10px] text-slate-300">1 Variant Ball / Spin</div>
+          </div>
+        </button>
+      `;
+      (brBtn.parentElement || brBtn).after(wrap);
+      document.getElementById('btn-open-minigames')?.addEventListener('click', openMinigamesModal);
+      document.getElementById('btn-open-talents-lobby')?.addEventListener('click', openVariantsModal);
+    }
+
+    const upLogBtn = document.getElementById('btn-open-updatelog');
+    if (upLogBtn && !document.getElementById('btn-hud-talents')) {
+      const tb = document.createElement('button');
+      tb.id = 'btn-hud-talents';
+      tb.title = 'Warianty Postaci (1 🔮 Variant Ball za spin • 1% z wygranej / co 5 fal Endless & Boss Rush)';
+      tb.className = 'flex items-center gap-1 bg-fuchsia-950 hover:bg-fuchsia-900 border border-fuchsia-400/70 px-2 py-1.5 rounded-xl text-[11px] font-black text-fuchsia-200 shadow';
+      tb.textContent = '🔮 Warianty';
+      upLogBtn.after(tb);
+      tb.addEventListener('click', openVariantsModal);
+    }
+
+    const cw = document.getElementById('canvas-wrapper');
+    if (cw && !document.getElementById('mg-sandbox-bar')) {
+      const mapBtn = document.createElement('button');
+      mapBtn.id = 'mg-map-swap-btn';
+      mapBtn.type = 'button';
+      mapBtn.className = 'hidden absolute top-2 right-2 z-20 px-2.5 py-1 rounded-lg bg-slate-950/95 hover:bg-slate-800 border border-cyan-400 text-cyan-200 text-[10px] font-black shadow-lg';
+      mapBtn.textContent = '🗺️ Zmień Mapę';
+      cw.appendChild(mapBtn);
+      mapBtn.addEventListener('click', openMapSwitcherModal);
+
+      // Pasek SANDBOX z przyciskami do Menu z Ikonami & Wyszukiwaniem!
+      const sb = document.createElement('div');
+      sb.id = 'mg-sandbox-bar';
+      sb.className = 'hidden absolute bottom-2 left-2 z-20 flex items-center gap-1.5 flex-wrap p-1.5 rounded-xl bg-slate-950/95 border-2 border-emerald-400 shadow-xl text-[10px] font-black max-w-[96%]';
+      sb.innerHTML = `
+        <span class="text-emerald-300 px-1">🧪 SANDBOX:</span>
+        <button id="sb-open-enemy-menu" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white">👾 Wybierz Enemy (<span id="sb-cur-enemy-name">Jogo</span>)</button>
+        <button data-sb-qcnt="1" type="button" class="px-2 py-1 rounded bg-sky-600 text-white">+1x</button>
+        <button data-sb-qcnt="10" type="button" class="px-2 py-1 rounded bg-amber-500 text-slate-950">+10x</button>
+        <button id="sb-open-unit-menu" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950">🗼 Wybierz Unit (<span id="sb-cur-unit-name">Gojo</span>)</button>
+        <button id="sb-clear-e" type="button" class="px-2 py-1 rounded bg-slate-800 text-slate-200">🧹 Wyczyść</button>
+      `;
+      cw.appendChild(sb);
+      document.getElementById('sb-open-enemy-menu')?.addEventListener('click', () => openSandboxPickerModal('enemy'));
+      document.getElementById('sb-open-unit-menu')?.addEventListener('click', () => openSandboxPickerModal('unit'));
+      sb.querySelectorAll('button[data-sb-qcnt]').forEach(b => {
+        b.addEventListener('click', () => {
+          const cnt = Number(b.dataset.sbQcnt) || 1;
+          if (typeof spawnEnemy === 'function') {
+            for (let i = 0; i < cnt; i++) {
+              setTimeout(() => { if (state.running) spawnEnemy(MG.sandboxSelectedEnemy); }, i * 45);
+            }
+          }
+        });
+      });
+      document.getElementById('sb-clear-e')?.addEventListener('click', () => { state.enemies = []; state.spawnQueue = []; });
+
+      const rb = document.createElement('div');
+      rb.id = 'mg-reverse-bar';
+      rb.className = 'hidden absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/95 border-2 border-rose-400 shadow-xl text-xs font-black';
+      rb.innerHTML = `<span id="mg-rev-ai-hp" class="text-rose-300">Baza AI: 300/300 HP</span><span class="text-slate-400 text-[10px]">• Limity AI: 1 Sec / 1 Mys / 2 Myt</span>`;
+      cw.appendChild(rb);
+
+      const tb = document.createElement('div');
+      tb.id = 'mg-tower-banner';
+      tb.className = 'hidden absolute top-2 left-1/2 -translate-x-1/2 z-20 px-3.5 py-1 rounded-lg bg-purple-950/95 border-2 border-purple-400 text-purple-200 text-[11px] font-black shadow-xl text-center';
+      cw.appendChild(tb);
+    }
+    refreshAllVariantBadgesUI();
+  }
+  setTimeout(mountV20MinigamesAndTalentsUI, 800);
+
+  console.log('%c✨ PATCHER v28: INFINITY TOWER AUTO-ZMIANA MAPY I WROGÓW (BEZ ZMIANY MAPY) • TOWER DRAFT ENDLESS (∞) Z LEPSZYMI NAGRODAMI ENDLESSA! (ROBLOX 3D v4 PRO: 1:1 z 2D • Ozdobiona Mapa • Brak Q/E) (Roblox 3D v2: Chodzenie Graczem WASD+Spacja • Skybox & Mapa • Foxy, Chica, Curses, Astro Toilets 3D)! ZAŁADOWANY (FIX wyboru trybu Online: brak difficulty dla Christmas Event i osobny Multiverse Boss Rush)! (Swing tylko u Titan TV 2.5 • Nerf Coinów Passa 7k VIP / 2k Free • Przyciski & Scroll Karnetu) (Gładkie modele 3 postaci + Pełna animacja tańca!) (FIX klikania XMAS PASS) (FIX Rudolph Sleigh Lag • Animacje Ataków & Mocy dla KAŻDEJ Postaci: Sword Swing, Titan TV Sword TP, Fuga Fire Arrow, Domain Hand Sign!) (Clean Patch na bazie index_4.html) ZAŁADOWANY! FIX zapisu Xmas Coins • 30 Tierów (Free + VIP 25k) • Rudolph Withered Bonnie • Christmas Titan TV Man • 1x1x1x1 Christmas!', 'color:#fde047;font-weight:bold');
 })();
 </script>
-<!-- CHRISTMAS_PASS_V18_END -->
+<!-- CHRISTMAS_PASS_V28_END -->
 </body>
 </html>
