@@ -48134,12 +48134,31 @@ aside, #inspector-panel {
 <script id="drops-update-v45">
 (function () {
   // =========================================================================
-  // DELTA PATCH v45 (OD WERSJI v44.1 — ZERO DUPLIKATÓW!):
-  // 1. KRWINKI (KREW DO SUS TRIO): CO KAŻDY WAVE NA DRAFCIU I INFINITY TOWER 50% SZANSY NA +1 🩸!
-  // 2. SUSY CAMERA: MOŻE DROPNĄĆ WSZĘDZIE (WSZYSTKIE SUMMONY/CRATE'Y + FALE/WYGRANE) Z SZANSĄ 0.01%!
+  // DELTA PATCH v45.1 (OD WERSJI v44.1/v45 — ZERO DUPLIKATÓW!):
+  // 1. USUNIĘTO CRAFTING SUSY CAMERA — DA SIĘ GO ZDOBYĆ WYŁĄCZNIE Z DROPU 0.01% WSZĘDZIE!
+  // 2. KRWINKI (KREW DO SUS TRIO): CO KAŻDY WAVE NA DRAFCIU I INFINITY TOWER 50% SZANSY NA +1 🩸!
+  // 3. SUSY CAMERA: DROP 0.01% WSZĘDZIE (WSZYSTKIE SUMMONY/CRATE'Y + FALE + WYGRANE)!
   // =========================================================================
   const V43_KEY = 'jjk_fnaf_v43_sus_trio';
   const V44_KEY = 'jjk_fnaf_v44_susy_camera';
+
+  // Trwałe ukrycie i usunięcie karty Craftingu Susy Camera (nawet jeśli v44.1 spróbuje ją ponownie dodać!)
+  if (!document.getElementById('v45-hide-susy-craft-style')) {
+    const st = document.createElement('style');
+    st.id = 'v45-hide-susy-craft-style';
+    st.textContent = '#v44-susy-craft-card { display: none !important; }';
+    document.head.appendChild(st);
+  }
+  function purgeSusyCraftCard() {
+    const el = document.getElementById('v44-susy-craft-card');
+    if (el) el.remove();
+  }
+  purgeSusyCraftCard();
+
+  if (typeof HEROES === 'object' && HEROES.susy_camera) {
+    HEROES.susy_camera.technique = 'SUS RARITY (TYLKO DROP 0.01% WSZĘDZIE • 500 CE • 26 969 DPS MAX) • Passive (co 10s • RNG 5/10/15%): Wkurza się (czerwona głowa), odlatuje i znika! • Astro Claw Catch • Wezwanie Tatusia (30s + Wybuch!) • Gangnam Style';
+    HEROES.susy_camera.desc = 'SUS (Pod Forbidden • TYLKO DROP 0.01% WSZĘDZIE — Summony, Crates, Fale, Wygrane • 500 CE • 26 969 DPS MAX): Titan Cameraman bez prawej ręki z Astro Clawem na kroczu!';
+  }
 
   function addSusBloodV45(amt) {
     if (!amt || amt <= 0) return 0;
@@ -48196,7 +48215,6 @@ aside, #inspector-panel {
       const mode = (window.MINIGAMES_V20 && window.MINIGAMES_V20.mode) || null;
       if (mode === 'sandbox') return;
 
-      // Wykrycie zakończenia fali (przejście waveActive: true -> false lub skok fali w górę)
       const waveFinished = (prevActive && !state.waveActive && prevWave > 0 && state._v45LastWaveRewarded !== prevWave)
         || (state.wave > prevWave && prevWave > 0 && state._v45LastWaveRewarded !== prevWave);
 
@@ -48234,8 +48252,9 @@ aside, #inspector-panel {
     };
   }
 
-  // 4. Zaktualizuj napis w karcie Craftingu Sus Trio ("50%/wave Draft & Tower")
-  function updateSusTrioBloodLabelV45() {
+  // 4. Usuń kartę Craftingu Susy Camera i zaktualizuj opis Krwi w karcie Sus Trio!
+  function cleanCraftTabV45() {
+    purgeSusyCraftCard();
     const card = document.getElementById('v43-sus-trio-craft-card');
     if (!card) return;
     card.querySelectorAll('span').forEach(sp => {
@@ -48246,11 +48265,31 @@ aside, #inspector-panel {
   }
   document.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('#tab-btn-craft, #overlay-btn-craft') : null;
-    if (b) setTimeout(updateSusTrioBloodLabelV45, 340);
+    if (b) {
+      setTimeout(cleanCraftTabV45, 120);
+      setTimeout(cleanCraftTabV45, 360);
+    }
   }, true);
-  setTimeout(updateSusTrioBloodLabelV45, 1300);
+  setTimeout(cleanCraftTabV45, 1300);
 
-  console.log('%c🩸🦀 DELTA PATCH v45: KRWINKI (50%/WAVE NA DRAFCIU I TOWERZE) & SUSY CAMERA (0.01% DROP WSZĘDZIE)!', 'color:#14b8a6;font-weight:bold;');
+
+  // 5. PRZENIESIENIE BEAR5 DO RZADKOŚCI SUS (zielono-niebieska pod Forbidden!)
+  function moveBear5ToSusRarity() {
+    if (typeof HEROES === 'object' && HEROES.bear5) {
+      HEROES.bear5.rarity = 'Sus';
+      HEROES.bear5.maxPlace = 1;
+      if (HEROES.bear5.technique) HEROES.bear5.technique = HEROES.bear5.technique.replace(/FORBIDDEN/gi, 'SUS');
+      if (HEROES.bear5.desc) HEROES.bear5.desc = HEROES.bear5.desc.replace(/FORBIDDEN/gi, 'SUS');
+    }
+  }
+  moveBear5ToSusRarity();
+  setTimeout(() => {
+    moveBear5ToSusRarity();
+    if (typeof buildIndexGrid === 'function') buildIndexGrid();
+    if (typeof buildShop === 'function') buildShop();
+  }, 1350);
+
+  console.log('%c🦀🐻 DELTA PATCH v45.2: BEAR5 -> SUS RARITY, SUSY CAMERA TYLKO DROP 0.01% & KRWINKI 50%/WAVE!: SUSY CAMERA TYLKO DROP 0.01% (BEZ CRAFTINGU) + KRWINKI 50%/WAVE DRAFT & TOWER!', 'color:#14b8a6;font-weight:bold;');
 })();
 </script>
 <!-- DROPS_UPDATE_V45_END -->
