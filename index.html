@@ -2074,7 +2074,7 @@ aside, #inspector-panel {
                                 <div class="flex justify-between items-center text-violet-300"><span>• Hover (Octagon Prism) <span class="text-[9px] px-1.5 rounded bg-violet-950 font-bold">EPIC</span></span><span class="font-bold">40%</span></div>
                                 <div class="flex justify-between items-center text-amber-300"><span>• Trick (Void Tunnel Cube) <span class="text-[9px] px-1.5 rounded bg-amber-950 font-bold">LEGENDARY</span></span><span class="font-bold">4.375%</span></div>
                                 <div class="flex justify-between items-center text-rose-400 font-extrabold"><span>• wPopoff (0.5%) / Zoink (0.1%) <span class="text-[9px] px-1.5 rounded bg-rose-950 text-amber-200 font-bold">MYTHIC</span></span><span>0.6%</span></div>
-                                <div class="flex justify-between items-center text-cyan-300 font-extrabold sm:col-span-2"><span>• Doggie <span class="text-[9px] px-1.5 rounded bg-cyan-950 text-cyan-200 font-bold">SECRET</span></span><span>0.025%</span></div>
+                                <div class="flex justify-between items-center text-cyan-300 font-extrabold sm:col-span-2"><span>• Doggie (Buff • 225 CE • 3 Moce) <span class="text-[9px] px-1.5 rounded bg-cyan-950 text-cyan-200 font-bold">SECRET</span></span><span>0.025%</span></div>
                             </div>
                         </div>
 
@@ -4309,6 +4309,7 @@ aside, #inspector-panel {
                     if (parsed.baldi_wiped_v2) {
                         multiverseSave.baldi_wiped_v2 = true;
                     }
+                    if (parsed.v27Quests && typeof parsed.v27Quests === 'object') { multiverseSave.v27Quests = parsed.v27Quests; }
                     if (parsed.fnafQuest && typeof parsed.fnafQuest === 'object') {
                         multiverseSave.fnafQuest = normalizeQuestProgress(parsed.fnafQuest);
                     }
@@ -29406,18 +29407,18 @@ aside, #inspector-panel {
   };
 
   HEROES.spaceuk = {
-    id: 'spaceuk', universe: 'gd', afkOnly: true, rarity: 'Mysterious', name: 'SpaceUK', cost: 2500, maxLevel: 5, maxPlace: 1,
+    id: 'spaceuk', universe: 'gd', afkOnly: true, rarity: 'Mysterious', name: 'SpaceUK', cost: 1750, maxLevel: 5, maxPlace: 1,
     color: '#a855f7', accent: '#22c55e',
     damage: 3000, cooldown: 0.8, range: 300, armorPierce: 1.0,
-    technique: 'Atakuje Słowem (Cheat) • UK NUKE',
-    desc: 'MYSTERIOUS (0.5% z AFK Present): Atakuje Słowem (Cheat). Pasywka — 10% szans przy ataku na słowo UK, które jest NUKE! Można postawić tylko 1 (żadne dodatkowe postawienie nie działa). LVL 5 MAX: 30 000 DPS.',
-    skill1: { name: 'Wheel of Fortune', cd: 25, unlockLvl: 1, desc: 'Respi koło, które kręci się 5s (CD 25s). 5 kolumn po 20%: Niebieski — +25% DMG/-25% CD sobie • Zielony — to samo dla sojuszników + biała korona 15s • Czerwony — Clubstep Monsters (100 RNG, spowalniają) • Żółty — połyka 5 postaci (nie bossy) + tabliczka „Hack" • Pomarańczowy — wysyła wielką szybką kulę z klawiszami klawiatury (10 000 DMG, Piercing)!' },
+    technique: 'Strzela Słowem (Cheat) • Duże pomarańczowe UK (Splash) • Wheel of Fortune',
+    desc: 'MYSTERIOUS (0.5% z AFK Present • 1750 CE • max 1): Strzela Słowem (Cheat). Pasywka — 10% szans przy ataku na duże pomarańczowe słowo UK, które zadaje obrażenia Splash! Żadne dodatkowe postawienie na niego nie działa. LVL 5 MAX: 10 500 DMG / 0.3s = 35 000 DPS.',
+    skill1: { name: 'Wheel of Fortune', cd: 25, unlockLvl: 1, desc: 'Respi koło, które kręci się 5s (CD 25s). 5 kolumn po 20%: Niebieski — +60% DMG / -30% CD sobie + jasnoniebieska korona (15s) • Zielony — to samo dla sojuszników + biała korona (15s) • Czerwony — Clubstep Monster idący po drodze (100 RNG, spowalnia -50%) • Żółty — 5 wirujących napisów Cheats dających mu 100 000 DPS na 5s • Pomarańczowy — szybka kula z klawiszami (100 000 DMG, Piercing).' },
     skill2: { name: '— (brak Mocy 2)', cd: 999, unlockLvl: 99, desc: 'SpaceUK ma tylko jedną Moc.' },
     upgrades: [
       { cost: 3000, dmg: 4500, cd: 0.6, rng: 320, text: 'LVL 2: 4500 DMG / 0.6s (7500 DPS) — Cheat się rozkręca.' },
-      { cost: 4000, dmg: 6000, cd: 0.5, rng: 340, text: 'LVL 3: 6000 DMG / 0.5s (12 000 DPS) — więcej słów, więcej NUKE.' },
-      { cost: 5200, dmg: 7500, cd: 0.4, rng: 360, text: 'LVL 4: 7500 DMG / 0.4s (18 750 DPS) — Cheat bez limitów.' },
-      { cost: 6800, dmg: 9000, cd: 0.3, rng: 380, text: 'LVL 5 MAX: 9000 DMG / 0.3s (30 000 DPS) — ABSOLUTNY MYSTERIOUS!' }
+      { cost: 4000, dmg: 6000, cd: 0.5, rng: 340, text: 'LVL 3: 6000 DMG / 0.5s (12 000 DPS) — więcej słów, więcej UK.' },
+      { cost: 5200, dmg: 8000, cd: 0.4, rng: 360, text: 'LVL 4: 8000 DMG / 0.4s (20 000 DPS) — Cheat bez limitów.' },
+      { cost: 6800, dmg: 10500, cd: 0.3, rng: 380, text: 'LVL 5 MAX: 10 500 DMG / 0.3s (35 000 DPS) — ABSOLUTNY MYSTERIOUS!' }
     ]
   };
 
@@ -29469,26 +29470,27 @@ aside, #inspector-panel {
 
   function resolveWheel(f) {
     const t = f.tower;
-    if (f.res === 0) { // niebieski
+    if (f.res === 0) { // niebieski — +60% DMG / -30% CD sobie, jasnoniebieska korona
       t._wofSelf = 15;
-      spawnFloatingText(t.x, t.y - 52, '🔵 +25% DMG • -25% CD (15s)', '#60a5fa', 1.3);
+      spawnFloatingText(t.x, t.y - 52, '🔵 +60% DMG • -30% CD (15s)', '#60a5fa', 1.3);
       spawnParticles(t.x, t.y, '#3b82f6', 30, 180, 4);
-    } else if (f.res === 1) { // zielony
+    } else if (f.res === 1) { // zielony — to samo dla sojuszników, biała korona
       let n = 0;
       for (const a of state.towers) if (a !== t) { a._wofAlly = 15; n++; spawnParticles(a.x, a.y - 30, '#ffffff', 10, 90, 3); }
-      spawnFloatingText(t.x, t.y - 52, `🟢 SOJUSZNICY (${n}): +25% DMG • -25% CD • 👑`, '#4ade80', 1.3);
-    } else if (f.res === 2) { // czerwony
-      const foes = state.enemies.filter(alive).sort(() => Math.random() - 0.5).slice(0, 2);
-      const spots = foes.length ? foes.map(e => ({ x: e.x, y: e.y })) : [{ x: t.x + rnd(-70, 70), y: t.y + rnd(-70, 70) }];
-      for (const s of spots) fxList().push({ kind: 'monster', x: s.x, y: s.y, t: 0, dur: 20, r: 100 });
-      spawnFloatingText(t.x, t.y - 52, '🔴 CLUBSTEP MONSTERS!', '#f87171', 1.3);
-    } else if (f.res === 3) { // żółty
-      const victims = state.enemies.filter(e => alive(e) && !e.isBoss)
-        .sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y)).slice(0, 5);
-      for (const e of victims) fxList().push({ kind: 'swallow', tower: t, enemy: e, t: 0 });
-      if (victims.length) fxList().push({ kind: 'hack', tower: t, t: 0, delay: 1.0, dur: 12 });
-      spawnFloatingText(t.x, t.y - 52, `🟡 POŁYKA ${victims.length} POSTACI!`, '#facc15', 1.3);
-    } else { // pomarańczowy — wielka szybka kula z klawiszami klawiatury (10 000 DMG Piercing)
+      spawnFloatingText(t.x, t.y - 52, `🟢 SOJUSZNICY (${n}): +60% DMG • -30% CD • 👑 (15s)`, '#4ade80', 1.3);
+    } else if (f.res === 2) { // czerwony — Clubstep Monster idący po drodze (100 RNG, slow -50%)
+      const lanes = getMapLanes();
+      let best = lanes[0], bestD = Infinity;
+      for (const ln of lanes) for (const w of ln) { const d = Math.hypot(w.x - t.x, w.y - t.y); if (d < bestD) { bestD = d; best = ln; } }
+      const st = best[0];
+      fxList().push({ kind: 'monster', x: st.x, y: st.y, lane: best, idx: 1, speed: 60, t: 0, dur: 120, r: 100 });
+      spawnFloatingText(t.x, t.y - 52, '🔴 CLUBSTEP MONSTER (100 RNG • -50% SPEED)!', '#f87171', 1.3);
+    } else if (f.res === 3) { // żółty — 5 napisów Cheats = 100 000 DPS na 5s
+      t._cheatsTimer = 5;
+      fxList().push({ kind: 'cheats', tower: t, t: 0, dur: 5 });
+      spawnParticles(t.x, t.y, '#facc15', 34, 190, 4.5);
+      spawnFloatingText(t.x, t.y - 52, '🟡 CHEATS: 100 000 DPS (5s)!', '#facc15', 1.4);
+    } else { // pomarańczowy — wielka szybka kula z klawiszami (100 000 DMG Piercing)
       const foes = state.enemies.filter(alive).sort((a, b) => (b.distanceTraveled || 0) - (a.distanceTraveled || 0));
       const targetEnemy = foes[0];
       const wps = (targetEnemy && targetEnemy.lane) || (state.map && state.map.waypoints) || [{ x: 0, y: 260 }, { x: 960, y: 260 }];
@@ -29499,25 +29501,26 @@ aside, #inspector-panel {
       fxList().push({
         kind: 'kb_orb', tower: t, x: t.x, y: t.y,
         vx: Math.cos(ang) * 760, vy: Math.sin(ang) * 760,
-        r: 44, dmg: 10000, hitIds: new Set(), t: 0, dur: 2.8
+        r: 44, dmg: 100000, hitIds: new Set(), t: 0, dur: 2.8
       });
       spawnParticles(t.x, t.y, '#f97316', 28, 220, 5);
-      spawnFloatingText(t.x, t.y - 54, '🟠 KULA KLAWISZY (10 000 DMG PIERCING)!', '#fb923c', 1.4);
+      spawnFloatingText(t.x, t.y - 54, '🟠 KULA KLAWISZY (100 000 DMG PIERCING)!', '#fb923c', 1.4);
     }
   }
 
-  function castNuke(tower) {
+  // Pasywka: 10% szans na duże pomarańczowe słowo UK (Splash)
+  function castNuke(tower, target) {
     const dmg = getEffectiveDamage(tower);
+    const cx = target.x, cy = target.y, R = 130;
     let hits = 0;
     for (const e of state.enemies) {
-      if (!alive(e)) continue;
-      damageEnemy(e, dmg * (e.isBoss ? 4 : 10), tower, { pierce: 1, critText: '☢ UK NUKE!', critColor: '#facc15' });
+      if (!alive(e) || Math.hypot(e.x - cx, e.y - cy) > R) continue;
+      damageEnemy(e, dmg * 4, tower, { pierce: 1, critText: 'UK SPLASH!', critColor: '#fb923c' });
       hits++;
     }
-    state.shake = Math.max(state.shake || 0, 14);
-    fxList().push({ kind: 'nuke', x: tower.x, y: tower.y, t: 0, dur: 1.7 });
-    spawnFloatingText(tower.x, tower.y - 56, '☢ „UK" — NUKE! (' + hits + ')', '#facc15', 1.6);
-    showBanner('☢ SPACEUK: SŁOWO „UK" = NUKE! (' + hits + ' trafień)');
+    fxList().push({ kind: 'ukword', x1: tower.x, y1: tower.y, x2: cx, y2: cy, r: R, t: 0, dur: 0.6 });
+    spawnParticles(cx, cy, '#f97316', 18, 160, 4);
+    spawnFloatingText(tower.x, tower.y - 56, 'UK! (' + hits + ')', '#fb923c', 1.4);
   }
 
   // ------------------------------------------------------------
@@ -29531,6 +29534,7 @@ aside, #inspector-panel {
       if (t._wofSelf > 0) t._wofSelf = Math.max(0, t._wofSelf - dt);
       if (t._wofAlly > 0) t._wofAlly = Math.max(0, t._wofAlly - dt);
       if (t._nxShowcase > 0) t._nxShowcase = Math.max(0, t._nxShowcase - dt);
+      if (t._cheatsTimer > 0) t._cheatsTimer = Math.max(0, t._cheatsTimer - dt);
     }
     try { ncProcess(); } catch (err) { console.error('NC split:', err); }
     const list = state.nxfx; if (!list || !list.length) return;
@@ -29541,13 +29545,24 @@ aside, #inspector-panel {
         else if (!f.resolved && f.t >= f.dur) { f.resolved = true; resolveWheel(f); }
         else if (f.resolved && f.t > f.dur + 1.3) done = true;
       } else if (f.kind === 'monster') {
+        if (f.lane) {
+          const tg = f.lane[f.idx];
+          if (!tg) done = true;
+          else {
+            const mdx = tg.x - f.x, mdy = tg.y - f.y, md = Math.hypot(mdx, mdy), stp = f.speed * dt;
+            if (md <= stp) { f.x = tg.x; f.y = tg.y; f.idx++; }
+            else { f.x += mdx / md * stp; f.y += mdy / md * stp; }
+          }
+        }
         for (const e of state.enemies) {
           if (alive(e) && Math.hypot(e.x - f.x, e.y - f.y) <= f.r) {
             e.slowTimer = Math.max(e.slowTimer || 0, 0.3);
             e.slowFactor = Math.max(e.slowFactor || 0, 0.5);
           }
         }
-        done = f.t >= f.dur;
+        done = done || f.t >= f.dur;
+      } else if (f.kind === 'cheats') {
+        done = f.t >= f.dur || !state.towers.includes(f.tower);
       } else if (f.kind === 'swallow') {
         const e = f.enemy;
         if (!alive(e)) done = true;
@@ -29582,7 +29597,7 @@ aside, #inspector-panel {
           if (!alive(e) || f.hitIds.has(e.id)) continue;
           if (Math.hypot(e.x - f.x, e.y - f.y) <= f.r + (e.radius || 16)) {
             f.hitIds.add(e.id);
-            damageEnemy(e, f.dmg, f.tower, { pierce: 1, critText: '⌨️ 10 000!', critColor: '#fb923c' });
+            damageEnemy(e, f.dmg, f.tower, { pierce: 1, critText: '⌨️ 100 000!', critColor: '#fb923c' });
             spawnParticles(e.x, e.y, '#f97316', 10, 140, 3.5);
           }
         }
@@ -29639,22 +29654,23 @@ aside, #inspector-panel {
       for (let k = -1; k <= 1; k++) state.slashes.push({ x: target.x + k * 7, y: target.y - k * 4, angle: tower.angle + k * 0.42, color: '#ef4444', big: true, life: 0.24 });
       spawnParticles(target.x, target.y, '#dc2626', 7, 110, 3);
     } else if (tower.type === 'spaceuk') {
-      if (Math.random() < 0.10) castNuke(tower);
-      else if ((tower.attackCount || 0) % 3 === 0) spawnFloatingText(target.x, target.y - 26, 'CHEAT', '#22c55e', 0.9);
+      fxList().push({ kind: 'cheatword', x1: tower.x, y1: tower.y - 10, x2: target.x, y2: target.y, t: 0, dur: 0.22 });
+      if (Math.random() < 0.10) castNuke(tower, target);
     }
   };
 
   const _getEffectiveDamage = getEffectiveDamage;
   getEffectiveDamage = function (t) {
     let v = _getEffectiveDamage.apply(this, arguments);
-    if (t && (t._wofSelf > 0 || t._wofAlly > 0)) v = Math.round(v * 1.25);
+    if (t && (t._wofSelf > 0 || t._wofAlly > 0)) v = Math.round(v * 1.60);
+    if (t && t._cheatsTimer > 0) v = Math.round(100000 * getEffectiveCooldown(t)); // Cheats: 100 000 DPS
     return v;
   };
   const _getEffectiveCooldown = getEffectiveCooldown;
   getEffectiveCooldown = function (t) {
     let v = _getEffectiveCooldown.apply(this, arguments);
     if (t) {
-      if (t._wofSelf > 0 || t._wofAlly > 0) v *= 0.75;
+      if (t._wofSelf > 0 || t._wofAlly > 0) v *= 0.70;
       if (t._nxShowcase > 0) v *= 0.925;
     }
     return v;
@@ -29857,16 +29873,43 @@ aside, #inspector-panel {
         ctx.save(); ctx.strokeStyle = 'rgba(96,165,250,0.85)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -state.time * 30;
         ctx.beginPath(); ctx.arc(t.x, t.y, 26, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       }
+      if (t._wofSelf > 0) { ctx.save(); ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14; drawCrown(t.x, t.y - 46, '#7dd3fc'); ctx.restore(); }
       if (t._wofAlly > 0) drawCrown(t.x, t.y - 46, '#ffffff');
       if (t._nxShowcase > 0) drawYtIcon(t.x + 20, t.y - 34, 0.6);
     }
     const list = state.nxfx; if (!list) return;
     for (const f of list) {
       if (drawNcFx(f)) continue;
-      if ((f.kind === 'wheel' || f.kind === 'hack' || f.kind === 'swallow' || f.kind === 'yt') && f.tower && !state.towers.includes(f.tower)) continue;
+      if ((f.kind === 'wheel' || f.kind === 'hack' || f.kind === 'swallow' || f.kind === 'yt' || f.kind === 'cheats') && f.tower && !state.towers.includes(f.tower)) continue;
       if (f.kind === 'wheel') drawWheelFx(f);
       else if (f.kind === 'monster') drawMonster(f);
       else if (f.kind === 'hack') drawHackFx(f);
+      else if (f.kind === 'cheats') {
+        ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 20px Inter, sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = '#0f172a';
+        ctx.globalAlpha = Math.max(0, Math.min(1, (f.dur - f.t) / 0.6));
+        for (let k = 0; k < 5; k++) {
+          const ca = f.t * 4.2 + k * (Math.PI * 2 / 5);
+          const cx2 = f.tower.x + Math.cos(ca) * 50, cy2 = f.tower.y + Math.sin(ca) * 32;
+          ctx.fillStyle = k % 2 ? '#facc15' : '#22c55e';
+          ctx.strokeText('Cheats', cx2, cy2); ctx.fillText('Cheats', cx2, cy2);
+        }
+        ctx.restore();
+      } else if (f.kind === 'cheatword') {
+        const p = Math.min(1, f.t / f.dur);
+        ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 12px Inter, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = '#052e16';
+        const wx = f.x1 + (f.x2 - f.x1) * p, wy = f.y1 + (f.y2 - f.y1) * p;
+        ctx.strokeText('Cheat', wx, wy); ctx.fillStyle = '#4ade80'; ctx.fillText('Cheat', wx, wy);
+        ctx.restore();
+      } else if (f.kind === 'ukword') {
+        const p = Math.min(1, f.t / f.dur);
+        ctx.save(); ctx.globalAlpha = Math.max(0, 1 - p * 0.9);
+        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 4 * (1 - p) + 1;
+        ctx.beginPath(); ctx.arc(f.x2, f.y2, 14 + p * f.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 ' + Math.round(34 + p * 22) + 'px Inter, sans-serif';
+        ctx.lineWidth = 6; ctx.strokeStyle = '#431407'; ctx.strokeText('UK', f.x2, f.y2 - p * 18);
+        ctx.fillStyle = '#fb923c'; ctx.fillText('UK', f.x2, f.y2 - p * 18);
+        ctx.restore();
+      }
       else if (f.kind === 'swallow' && alive(f.enemy)) {
         ctx.save(); ctx.strokeStyle = 'rgba(250,204,21,0.7)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
         ctx.beginPath(); ctx.moveTo(f.tower.x, f.tower.y); ctx.lineTo(f.enemy.x, f.enemy.y); ctx.stroke(); ctx.restore();
@@ -30228,7 +30271,7 @@ aside, #inspector-panel {
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="text-[11px] font-black text-amber-200 uppercase"><i class="fa-solid fa-gift mr-1"></i>AFK Present (rośnie sam co 5 min)</div>
-          <div class="text-[10px] text-slate-300">99,5% <strong class="text-amber-300">Nexus</strong> (LEGENDARY, 3000 DPS) • 0,5% <strong class="text-lime-300">SpaceUK</strong> (MYSTERIOUS, 30 000 DPS)</div>
+          <div class="text-[10px] text-slate-300">99,5% <strong class="text-amber-300">Nexus</strong> (LEGENDARY, 3000 DPS) • 0,5% <strong class="text-lime-300">SpaceUK</strong> (MYSTERIOUS, 35 000 DPS)</div>
           <div id="afk-present-result" class="text-[10px] font-bold text-amber-300 mt-0.5"></div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -37341,7 +37384,7 @@ aside, #inspector-panel {
                 e._linguardCd = 0.35;
                 damageEnemy(e, lgDmg, t, { pierce: 1 });
                 e.slowTimer = Math.max(e.slowTimer || 0, 2.0);
-                e.slowFactor = Math.min(e.slowFactor || 1, 0.6); // -40% slow
+                e.slowFactor = Math.max(e.slowFactor || 0, 0.40); // -40% slow
               }
             }
           }
@@ -49005,6 +49048,7 @@ aside, #inspector-panel {
     try { localStorage.setItem(V47_KEY, JSON.stringify(charLvlSave)); } catch (e) {}
   }
   loadV47Save();
+  window.__v47SyncFromStorage = function() { loadV47Save(); syncHeroDefsForCharLevels(); renderV47CharLevelWidgets(); };
 
   function getUnlockedCharLevel(heroId) {
     const cfg = ST_LEVEL_CFG[heroId];
@@ -49966,7 +50010,6 @@ aside, #inspector-panel {
 })();
 </script>
 <!-- ST_CHAR_LEVELS_V47_END -->
-
 <!-- TV_WOMAN_REMODEL_V48_START -->
 <script id="tv-woman-remodel-v48">
 (function () {
@@ -50200,7 +50243,6 @@ aside, #inspector-panel {
 })();
 </script>
 <!-- TV_WOMAN_REMODEL_V48_END -->
-
 <!-- TITAN_DUO_SETTINGS_V49_START -->
 <script id="titan-duo-settings-v49">
 (function () {
@@ -52043,7 +52085,6 @@ aside, #inspector-panel {
 })();
 </script>
 <!-- PLUNGER_LEVELS_V50_END -->
-
 <!-- TSM2_DROPS_V51_START -->
 <script id="tsm2-drops-v51">
 (function () {
@@ -52169,5 +52210,2780 @@ aside, #inspector-panel {
 })();
 </script>
 <!-- TSM2_DROPS_V51_END -->
+<!-- MERGE_UNITS_AUTOUPG_V52_START -->
+<script id="merge-units-autoupg-v52">
+(function () {
+  // =========================================================================
+  // DELTA PATCH v52 (OD WERSJI v51 — ZERO DUPLIKATÓW!):
+  // 1. DOGGIE (GD SECRET) BUFF: 225 CE, max 3, 8750 DPS MAX, Bleed 8.5%/s, Grief +34% (15s), MOC 3: I N J U R Y (6 niebieskich kolców)!
+  // 2. SPACEUK (GD MYSTERIOUS) BUFF: 1750 CE, 35 000 DPS MAX, UK Splash, Wheel +60%/-30%, Kula 100k DMG, Cheats 100k DPS!
+  // 3. VORTROX SHOP FIX: Bronie (Miecz/Łuk/Proca) zmieniają bazowe staty — działają na nie wszystkie buffy, aury i enchanty!
+  // 4. SCYTHES NDJA ANIMACJA ATAKU: Duży wypad do przodu (lunge) + obrót z białymi smugami cięcia!
+  // 5. MENU POSTACI (NA MAPIE) + SYSTEM AUTO-UPGRADE (GLOBALNY + NA POJEDYNCZĄ POSTAĆ + INSPEKTOR)!
+  // =========================================================================
+
+  // -------------------------------------------------------------------------
+  // 1. DOGGIE BUFF (225 CE • MAX 3 • 8750 DPS • 3 MOCE) & SPACEUK BUFF (1750 CE • 35 000 DPS)
+  // -------------------------------------------------------------------------
+  if (typeof HEROES === 'object') {
+    if (HEROES.gd_doggie) {
+      const d = HEROES.gd_doggie;
+      d.rarity = 'Secret';
+      d.cost = 225;
+      d.maxPlace = 3;
+      d.maxLevel = 5;
+      d.damage = 560;
+      d.cooldown = 0.75;
+      d.range = 210;
+      d.technique = 'Get back on grief doggie ("Bro") • Slaungerhouse (8.5%/s) • Grief 97% (+34%) • I N J U R Y';
+      d.desc = 'SECRET (Skrzynka Geometry Dash • 0.025%) — DOGGIE BUFF (225 CE • max 3): Pasywka — atakuje słowami „Get back on grief doggie”, które po wybuchnięciu strzelają słowem „Bro”! 3 Moce: Slaungerhouse (8.5% HP/s bleed), Grief 97% (+34% DMG 15s), I N J U R Y (6 niebieskich kolców). DPS MAX: 8750!';
+      d.skill1 = { name: 'Slaungerhouse (8.5% HP/s Bleed)', cd: 20, unlockLvl: 1, desc: 'Rzuca szarym nożem nakładającym krwawienie 8.5% HP/s przez 10s!' };
+      d.skill2 = { name: 'Grief 97% (+34% DMG • 15s)', cd: 24, unlockLvl: 3, desc: '4 wirujące słowa Grief dają +34% DMG przez 15s!' };
+      d.skill3 = { name: 'I N J U R Y (6 Niebieskich Kolców)', cd: 22, unlockLvl: 4, desc: 'Wystrzeliwuje 6 niebieskich kolców: cofnięcie/stun 1s + -50% slow przez 5s!' };
+      d.upgrades = [
+        { cost: 260,  dmg: 1300, cd: 0.70, rng: 225, text: 'LVL 2: 1300 DMG / 0.7s (1857 DPS).' },
+        { cost: 430,  dmg: 1800, cd: 0.60, rng: 240, text: 'LVL 3: 1800 DMG / 0.6s (3000 DPS) — Odblokowuje Grief 97% (+34% DMG)!' },
+        { cost: 680,  dmg: 2200, cd: 0.50, rng: 255, text: 'LVL 4: 2200 DMG / 0.5s (4400 DPS!) — Odblokowuje I N J U R Y!' },
+        { cost: 1020, dmg: 3500, cd: 0.40, rng: 275, text: 'LVL 5: 3500 DMG / 0.4s (8750 DPS!) — Mistrz Demonlisty!' }
+      ];
+    }
+    if (HEROES.spaceuk) {
+      const s = HEROES.spaceuk;
+      s.cost = 1750;
+      s.maxLevel = 5;
+      s.maxPlace = 1;
+      s.technique = 'Strzela Słowem (Cheat) • Duże pomarańczowe UK (Splash) • Wheel of Fortune (BUFF!)';
+      s.desc = 'MYSTERIOUS (0.5% z AFK Present • 1750 CE • max 1): Strzela Słowem (Cheat). Pasywka — 10% szans przy ataku na duże pomarańczowe słowo UK (Splash)! LVL 5 MAX: 10 500 DMG / 0.3s = 35 000 DPS!';
+      if (Array.isArray(s.upgrades) && s.upgrades.length >= 4) {
+        s.upgrades[2] = { cost: 5200, dmg: 8000,  cd: 0.4, rng: 360, text: 'LVL 4: 8000 DMG / 0.4s (20 000 DPS) — Cheat bez limitów.' };
+        s.upgrades[3] = { cost: 6800, dmg: 10500, cd: 0.3, rng: 380, text: 'LVL 5 MAX: 10 500 DMG / 0.3s (35 000 DPS) — ABSOLUTNY MYSTERIOUS!' };
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 2. VORTROX SHOP FIX (BAZOWE STATY + PEŁNE MNOŻNIKI) + DOGGIE GRIEF +34% + SPACEUK WHEEL +60% / CHEATS 100k DPS!
+  // -------------------------------------------------------------------------
+  if (typeof getEffectiveDamage === 'function') {
+    const _origGed52 = getEffectiveDamage;
+    getEffectiveDamage = function (t) {
+      if (!t) return _origGed52.apply(this, arguments);
+      let v;
+      if (t.type === 'gd_vortrox' && t.vortroxWeapon) {
+        const savedWep = t.vortroxWeapon;
+        const savedDmg = t.damage;
+        t.vortroxWeapon = null;
+        if (savedWep === 'sword') t.damage = 2500;
+        else if (savedWep === 'bow') t.damage = 800;
+        else if (savedWep === 'slingshot') t.damage = 750;
+        try { v = _origGed52.apply(this, arguments); } finally {
+          t.vortroxWeapon = savedWep;
+          t.damage = savedDmg;
+        }
+      } else {
+        v = _origGed52.apply(this, arguments);
+      }
+      if (t.type === 'gd_doggie' && (t.griefSpinTimer || 0) > 0) {
+        v = Math.round(v * (1.34 / 1.05));
+      }
+      if ((t._cheatsTimer || 0) > 0) {
+        v = Math.round(100000 * (typeof getEffectiveCooldown === 'function' ? getEffectiveCooldown(t) : 0.3));
+      }
+      return v;
+    };
+  }
+
+  if (typeof getEffectiveCooldown === 'function') {
+    const _origGec52 = getEffectiveCooldown;
+    getEffectiveCooldown = function (t) {
+      if (!t) return _origGec52.apply(this, arguments);
+      let cd;
+      if (t.type === 'gd_vortrox' && t.vortroxWeapon) {
+        const savedWep = t.vortroxWeapon;
+        const savedCd = t.cooldown;
+        t.vortroxWeapon = null;
+        if (savedWep === 'sword') t.cooldown = 1.0;
+        else if (savedWep === 'bow') t.cooldown = 0.33;
+        else if (savedWep === 'slingshot') t.cooldown = 0.20;
+        try { cd = _origGec52.apply(this, arguments); } finally {
+          t.vortroxWeapon = savedWep;
+          t.cooldown = savedCd;
+        }
+      } else {
+        cd = _origGec52.apply(this, arguments);
+      }
+      return Math.max(0.05, cd);
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // 3. DOGGIE MOCE 1, 2, 3 (BLEED 8.5%/s, GRIEF 15s, I N J U R Y 6 KOLCÓW!)
+  // -------------------------------------------------------------------------
+  const v52Fx = () => (state.v52Fx || (state.v52Fx = []));
+
+  if (typeof activateHeroSkill === 'function') {
+    const _origAct52 = activateHeroSkill;
+    activateHeroSkill = function (tower, slot) {
+      if (tower && tower.type === 'gd_doggie') {
+        const cdKey = 'skill' + slot + 'Cd';
+        if ((tower[cdKey] || 0) > 0) return;
+        const aliveE = (e) => e && e.hp > 0;
+        const enemies = (state.enemies || []).filter(aliveE);
+        if (slot === 1) {
+          if (!enemies.length) return;
+          const tgt = enemies.find(e => Math.hypot(e.x - tower.x, e.y - tower.y) <= getEffectiveRange(tower) + 120) || enemies[0];
+          const d = Math.round(getEffectiveDamage(tower) * 3.8);
+          tgt.pctBleedTimer = Math.max(tgt.pctBleedTimer || 0, 10.0);
+          tgt.pctBleedRate = 0.085;
+          damageEnemy(tgt, d, tower, { pierce: 1.0, critText: '🔪 BLEED 8.5% HP/s!', critColor: '#94a3b8' });
+          spawnFloatingText(tower.x, tower.y - 42, 'SLAUNGERHOUSE (8.5% HP BLEED)!', '#94a3b8', 1.25);
+          tower[cdKey] = 20.0;
+          try { sfx.playUpgrade(); } catch (e) {}
+          if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+          return;
+        }
+        if (slot === 2 && (tower.level || 1) >= 3) {
+          tower.griefSpinTimer = 15.0;
+          spawnFloatingText(tower.x, tower.y - 44, 'GRIEF 97% (+34% DMG • 15s)!', '#facc15', 1.35);
+          tower[cdKey] = 24.0;
+          try { sfx.playDomain(); } catch (e) {}
+          if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+          return;
+        }
+        if (slot === 3 && (tower.level || 1) >= 4) {
+          for (let k = 0; k < 6; k++) {
+            const kAng = (k / 6) * Math.PI * 2 + 0.26;
+            v52Fx().push({
+              kind: 'injury_spike', tower,
+              x: tower.x, y: tower.y,
+              vx: Math.cos(kAng) * 430, vy: Math.sin(kAng) * 430,
+              ang: kAng, life: (getEffectiveRange(tower) + 80) / 430,
+              hitIds: new Set()
+            });
+          }
+          spawnFloatingText(tower.x, tower.y - 50, 'I N J U R Y (COFNIĘCIE 1s • -50% SPEED 5s)!', '#38bdf8', 1.4);
+          tower[cdKey] = 22.0;
+          try { sfx.playDomain(); } catch (e) {}
+          if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+          return;
+        }
+      }
+      return _origAct52.apply(this, arguments);
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // 4. SCYTHES NDJA: ANIMACJA ATAKU (LUNGE DO PRZODU + OBRÓT + BIAŁE SMUGI!)
+  // -------------------------------------------------------------------------
+  if (typeof window.drawV33CustomFullModel === 'function') {
+    const _origV33_52 = window.drawV33CustomFullModel;
+    window.drawV33CustomFullModel = function (c, type, nowSec = 0, recoil = 0, towerObj = null) {
+      if (type === 'scythes_ndja' && towerObj && towerObj._ndjaLunge && towerObj._ndjaLunge.t < towerObj._ndjaLunge.dur) {
+        const lg = towerObj._ndjaLunge;
+        const p = Math.min(1, lg.t / Math.max(0.01, lg.dur));
+        const off = Math.sin(Math.PI * p) * (lg.dist || 42);
+        const spin = p * Math.PI * 2 * (lg.dir || 1);
+        c.save();
+        c.translate((lg.ux || 1) * off, (lg.uy || 0) * off);
+        c.rotate(spin);
+        const res = _origV33_52.apply(this, arguments);
+        c.save();
+        c.globalAlpha = 0.85 * (1 - p * 0.6);
+        c.lineCap = 'round';
+        c.strokeStyle = '#f8fafc'; c.lineWidth = 3.2;
+        c.beginPath(); c.arc(0, 0, 30, -0.9, 0.5); c.stroke();
+        c.strokeStyle = '#38bdf8'; c.lineWidth = 2.0;
+        c.beginPath(); c.arc(0, 0, 26, Math.PI - 0.9, Math.PI + 0.5); c.stroke();
+        c.restore();
+        c.restore();
+        return res;
+      }
+      return _origV33_52.apply(this, arguments);
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // 5. MENU POSTACI (LISTA POSTAWIONYCH NA MAPIE) + SYSTEM AUTO-UPGRADE!
+  // -------------------------------------------------------------------------
+  const AUTO_UPG_KEY = 'jjk_fnaf_v52_auto_upg_all';
+  let autoUpgradeAll = false;
+  try { autoUpgradeAll = localStorage.getItem(AUTO_UPG_KEY) === '1'; } catch (e) {}
+
+  let unitsMenuOpen = false;
+  let unitsMenuFilter = 'all';
+
+  function getTowerMaxLvl(t) {
+    return (t && HEROES[t.type] && HEROES[t.type].maxLevel) || 6;
+  }
+
+  function getTowerNextUpgradeCost(t) {
+    if (!t) return Infinity;
+    const maxL = getTowerMaxLvl(t);
+    if ((t.level || 1) >= maxL) return Infinity;
+    if (typeof getHeroLevelStats === 'function') {
+      const nxt = getHeroLevelStats(t.type, (t.level || 1) + 1);
+      if (nxt && typeof nxt.cost === 'number') return nxt.cost;
+    }
+    const h = HEROES[t.type];
+    if (h && Array.isArray(h.upgrades) && h.upgrades[(t.level || 1) - 1]) {
+      return h.upgrades[(t.level || 1) - 1].cost || 500;
+    }
+    return Infinity;
+  }
+
+  function tryAutoUpgradeStep() {
+    if (typeof state === 'undefined' || !state.running || !Array.isArray(state.towers) || !state.towers.length) return;
+    if (typeof upgradeTowerInstance !== 'function') return;
+
+    const candidates = state.towers.filter(t => {
+      if (!t || (t.level || 1) >= getTowerMaxLvl(t)) return false;
+      return autoUpgradeAll || !!t._autoUpgrade;
+    });
+    if (!candidates.length) return;
+
+    candidates.sort((a, b) => getTowerNextUpgradeCost(a) - getTowerNextUpgradeCost(b));
+    let upgradedAny = false;
+    for (const t of candidates) {
+      const owner = (state.isCoop2P && t.owner === 2) ? 2 : 1;
+      const wallet = owner === 2 ? (state.ce2 || 0) : (state.ce || 0);
+      const cost = getTowerNextUpgradeCost(t);
+      if (cost <= wallet) {
+        const ok = upgradeTowerInstance(t, false);
+        if (ok) upgradedAny = true;
+      }
+    }
+    if (upgradedAny && unitsMenuOpen) renderUnitsMenuList();
+  }
+
+  function upgradeAllOnceNow() {
+    if (typeof state === 'undefined' || !state.running || typeof upgradeTowerInstance !== 'function') return;
+    let count = 0;
+    for (let pass = 0; pass < 12; pass++) {
+      const cands = (state.towers || []).filter(t => t && (t.level || 1) < getTowerMaxLvl(t))
+        .sort((a, b) => getTowerNextUpgradeCost(a) - getTowerNextUpgradeCost(b));
+      let did = false;
+      for (const t of cands) {
+        if (upgradeTowerInstance(t, false)) { count++; did = true; }
+      }
+      if (!did) break;
+    }
+    if (count > 0) {
+      showBanner(`⬆ Ulepszono ${count}x poziomów postaci!`);
+      renderUnitsMenuList();
+    } else {
+      showBanner('💰 Brak wystarczającej ilości CE na kolejne ulepszenie (lub wszystkie na MAX).');
+    }
+  }
+
+  function ensureUnitsMenuUI() {
+    if (!document.getElementById('btn-open-v52-units-menu')) {
+      const anchor = document.getElementById('btn-open-v3-settings') || document.getElementById('btn-menu');
+      const btn = document.createElement('button');
+      btn.id = 'btn-open-v52-units-menu';
+      btn.type = 'button';
+      btn.title = 'Menu Postaci na mapie + Auto-Upgrade!';
+      btn.className = 'px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-700 to-indigo-700 hover:brightness-110 border border-cyan-300/60 text-xs font-extrabold text-white shadow transition active:scale-95 flex items-center gap-1';
+      btn.innerHTML = '<i class="fa-solid fa-list-check text-cyan-200"></i><span>Postacie (<span id="v52-hud-unit-cnt">0</span>)</span>';
+      if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(btn, anchor);
+      btn.addEventListener('click', () => toggleUnitsMenu(true));
+    }
+
+    if (!document.getElementById('btn-v52-hud-autoupg')) {
+      const anchor = document.getElementById('btn-open-v52-units-menu');
+      const ab = document.createElement('button');
+      ab.id = 'btn-v52-hud-autoupg';
+      ab.type = 'button';
+      ab.title = 'Automatycznie ulepszaj wszystkie postawione postacie, gdy masz CE!';
+      ab.className = 'px-2 py-1.5 rounded-xl border text-xs font-extrabold transition active:scale-95 flex items-center gap-1';
+      if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(ab, anchor.nextSibling);
+      ab.addEventListener('click', () => {
+        autoUpgradeAll = !autoUpgradeAll;
+        try { localStorage.setItem(AUTO_UPG_KEY, autoUpgradeAll ? '1' : '0'); } catch (e) {}
+        syncAutoUpgButtons();
+        showBanner(autoUpgradeAll ? '⚡ AUTO-UPGRADE ALL: WŁĄCZONY!' : '⏹ AUTO-UPGRADE ALL: WYŁĄCZONY!');
+      });
+    }
+
+    const btnUpg = document.getElementById('btn-upgrade');
+    if (btnUpg && btnUpg.parentElement && !document.getElementById('btn-v52-insp-autoupg')) {
+      const ib = document.createElement('button');
+      ib.id = 'btn-v52-insp-autoupg';
+      ib.type = 'button';
+      ib.title = 'Auto-Upgrade tylko dla tej postaci';
+      ib.className = 'py-2 px-2.5 rounded-xl border font-black text-[11px] transition active:scale-95 shrink-0';
+      ib.textContent = '🤖 Auto: OFF';
+      btnUpg.parentElement.insertBefore(ib, btnUpg.nextSibling);
+      ib.addEventListener('click', () => {
+        const t = typeof state !== 'undefined' ? state.selectedTower : null;
+        if (!t) return;
+        t._autoUpgrade = !t._autoUpgrade;
+        syncInspectorAutoBtn();
+        if (unitsMenuOpen) renderUnitsMenuList();
+      });
+    }
+
+    if (!document.getElementById('v52-units-modal')) {
+      const m = document.createElement('div');
+      m.id = 'v52-units-modal';
+      m.className = 'hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start justify-center p-3 sm:p-4 overflow-y-auto';
+      m.style.zIndex = '99995';
+      m.innerHTML = `
+        <div class="bg-[#0b0e1d] border-2 border-cyan-400/80 rounded-2xl max-w-3xl w-full p-4 shadow-2xl space-y-3 mt-4 mb-8 max-h-[88vh] flex flex-col">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-list-check text-cyan-300 text-lg"></i>
+              <div>
+                <h3 class="font-jjk text-base font-black text-white">MENU POSTACI NA MAPIE (<span id="v52-modal-unit-cnt">0</span>)</h3>
+                <p class="text-[11px] text-slate-400">Zaznaczaj, ulepszaj, sprzedawaj i zarządzaj Auto-Upgrade dla całej drużyny!</p>
+              </div>
+            </div>
+            <button id="btn-v52-close-units" type="button" class="text-slate-400 hover:text-white p-1.5"><i class="fa-solid fa-xmark text-xl"></i></button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="btn-v52-modal-autoupg" type="button" class="px-3 py-1.5 rounded-xl font-black text-xs transition active:scale-95"></button>
+              <button id="btn-v52-upgrade-all-now" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow transition active:scale-95">
+                <i class="fa-solid fa-angles-up mr-1"></i>Ulepsz Wszystko (CE: <span id="v52-modal-ce">0</span>)
+              </button>
+            </div>
+            <div class="flex items-center gap-1 text-[10px] font-black">
+              <button data-v52-filt="all" class="px-2 py-1 rounded-lg bg-cyan-600 text-white">Wszystkie</button>
+              <button data-v52-filt="notmax" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300">Do Ulepszenia</button>
+              <button data-v52-filt="dps" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300">Sort: DPS</button>
+            </div>
+          </div>
+
+          <div id="v52-units-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 overflow-y-auto pr-1 flex-1 min-h-[160px]"></div>
+        </div>
+      `;
+      document.body.appendChild(m);
+
+      m.addEventListener('click', (ev) => { if (ev.target === m) toggleUnitsMenu(false); });
+      document.getElementById('btn-v52-close-units')?.addEventListener('click', () => toggleUnitsMenu(false));
+      document.getElementById('btn-v52-modal-autoupg')?.addEventListener('click', () => {
+        autoUpgradeAll = !autoUpgradeAll;
+        try { localStorage.setItem(AUTO_UPG_KEY, autoUpgradeAll ? '1' : '0'); } catch (e) {}
+        syncAutoUpgButtons();
+        renderUnitsMenuList();
+      });
+      document.getElementById('btn-v52-upgrade-all-now')?.addEventListener('click', upgradeAllOnceNow);
+      m.querySelectorAll('[data-v52-filt]').forEach(b => {
+        b.addEventListener('click', () => {
+          unitsMenuFilter = b.getAttribute('data-v52-filt') || 'all';
+          m.querySelectorAll('[data-v52-filt]').forEach(x => {
+            x.className = x === b ? 'px-2 py-1 rounded-lg bg-cyan-600 text-white' : 'px-2 py-1 rounded-lg bg-slate-800 text-slate-300';
+          });
+          renderUnitsMenuList();
+        });
+      });
+    }
+    syncAutoUpgButtons();
+  }
+
+  function syncAutoUpgButtons() {
+    const hudB = document.getElementById('btn-v52-hud-autoupg');
+    if (hudB) {
+      hudB.innerHTML = autoUpgradeAll
+        ? '<i class="fa-solid fa-robot text-slate-950"></i><span>Auto-Upg: ON</span>'
+        : '<i class="fa-solid fa-robot text-amber-300"></i><span>Auto-Upg: OFF</span>';
+      hudB.className = autoUpgradeAll
+        ? 'px-2 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 border border-emerald-200 text-xs font-black text-slate-950 shadow transition active:scale-95 flex items-center gap-1'
+        : 'px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/50 text-xs font-extrabold text-amber-200 transition active:scale-95 flex items-center gap-1';
+    }
+    const modB = document.getElementById('btn-v52-modal-autoupg');
+    if (modB) {
+      modB.textContent = autoUpgradeAll ? '⚡ AUTO-UPGRADE ALL: ON' : '⚡ AUTO-UPGRADE ALL: OFF';
+      modB.className = autoUpgradeAll
+        ? 'px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs shadow transition active:scale-95'
+        : 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/60 text-amber-300 font-black text-xs transition active:scale-95';
+    }
+  }
+
+  function syncInspectorAutoBtn() {
+    const b = document.getElementById('btn-v52-insp-autoupg');
+    const t = typeof state !== 'undefined' ? state.selectedTower : null;
+    if (!b || !t) return;
+    const on = !!t._autoUpgrade;
+    b.textContent = on ? '🤖 Auto: ON' : '🤖 Auto: OFF';
+    b.className = on
+      ? 'py-2 px-2.5 rounded-xl bg-emerald-500 text-slate-950 border border-emerald-200 font-black text-[11px] transition active:scale-95 shrink-0'
+      : 'py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-400/50 font-black text-[11px] transition active:scale-95 shrink-0';
+  }
+
+  function toggleUnitsMenu(open) {
+    ensureUnitsMenuUI();
+    unitsMenuOpen = open;
+    const m = document.getElementById('v52-units-modal');
+    if (!m) return;
+    if (open) {
+      m.classList.remove('hidden');
+      renderUnitsMenuList();
+    } else {
+      m.classList.add('hidden');
+    }
+  }
+
+  function renderUnitsMenuList() {
+    const listEl = document.getElementById('v52-units-list');
+    if (!listEl || typeof state === 'undefined') return;
+    const all = (state.towers || []).filter(Boolean);
+    const cntEl = document.getElementById('v52-modal-unit-cnt');
+    if (cntEl) cntEl.textContent = String(all.length);
+    const ceEl = document.getElementById('v52-modal-ce');
+    if (ceEl) ceEl.textContent = Math.floor(state.ce || 0).toLocaleString('pl-PL');
+
+    let rows = [...all];
+    if (unitsMenuFilter === 'notmax') rows = rows.filter(t => (t.level || 1) < getTowerMaxLvl(t));
+    if (unitsMenuFilter === 'dps') {
+      rows.sort((a, b) => (getEffectiveDamage(b) / Math.max(0.05, getEffectiveCooldown(b))) - (getEffectiveDamage(a) / Math.max(0.05, getEffectiveCooldown(a))));
+    }
+
+    if (!rows.length) {
+      listEl.innerHTML = '<div class="sm:col-span-2 text-center py-8 text-slate-400 text-xs font-bold">Brak postawionych postaci na mapie (lub wszystkie są już na MAX LVL).</div>';
+      return;
+    }
+
+    listEl.innerHTML = '';
+    rows.forEach((t) => {
+      const h = HEROES[t.type] || { name: t.name || t.type, rarity: 'Common' };
+      const maxL = getTowerMaxLvl(t);
+      const isMax = (t.level || 1) >= maxL;
+      const nextCost = getTowerNextUpgradeCost(t);
+      const dmg = getEffectiveDamage(t);
+      const cd = Math.max(0.05, getEffectiveCooldown(t));
+      const dps = Math.round(dmg / cd);
+      const owner = (state.isCoop2P && t.owner === 2) ? 2 : 1;
+      const wallet = owner === 2 ? (state.ce2 || 0) : (state.ce || 0);
+      const canUpg = !isMax && wallet >= nextCost;
+
+      const card = document.createElement('div');
+      card.className = `p-2.5 rounded-xl bg-slate-900/95 border ${state.selectedTower === t ? 'border-cyan-400 shadow-lg' : 'border-slate-700/80'} flex items-center gap-2.5`;
+      card.innerHTML = `
+        <canvas width="44" height="44" class="w-11 h-11 rounded-lg bg-slate-950 border border-white/15 shrink-0"></canvas>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-bold text-xs text-white truncate">${t.name || h.name}</span>
+            <span class="px-1.5 py-0.5 rounded bg-purple-900 text-purple-200 text-[9px] font-black shrink-0">LVL ${t.level || 1}/${maxL}</span>
+          </div>
+          <div class="text-[10px] text-emerald-400 font-extrabold">${dps.toLocaleString('pl-PL')} DPS <span class="text-slate-400 font-normal">(${dmg} / ${cd.toFixed(2)}s)</span></div>
+          <div class="flex items-center gap-1 mt-1.5 flex-wrap">
+            <button data-act="focus" type="button" class="px-2 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white font-black text-[10px]">🎯 Zaznacz</button>
+            <button data-act="upg" type="button" ${canUpg ? '' : 'disabled'} class="px-2 py-1 rounded-lg ${isMax ? 'bg-slate-800 text-amber-300' : canUpg ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-800 text-slate-500'} font-black text-[10px]">
+              ${isMax ? '★ MAX' : `⬆ ${nextCost} CE`}
+            </button>
+            <button data-act="auto" type="button" class="px-2 py-1 rounded-lg ${t._autoUpgrade ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-amber-200 border border-amber-500/40'} font-black text-[10px]">
+              🤖 ${t._autoUpgrade ? 'ON' : 'OFF'}
+            </button>
+            <button data-act="sell" type="button" class="px-2 py-1 rounded-lg bg-rose-950 hover:bg-rose-800 text-rose-200 border border-rose-500/40 font-black text-[10px]">❌</button>
+          </div>
+        </div>
+      `;
+      const cv = card.querySelector('canvas');
+      if (cv && typeof drawHeroPortrait === 'function') {
+        const c2 = cv.getContext('2d');
+        c2.save(); c2.translate(22, 22);
+        try { drawHeroPortrait(c2, t.type, t.level || 1, true); } catch (e) {}
+        c2.restore();
+      }
+      card.querySelector('[data-act="focus"]')?.addEventListener('click', () => {
+        state.selectedTower = t;
+        if (typeof updateInspector === 'function') updateInspector();
+        toggleUnitsMenu(false);
+      });
+      card.querySelector('[data-act="upg"]')?.addEventListener('click', () => {
+        if (typeof upgradeTowerInstance === 'function') upgradeTowerInstance(t, false);
+        renderUnitsMenuList();
+      });
+      card.querySelector('[data-act="auto"]')?.addEventListener('click', () => {
+        t._autoUpgrade = !t._autoUpgrade;
+        syncInspectorAutoBtn();
+        renderUnitsMenuList();
+      });
+      card.querySelector('[data-act="sell"]')?.addEventListener('click', () => {
+        if (typeof sellTowerInstance === 'function') sellTowerInstance(t, false);
+        renderUnitsMenuList();
+      });
+      listEl.appendChild(card);
+    });
+  }
+
+  if (typeof updateInspector === 'function') {
+    const _origUInsp52 = updateInspector;
+    updateInspector = function () {
+      const r = _origUInsp52.apply(this, arguments);
+      ensureUnitsMenuUI();
+      syncInspectorAutoBtn();
+      return r;
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // 6. UPDATE LOOP: I N J U R Y KOLCE + SCYTHES NDJA LUNGE + AUTO-UPGRADE + LICZNIK POSTACI!
+  // -------------------------------------------------------------------------
+  let _autoUpgTick = 0;
+  let _hudCntTick = 0;
+  const _origUpd52 = updateStep;
+  updateStep = function (dt) {
+    _origUpd52.apply(this, arguments);
+    if (typeof state === 'undefined' || !state.running) return;
+
+    _autoUpgTick += dt;
+    if (_autoUpgTick >= 0.25) {
+      _autoUpgTick = 0;
+      tryAutoUpgradeStep();
+    }
+
+    _hudCntTick += dt;
+    if (_hudCntTick >= 0.35) {
+      _hudCntTick = 0;
+      const cntEl = document.getElementById('v52-hud-unit-cnt');
+      if (cntEl) cntEl.textContent = String((state.towers || []).length);
+      if (unitsMenuOpen) {
+        const ceEl = document.getElementById('v52-modal-ce');
+        if (ceEl) ceEl.textContent = Math.floor(state.ce || 0).toLocaleString('pl-PL');
+      }
+    }
+
+    for (const t of (state.towers || [])) {
+      if (!t) continue;
+      if ((t._cheatsTimer || 0) > 0) t._cheatsTimer = Math.max(0, t._cheatsTimer - dt);
+      if (t.type === 'scythes_ndja') {
+        if (t._ndjaLunge && t._ndjaLunge.t < t._ndjaLunge.dur) t._ndjaLunge.t += dt;
+        const ac = t.attackCount || 0;
+        if (t._v52LastAtkCnt !== undefined && ac > t._v52LastAtkCnt) {
+          const tgt = (state.enemies || []).find(e => e && e.hp > 0 && Math.hypot(e.x - t.x, e.y - t.y) <= getEffectiveRange(t) + 60);
+          if (tgt) {
+            const ddx = tgt.x - t.x, ddy = tgt.y - t.y, dl = Math.hypot(ddx, ddy) || 1;
+            const prevDir = t._ndjaLunge ? t._ndjaLunge.dir : -1;
+            t._ndjaLunge = {
+              t: 0,
+              dur: Math.max(0.14, Math.min(0.30, getEffectiveCooldown(t) * 0.85)),
+              ux: ddx / dl, uy: ddy / dl, dir: -prevDir,
+              dist: Math.max(36, Math.min(95, dl - 10))
+            };
+          }
+        }
+        t._v52LastAtkCnt = ac;
+      }
+    }
+
+    const list = state.v52Fx;
+    if (list && list.length) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        const f = list[i];
+        if (f.kind === 'injury_spike') {
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          f.life -= dt;
+          for (const e of (state.enemies || [])) {
+            if (e && e.hp > 0 && !f.hitIds.has(e.id) && Math.hypot(e.x - f.x, e.y - f.y) <= (e.radius || 16) + 18) {
+              f.hitIds.add(e.id);
+              e.stunTimer = Math.max(e.stunTimer || 0, 1.0);
+              if (typeof e.wpIndex === 'number' && e.wpIndex > 1) e.wpIndex = Math.max(1, e.wpIndex - 1);
+              e.slowTimer = Math.max(e.slowTimer || 0, 5.0);
+              e.slowFactor = Math.min(e.slowFactor || 1, 0.50);
+              damageEnemy(e, Math.round(getEffectiveDamage(f.tower) * 2.4), f.tower, { pierce: 1, critText: '❄️ I N J U R Y!', critColor: '#38bdf8' });
+            }
+          }
+          if (f.life <= 0) list.splice(i, 1);
+        }
+      }
+    }
+  };
+
+  if (typeof drawEffects === 'function') {
+    const _origDrawFx52 = drawEffects;
+    drawEffects = function () {
+      _origDrawFx52.apply(this, arguments);
+      if (typeof ctx === 'undefined') return;
+      ctx.save();
+      for (const f of (state.v52Fx || [])) {
+        if (f.kind === 'injury_spike') {
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.ang || 0);
+          ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 10;
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -5); ctx.lineTo(-4, 0); ctx.lineTo(-8, 5); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    };
+  }
+
+  setTimeout(() => {
+    ensureUnitsMenuUI();
+    if (typeof buildIndexGrid === 'function') buildIndexGrid();
+    if (typeof buildShop === 'function') buildShop();
+  }, 1050);
+
+  console.log('%c🚀📋 DELTA PATCH v57 (FULL LEGACY MERGE + MENU POSTACI & AUTO-UPGRADE): DOGGIE & SPACEUK BUFF, VORTROX FIX, SCYTHES NDJA LUNGE + MENU POSTACI & AUTO-UPGRADE!', 'color:#38bdf8;font-weight:bold;');
+})();
+</script>
+<!-- MERGE_UNITS_AUTOUPG_V52_END -->
+<!-- QUESTS_FIX_XP_MISSIONS_V53_START -->
+<script id="quests-fix-xp-missions-v53">
+(function () {
+  // =========================================================================
+  // DELTA PATCH v53 (OD WERSJI v52 — ZERO DUPLIKATÓW!):
+  // 1. FIX JEDNORAZOWYCH QUESTÓW (v27Quests / Osiągnięcia):
+  //    - Trwały zapis i odczyt v27Quests (hr, day, ach.claimed) w dedykowanym backupie
+  //      localStorage, dzięki czemu odebrane osiągnięcia NIGDY nie resetują się po odświeżeniu!
+  // 2. FIX CHAR XP DLA POSTACI (v47 + v50 Plunger):
+  //    - Niezawodne przyznawanie +25 XP za wygraną oraz +15 XP co 5 fal w Endless i Boss Rush
+  //      (działa też z Auto-Wave: ON!) + pełna synchronizacja pamięci v47/v50 z localStorage!
+  // 3. MENU MISJI ZA XP W MENU POSTACI (v52-units-modal):
+  //    - Zakładka "🎯 Misje za XP" w Menu Postaci z wyborem postaci docelowej (7 postaci ST)
+  //      oraz 8 misjami za Char XP (25–150 XP)!
+  // =========================================================================
+
+  // -------------------------------------------------------------------------
+  // 1. NAPRAWA JEDNORAZOWYCH QUESTÓW (v27Quests — Osiągnięcia & Hourly/Daily)
+  // -------------------------------------------------------------------------
+  const V53_V27Q_KEY = 'jjk_fnaf_v53_v27quests_backup';
+
+  function mergeV27QuestsFromStorage() {
+    if (typeof multiverseSave !== 'object' || !multiverseSave) return;
+    let savedQ = null;
+    try {
+      const bRaw = localStorage.getItem(V53_V27Q_KEY);
+      if (bRaw) savedQ = JSON.parse(bRaw);
+    } catch (e) {}
+    if (!savedQ) {
+      try {
+        const mRaw = localStorage.getItem('jjk_fnaf_td_save_v5');
+        if (mRaw) {
+          const parsed = JSON.parse(mRaw);
+          if (parsed && parsed.v27Quests && typeof parsed.v27Quests === 'object') {
+            savedQ = parsed.v27Quests;
+          }
+        }
+      } catch (e) {}
+    }
+    if (!savedQ || typeof savedQ !== 'object') return;
+
+    const hrKey = Math.floor(Date.now() / 3600000);
+    const dayKey = Math.floor(Date.now() / 86400000);
+    if (!multiverseSave.v27Quests || typeof multiverseSave.v27Quests !== 'object') {
+      multiverseSave.v27Quests = {
+        hrKey: savedQ.hrKey || hrKey,
+        dayKey: savedQ.dayKey || dayKey,
+        hr: savedQ.hr || { kills: 0, bosses: 0, wins: 0, enchants: 0, mythics: 0, endless: 0, claimed: {} },
+        day: savedQ.day || { kills: 0, bosses: 0, wins: 0, enchants: 0, mythics: 0, endless: 0, claimed: {} },
+        ach: savedQ.ach || { kills: 0, bosses: 0, wins: 0, enchants: 0, secrets: 0, mtEnchant: 0, maxEndless: 0, wonDiffs: {}, claimed: {} }
+      };
+    } else {
+      const cur = multiverseSave.v27Quests;
+      // Zachowaj wszystkie odebrane osiągnięcia (jednorazowe NIGDY nie mogą się od-odebrać!)
+      if (!cur.ach) cur.ach = { kills: 0, bosses: 0, wins: 0, enchants: 0, secrets: 0, mtEnchant: 0, maxEndless: 0, wonDiffs: {}, claimed: {} };
+      if (savedQ.ach) {
+        cur.ach.kills = Math.max(cur.ach.kills || 0, savedQ.ach.kills || 0);
+        cur.ach.bosses = Math.max(cur.ach.bosses || 0, savedQ.ach.bosses || 0);
+        cur.ach.wins = Math.max(cur.ach.wins || 0, savedQ.ach.wins || 0);
+        cur.ach.enchants = Math.max(cur.ach.enchants || 0, savedQ.ach.enchants || 0);
+        cur.ach.secrets = Math.max(cur.ach.secrets || 0, savedQ.ach.secrets || 0);
+        cur.ach.mtEnchant = Math.max(cur.ach.mtEnchant || 0, savedQ.ach.mtEnchant || 0);
+        cur.ach.maxEndless = Math.max(cur.ach.maxEndless || 0, savedQ.ach.maxEndless || 0);
+        cur.ach.wonDiffs = { ...(savedQ.ach.wonDiffs || {}), ...(cur.ach.wonDiffs || {}) };
+        cur.ach.claimed = { ...(savedQ.ach.claimed || {}), ...(cur.ach.claimed || {}) };
+      }
+      if (savedQ.hrKey === hrKey && savedQ.hr) {
+        cur.hrKey = hrKey;
+        if (!cur.hr) cur.hr = { kills: 0, bosses: 0, wins: 0, enchants: 0, mythics: 0, endless: 0, claimed: {} };
+        cur.hr.kills = Math.max(cur.hr.kills || 0, savedQ.hr.kills || 0);
+        cur.hr.bosses = Math.max(cur.hr.bosses || 0, savedQ.hr.bosses || 0);
+        cur.hr.wins = Math.max(cur.hr.wins || 0, savedQ.hr.wins || 0);
+        cur.hr.enchants = Math.max(cur.hr.enchants || 0, savedQ.hr.enchants || 0);
+        cur.hr.mythics = Math.max(cur.hr.mythics || 0, savedQ.hr.mythics || 0);
+        cur.hr.endless = Math.max(cur.hr.endless || 0, savedQ.hr.endless || 0);
+        cur.hr.claimed = { ...(savedQ.hr.claimed || {}), ...(cur.hr.claimed || {}) };
+      }
+      if (savedQ.dayKey === dayKey && savedQ.day) {
+        cur.dayKey = dayKey;
+        if (!cur.day) cur.day = { kills: 0, bosses: 0, wins: 0, enchants: 0, mythics: 0, endless: 0, claimed: {} };
+        cur.day.kills = Math.max(cur.day.kills || 0, savedQ.day.kills || 0);
+        cur.day.bosses = Math.max(cur.day.bosses || 0, savedQ.day.bosses || 0);
+        cur.day.wins = Math.max(cur.day.wins || 0, savedQ.day.wins || 0);
+        cur.day.enchants = Math.max(cur.day.enchants || 0, savedQ.day.enchants || 0);
+        cur.day.mythics = Math.max(cur.day.mythics || 0, savedQ.day.mythics || 0);
+        cur.day.endless = Math.max(cur.day.endless || 0, savedQ.day.endless || 0);
+        cur.day.claimed = { ...(savedQ.day.claimed || {}), ...(cur.day.claimed || {}) };
+      }
+    }
+  }
+
+  function backupV27Quests() {
+    if (typeof multiverseSave !== 'object' || !multiverseSave || !multiverseSave.v27Quests) return;
+    try {
+      localStorage.setItem(V53_V27Q_KEY, JSON.stringify(multiverseSave.v27Quests));
+    } catch (e) {}
+  }
+
+  mergeV27QuestsFromStorage();
+
+  if (typeof saveMultiverseData === 'function') {
+    const _origSave53 = saveMultiverseData;
+    saveMultiverseData = function () {
+      mergeV27QuestsFromStorage();
+      backupV27Quests();
+      return _origSave53.apply(this, arguments);
+    };
+  }
+  window.addEventListener('beforeunload', backupV27Quests);
+
+  // -------------------------------------------------------------------------
+  // 2. NAPRAWA SYSTEMU CHAR XP (WSPÓLNY MAGAZYN v47 + v50 + SYNCHRONIZACJA!)
+  // -------------------------------------------------------------------------
+  const V47_KEY = 'jjk_fnaf_v47_char_levels';
+  const LEVELABLE_CHARS = {
+    st_cameraman:        { name: 'Cameraman',         maxLvl: 5, reqs: [0, 250, 1200, 3000, 5999] },
+    st_speakerman:       { name: 'Speakerman',        maxLvl: 3, reqs: [0, 400, 2200] },
+    st_camera_spider:    { name: 'Camera Spider',     maxLvl: 2, reqs: [0, 1200] },
+    st_large_cameraman:  { name: 'Large Cameraman',   maxLvl: 4, reqs: [0, 350, 1800, 4500] },
+    st_large_speakerman: { name: 'Large Speakerman',  maxLvl: 2, reqs: [0, 1200] },
+    st_speaker_spider:   { name: 'Speaker Spider',    maxLvl: 2, reqs: [0, 1200] },
+    st_plunger_cameraman:{ name: 'Plunger Cameraman', maxLvl: 3, reqs: [0, 450, 2400] },
+    st_tv_woman:         { name: 'TV Woman',          maxLvl: 2, reqs: [0, 1200] }
+  };
+
+  function readCharXpStore() {
+    let data = { xp: {}, selLvl: {} };
+    try {
+      const raw = localStorage.getItem(V47_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && typeof p === 'object') {
+          data.xp = (p.xp && typeof p.xp === 'object') ? { ...p.xp } : {};
+          data.selLvl = (p.selLvl && typeof p.selLvl === 'object') ? { ...p.selLvl } : {};
+        }
+      }
+    } catch (e) {}
+    return data;
+  }
+
+  function writeCharXpStore(data) {
+    try { localStorage.setItem(V47_KEY, JSON.stringify(data)); } catch (e) {}
+    // Natychmiast zsynchronizuj prywatny obiekt v47 w pamięci, jeśli został wystawiony!
+    if (typeof window.__v47SyncFromStorage === 'function') {
+      try { window.__v47SyncFromStorage(); } catch (e) {}
+    }
+  }
+
+  function getCharLvlFromXp(heroId, xpVal) {
+    const cfg = LEVELABLE_CHARS[heroId];
+    if (!cfg) return 1;
+    let lv = 1;
+    for (let i = 1; i < cfg.reqs.length; i++) {
+      if (xpVal >= cfg.reqs[i]) lv = i + 1;
+    }
+    return Math.min(cfg.maxLvl, lv);
+  }
+
+  function grantCharXpV53(heroId, amount, silent = false) {
+    const cfg = LEVELABLE_CHARS[heroId];
+    if (!cfg || amount <= 0) return false;
+    if (window.MINIGAMES_V20 && (window.MINIGAMES_V20.mode === 'sandbox' || window.MINIGAMES_V20.mode === 'draft')) return false;
+
+    const st = readCharXpStore();
+    const prevXp = Math.max(0, Math.floor(st.xp[heroId] || 0));
+    const prevLv = getCharLvlFromXp(heroId, prevXp);
+    const nextXp = Math.min(99999, prevXp + Math.round(amount));
+    const nextLv = getCharLvlFromXp(heroId, nextXp);
+    st.xp[heroId] = nextXp;
+    if (nextLv > prevLv) {
+      st.selLvl[heroId] = nextLv;
+    }
+    writeCharXpStore(st);
+
+    if (nextLv > prevLv) {
+      showBanner(`⬆️ LEVEL UP! ${cfg.name} awansował na CHAR LVL ${nextLv}/${cfg.maxLvl}!`);
+      try { sfx.playDomain(); } catch (e) {}
+    } else if (!silent) {
+      showBanner(`⭐ +${Math.round(amount)} CHAR XP dla ${cfg.name} (${nextXp} XP)!`);
+    }
+    return true;
+  }
+  window.grantCharXpV53 = grantCharXpV53;
+
+  function getUsedLevelableHeroes() {
+    const used = new Set();
+    if (typeof multiverseSave === 'object' && Array.isArray(multiverseSave.equipped)) {
+      multiverseSave.equipped.forEach(id => { if (LEVELABLE_CHARS[id]) used.add(id); });
+    }
+    if (typeof state === 'object' && Array.isArray(state.towers)) {
+      state.towers.forEach(t => { if (t && LEVELABLE_CHARS[t.type]) used.add(t.type); });
+    }
+    return Array.from(used);
+  }
+
+  // -------------------------------------------------------------------------
+  // 3. SYSTEM MISJI ZA CHAR XP (8 MISJI + WYBÓR POSTACI DOCELOWEJ)
+  // -------------------------------------------------------------------------
+  const V53_MISS_KEY = 'jjk_fnaf_v53_xp_missions';
+  const xpMissionsSave = {
+    targetHero: 'st_cameraman',
+    prog: {
+      kills100: 0,
+      kills500: 0,
+      bosses10: 0,
+      upgrades25: 0,
+      stPlaced15: 0,
+      waves15: 0,
+      wins1: 0,
+      endless20: 0
+    }
+  };
+
+  function loadXpMissions() {
+    try {
+      const raw = localStorage.getItem(V53_MISS_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && typeof p.targetHero === 'string') xpMissionsSave.targetHero = p.targetHero;
+        if (p && p.prog && typeof p.prog === 'object') {
+          for (const k of Object.keys(xpMissionsSave.prog)) {
+            if (typeof p.prog[k] === 'number') xpMissionsSave.prog[k] = Math.max(0, Math.floor(p.prog[k]));
+          }
+        }
+      }
+    } catch (e) {}
+  }
+  function saveXpMissions() {
+    if (window.MINIGAMES_V20 && (window.MINIGAMES_V20.mode === 'sandbox' || window.MINIGAMES_V20.mode === 'draft')) return;
+    try { localStorage.setItem(V53_MISS_KEY, JSON.stringify(xpMissionsSave)); } catch (e) {}
+  }
+  loadXpMissions();
+
+  const XP_MISSIONS_DEF = [
+    { id: 'kills100',   title: 'Zabij 100 przeciwników',              max: 100, xp: 25,  icon: '⚔️' },
+    { id: 'kills500',   title: 'Zabij 500 przeciwników',              max: 500, xp: 100, icon: '💀' },
+    { id: 'bosses10',   title: 'Pokonaj 10 Bossów',                   max: 10,  xp: 75,  icon: '👑' },
+    { id: 'upgrades25', title: 'Ulepsz postacie 25 razy w rundzie',   max: 25,  xp: 50,  icon: '⬆️' },
+    { id: 'stPlaced15', title: 'Postaw 15 postaci ze świata ST',      max: 15,  xp: 60,  icon: '🎥' },
+    { id: 'waves15',    title: 'Ukończ 15 fal (dowolny tryb)',        max: 15,  xp: 60,  icon: '🌊' },
+    { id: 'wins1',      title: 'Wygraj 1 rundę na dowolnej mapie',    max: 1,   xp: 80,  icon: '🏆' },
+    { id: 'endless20',  title: 'Ukończ 20 fal w Endless / Boss Rush', max: 20,  xp: 150, icon: '♾️' }
+  ];
+
+  function countReadyXpMissions() {
+    return XP_MISSIONS_DEF.filter(m => (xpMissionsSave.prog[m.id] || 0) >= m.max).length;
+  }
+
+  function trackXpMission(key, delta = 1) {
+    if (window.MINIGAMES_V20 && (window.MINIGAMES_V20.mode === 'sandbox' || window.MINIGAMES_V20.mode === 'draft')) return;
+    if (xpMissionsSave.prog[key] === undefined) return;
+    xpMissionsSave.prog[key] += delta;
+    saveXpMissions();
+  }
+
+  // Śledzenie zabójstw i bossów
+  if (typeof damageEnemy === 'function') {
+    const _origDmg53 = damageEnemy;
+    damageEnemy = function (enemy) {
+      const wasAlive = !!(enemy && enemy.hp > 0);
+      const res = _origDmg53.apply(this, arguments);
+      if (wasAlive && enemy && enemy.hp <= 0 && !enemy._v53MissTracked) {
+        enemy._v53MissTracked = true;
+        trackXpMission('kills100', 1);
+        trackXpMission('kills500', 1);
+        if (enemy.isBoss || String(enemy.type || '').includes('boss')) {
+          trackXpMission('bosses10', 1);
+        }
+      }
+      return res;
+    };
+  }
+
+  // Śledzenie ulepszeń
+  if (typeof upgradeTowerInstance === 'function') {
+    const _origUpg53 = upgradeTowerInstance;
+    upgradeTowerInstance = function () {
+      const ok = _origUpg53.apply(this, arguments);
+      if (ok) trackXpMission('upgrades25', 1);
+      return ok;
+    };
+  }
+
+  // Śledzenie wygranych (+25 Char XP dla używanych postaci + misja wins1!)
+  if (typeof endGame === 'function') {
+    const _origEnd53 = endGame;
+    endGame = function (isVictory) {
+      if (isVictory && typeof state !== 'undefined' && !state._v53WinXpDone) {
+        state._v53WinXpDone = true;
+        trackXpMission('wins1', 1);
+        const used = getUsedLevelableHeroes();
+        let cnt = 0;
+        used.forEach(hid => { if (grantCharXpV53(hid, 25, true)) cnt++; });
+        if (cnt > 0) {
+          setTimeout(() => showBanner(`⭐ +25 CHAR XP przyznano ${cnt} używanym postaciom ST!`), 380);
+        }
+      }
+      return _origEnd53.apply(this, arguments);
+    };
+  }
+
+  // Śledzenie fal (działa z Auto-Wave: ON i OFF!) + stawiania postaci ST + Endless/Boss Rush XP!
+  if (typeof updateStep === 'function') {
+    const _origUpd53 = updateStep;
+    updateStep = function (dt) {
+      const prevWave = (typeof state !== 'undefined' && state) ? (state.wave || 0) : 0;
+      const prevActive = (typeof state !== 'undefined' && state) ? !!state.waveActive : false;
+      const prevTowerCnt = (typeof state !== 'undefined' && Array.isArray(state.towers)) ? state.towers.length : 0;
+      _origUpd53.apply(this, arguments);
+      if (typeof state === 'undefined' || !state.running) return;
+
+      // Śledzenie nowo postawionych postaci ST
+      if (Array.isArray(state.towers) && state.towers.length > prevTowerCnt) {
+        for (let i = prevTowerCnt; i < state.towers.length; i++) {
+          const t = state.towers[i];
+          if (t && HEROES[t.type] && HEROES[t.type].universe === 'st') {
+            trackXpMission('stPlaced15', 1);
+          }
+        }
+      }
+
+      // Niezawodne wykrywanie ukończenia fali (zarówno gdy waveActive -> false, jak i gdy Auto-Wave od razu zwiększy state.wave!)
+      const finishedWave = (prevActive && !state.waveActive && prevWave > 0)
+        ? prevWave
+        : (state.wave > prevWave && prevWave > 0 ? prevWave : 0);
+
+      if (finishedWave > 0 && state._v53LastTrackedWave !== finishedWave) {
+        state._v53LastTrackedWave = finishedWave;
+        trackXpMission('waves15', 1);
+        const diffId = state.diff && state.diff.id;
+        if (diffId === 'endless' || diffId === 'boss_rush') {
+          trackXpMission('endless20', 1);
+          if (finishedWave % 5 === 0) {
+            const used = getUsedLevelableHeroes();
+            let cnt = 0;
+            used.forEach(hid => { if (grantCharXpV53(hid, 15, true)) cnt++; });
+            if (cnt > 0) {
+              showBanner(`⭐ FALA ${finishedWave}: +15 CHAR XP dla ${cnt} używanych postaci ST!`);
+            }
+          }
+        }
+      }
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // 4. ZAKŁADKA "🎯 MISJE ZA XP" W MENU POSTACI (`v52-units-modal`)!
+  // -------------------------------------------------------------------------
+  let v53ActiveTab = 'units'; // 'units' | 'missions'
+
+  function renderXpMissionsPanel() {
+    const p1 = document.getElementById('v53-missions-panel');
+    if (p1) renderXpMissionsPanelInto(p1);
+    const p2 = document.getElementById('v53-xp-modal-body');
+    if (p2) renderXpMissionsPanelInto(p2);
+    renderXpMissionsButtonsAboveLvl();
+  }
+
+  function renderXpMissionsPanelInto(panel) {
+    if (!panel) return;
+    const xpStore = readCharXpStore();
+    const selId = xpMissionsSave.targetHero || 'st_cameraman';
+    const isAllUsed = selId === '__ALL_USED__';
+    const selCfg = !isAllUsed ? LEVELABLE_CHARS[selId] : null;
+    const selXp = selCfg ? Math.floor(xpStore.xp[selId] || 0) : 0;
+    const selLv = selCfg ? getCharLvlFromXp(selId, selXp) : 1;
+    const selReq = selCfg ? (selLv >= selCfg.maxLvl ? selCfg.reqs[selCfg.maxLvl - 1] : selCfg.reqs[selLv]) : 1;
+    const selPct = selCfg ? (selLv >= selCfg.maxLvl ? 100 : Math.min(100, Math.round((selXp / Math.max(1, selReq)) * 100))) : 100;
+
+    let optionsHtml = `<option value="__ALL_USED__" ${isAllUsed ? 'selected' : ''}>🌟 Podziel / daj wszystkim używanym w EQ</option>`;
+    for (const [hid, cfg] of Object.entries(LEVELABLE_CHARS)) {
+      const ux = Math.floor(xpStore.xp[hid] || 0);
+      const ul = getCharLvlFromXp(hid, ux);
+      const req = ul >= cfg.maxLvl ? cfg.reqs[cfg.maxLvl - 1] : cfg.reqs[ul];
+      optionsHtml += `<option value="${hid}" ${selId === hid ? 'selected' : ''}>${cfg.name} — LVL ${ul}/${cfg.maxLvl} (${ul >= cfg.maxLvl ? 'MAX' : ux + '/' + req + ' XP'})</option>`;
+    }
+
+    let cardsHtml = '';
+    for (const m of XP_MISSIONS_DEF) {
+      const cur = Math.floor(xpMissionsSave.prog[m.id] || 0);
+      const done = cur >= m.max;
+      const pct = Math.min(100, Math.round((cur / Math.max(1, m.max)) * 100));
+      cardsHtml += `
+        <div class="p-2.5 rounded-xl bg-slate-900/95 border ${done ? 'border-amber-400 shadow-lg' : 'border-slate-700/80'} flex items-center justify-between gap-2.5">
+          <div class="flex-1 min-w-0 space-y-1">
+            <div class="flex items-center gap-1.5">
+              <span>${m.icon}</span>
+              <span class="text-xs font-black text-white truncate">${m.title}</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400" style="width:${pct}%"></div>
+            </div>
+            <div class="text-[10px] font-bold text-slate-400">Postęp: ${Math.min(cur, m.max)} / ${m.max} (${pct}%) • Powtarzalna</div>
+          </div>
+          <button data-v53-claim="${m.id}" type="button" ${done ? '' : 'disabled'} class="shrink-0 px-3 py-2 rounded-xl font-black text-[11px] uppercase transition active:scale-95 ${done ? 'bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 shadow cursor-pointer' : 'bg-slate-800 text-slate-500'}">
+            +${m.xp} XP
+          </button>
+        </div>
+      `;
+    }
+
+    panel.innerHTML = `
+      <div class="p-3 rounded-xl bg-slate-950/90 border border-cyan-500/50 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="text-[11px] font-black text-cyan-300 uppercase">🎯 Odbierz XP dla postaci:</label>
+          <select data-v53-target-sel="1" class="bg-slate-900 border border-cyan-400/60 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none max-w-full">
+            ${optionsHtml}
+          </select>
+        </div>
+        ${selCfg ? `
+          <div class="space-y-1">
+            <div class="flex justify-between text-[10px] font-black">
+              <span class="text-amber-300">${selCfg.name} • CHAR LVL ${selLv}/${selCfg.maxLvl}</span>
+              <span class="text-cyan-200">${selLv >= selCfg.maxLvl ? '★ MAX LVL' : `${selXp} / ${selReq} XP`}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-300" style="width:${selPct}%"></div>
+            </div>
+          </div>
+        ` : `<div class="text-[10px] text-slate-300 font-bold">Nagroda XP zostanie przyznana każdej levelującej postaci ST w Twoim aktywnym składzie EQ!</div>`}
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 overflow-y-auto pr-1 flex-1">
+        ${cardsHtml}
+      </div>
+    `;
+
+    panel.querySelector('[data-v53-target-sel]')?.addEventListener('change', (ev) => {
+      xpMissionsSave.targetHero = ev.target.value || 'st_cameraman';
+      saveXpMissions();
+      renderXpMissionsPanel();
+    });
+
+    panel.querySelectorAll('[data-v53-claim]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mid = btn.getAttribute('data-v53-claim');
+        const mDef = XP_MISSIONS_DEF.find(x => x.id === mid);
+        if (!mDef || (xpMissionsSave.prog[mid] || 0) < mDef.max) return;
+        xpMissionsSave.prog[mid] = Math.max(0, (xpMissionsSave.prog[mid] || 0) - mDef.max);
+        saveXpMissions();
+        if (xpMissionsSave.targetHero === '__ALL_USED__') {
+          const used = getUsedLevelableHeroes();
+          if (used.length) {
+            used.forEach(hid => grantCharXpV53(hid, mDef.xp, true));
+            showBanner(`⭐ ODEBRANO MISJĘ: +${mDef.xp} CHAR XP dla ${used.length} postaci w składzie!`);
+          } else {
+            grantCharXpV53('st_cameraman', mDef.xp, false);
+          }
+        } else {
+          grantCharXpV53(xpMissionsSave.targetHero, mDef.xp, false);
+        }
+        try { sfx.playUpgrade(); } catch (e) {}
+        renderXpMissionsPanel();
+        syncUnitsModalTabs();
+        if (typeof window.__v47SyncFromStorage === 'function') { try { window.__v47SyncFromStorage(); } catch (e) {} }
+      });
+    });
+  }
+
+  function syncUnitsModalTabs() {
+    const unitsList = document.getElementById('v52-units-list');
+    const unitsBar = document.getElementById('btn-v52-modal-autoupg')?.closest('.rounded-xl');
+    const missPanel = document.getElementById('v53-missions-panel');
+    const bU = document.getElementById('v53-tab-units');
+    const bM = document.getElementById('v53-tab-missions');
+    const ready = countReadyXpMissions();
+
+    if (bM) bM.innerHTML = `🎯 Misje za XP ${ready > 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black">${ready}</span>` : ''}`;
+    if (bU && bM) {
+      bU.className = v53ActiveTab === 'units'
+        ? 'flex-1 py-2 rounded-xl bg-cyan-600 text-white font-black text-xs uppercase shadow transition'
+        : 'flex-1 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:bg-slate-800 font-black text-xs uppercase transition';
+      bM.className = v53ActiveTab === 'missions'
+        ? 'flex-1 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 font-black text-xs uppercase shadow transition'
+        : 'flex-1 py-2 rounded-xl bg-slate-900 border border-amber-400/50 text-amber-200 hover:bg-slate-800 font-black text-xs uppercase transition';
+    }
+    if (unitsList) unitsList.style.display = v53ActiveTab === 'units' ? '' : 'none';
+    if (unitsBar) unitsBar.style.display = v53ActiveTab === 'units' ? '' : 'none';
+    if (missPanel) {
+      missPanel.style.display = v53ActiveTab === 'missions' ? 'flex' : 'none';
+      if (v53ActiveTab === 'missions') renderXpMissionsPanel();
+    }
+  }
+
+  function injectMissionsIntoUnitsModal() {
+    const modal = document.getElementById('v52-units-modal');
+    const unitsList = document.getElementById('v52-units-list');
+    if (!modal || !unitsList || document.getElementById('v53-units-tab-bar')) return;
+
+    const unitsBar = document.getElementById('btn-v52-modal-autoupg')?.closest('.rounded-xl');
+    const tabBar = document.createElement('div');
+    tabBar.id = 'v53-units-tab-bar';
+    tabBar.className = 'flex items-center gap-2';
+    tabBar.innerHTML = `
+      <button id="v53-tab-units" type="button">📋 Postacie na mapie</button>
+      <button id="v53-tab-missions" type="button">🎯 Misje za XP</button>
+    `;
+    (unitsBar || unitsList).before(tabBar);
+
+    const missPanel = document.createElement('div');
+    missPanel.id = 'v53-missions-panel';
+    missPanel.className = 'flex-col gap-2.5 flex-1 min-h-0 overflow-y-auto';
+    missPanel.style.display = 'none';
+    unitsList.after(missPanel);
+
+    document.getElementById('v53-tab-units')?.addEventListener('click', () => {
+      v53ActiveTab = 'units';
+      syncUnitsModalTabs();
+    });
+    document.getElementById('v53-tab-missions')?.addEventListener('click', () => {
+      v53ActiveTab = 'missions';
+      syncUnitsModalTabs();
+    });
+    syncUnitsModalTabs();
+  }
+
+
+  // -------------------------------------------------------------------------
+  // 5. PRZYCISK "🎯 MISJE XP" LEKKO NAD WYBIERANIEM LVL W INDEXIE I W EQ + MODAL!
+  // -------------------------------------------------------------------------
+  function openXpMissionsModalForHero(heroId) {
+    if (heroId && LEVELABLE_CHARS[heroId]) {
+      xpMissionsSave.targetHero = heroId;
+      saveXpMissions();
+    }
+    let modal = document.getElementById('v53-xp-missions-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'v53-xp-missions-modal';
+      modal.className = 'hidden fixed inset-0 bg-black/85 backdrop-blur-sm flex items-start justify-center p-3 sm:p-4 overflow-y-auto';
+      modal.style.zIndex = '99998';
+      modal.innerHTML = `
+        <div class="bg-[#0b0e1d] border-2 border-emerald-400/85 rounded-2xl max-w-3xl w-full p-4 shadow-2xl space-y-3 mt-4 mb-8 max-h-[88vh] flex flex-col">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">🎯</span>
+              <div>
+                <h3 class="font-jjk text-base font-black text-emerald-300">MISJE ZA CHAR XP (POZIOMY POSTACI)</h3>
+                <p class="text-[11px] text-slate-400">Wykonuj powtarzalne misje i odbieraj Char XP dla wybranej postaci!</p>
+              </div>
+            </div>
+            <button id="btn-v53-close-xp-modal" type="button" class="text-slate-400 hover:text-white p-1.5"><i class="fa-solid fa-xmark text-xl"></i></button>
+          </div>
+          <div id="v53-xp-modal-body" class="flex flex-col gap-2.5 flex-1 min-h-0 overflow-y-auto"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.addEventListener('click', (ev) => { if (ev.target === modal) modal.classList.add('hidden'); });
+      document.getElementById('btn-v53-close-xp-modal')?.addEventListener('click', () => modal.classList.add('hidden'));
+    }
+    const body = document.getElementById('v53-xp-modal-body');
+    if (body) renderXpMissionsPanelInto(body);
+    modal.classList.remove('hidden');
+  }
+
+  function renderXpMissionsButtonsAboveLvl() {
+    const ready = countReadyXpMissions();
+    const badgeHtml = ready > 0 ? `<span class="ml-1 px-1 rounded bg-slate-950 text-amber-300 text-[8px] font-black">${ready}</span>` : '';
+
+    // A) W INDEXIE: lekko NAD wybieraniem LVL (#v47-idx-char-lvl-box / #v50-plunger-idx-lvl-box / skinRow)!
+    const idxAnchor = document.getElementById('v47-idx-char-lvl-box')
+      || document.getElementById('v50-plunger-idx-lvl-box')
+      || document.getElementById('idx-skin-label')?.parentElement;
+    if (idxAnchor) {
+      let btn = document.getElementById('v53-idx-xp-missions-btn');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.id = 'v53-idx-xp-missions-btn';
+        btn.type = 'button';
+        btn.className = 'w-full mt-1 py-1 px-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 text-slate-950 font-black text-[9px] uppercase shadow transition active:scale-95';
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const hid = (typeof inspectedIndexHeroId !== 'undefined') ? inspectedIndexHeroId : null;
+          openXpMissionsModalForHero(hid);
+        });
+      }
+      // Upewnij się, że przycisk jest ZAWSZE dokładnie nad kontenerem LVL!
+      if (btn.nextElementSibling !== idxAnchor) idxAnchor.before(btn);
+      const hid = (typeof inspectedIndexHeroId !== 'undefined') ? inspectedIndexHeroId : null;
+      const show = !!(hid && LEVELABLE_CHARS[hid]);
+      btn.style.display = show ? 'block' : 'none';
+      if (show) btn.innerHTML = `🎯 Misje XP${badgeHtml}`;
+    }
+
+    // B) W EQ: lekko NAD wybieraniem LVL (#v47-eq-char-lvl-box / #v50-plunger-eq-lvl-box / #btn-eq-toggle-equip)!
+    const eqAnchor = document.getElementById('v47-eq-char-lvl-box')
+      || document.getElementById('v50-plunger-eq-lvl-box')
+      || document.getElementById('btn-eq-toggle-equip');
+    if (eqAnchor) {
+      let btn = document.getElementById('v53-eq-xp-missions-btn');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.id = 'v53-eq-xp-missions-btn';
+        btn.type = 'button';
+        btn.className = 'w-full mt-1 py-1 px-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 text-slate-950 font-black text-[9px] uppercase shadow transition active:scale-95';
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const ehid = (typeof inspectedEqHeroId !== 'undefined') ? inspectedEqHeroId : null;
+          openXpMissionsModalForHero(ehid);
+        });
+      }
+      if (btn.nextElementSibling !== eqAnchor) eqAnchor.before(btn);
+      const ehid = (typeof inspectedEqHeroId !== 'undefined') ? inspectedEqHeroId : null;
+      const show = !!(ehid && LEVELABLE_CHARS[ehid]);
+      btn.style.display = show ? 'block' : 'none';
+      if (show) btn.innerHTML = `🎯 Misje XP${badgeHtml}`;
+    }
+  }
+
+  document.addEventListener('click', (ev) => {
+    if (ev.target && ev.target.closest && ev.target.closest('#btn-open-v52-units-menu')) {
+      setTimeout(() => { injectMissionsIntoUnitsModal(); syncUnitsModalTabs(); }, 40);
+    }
+    if (ev.target && ev.target.closest && ev.target.closest('#btn-open-v27-quests')) {
+      mergeV27QuestsFromStorage();
+    }
+    setTimeout(renderXpMissionsButtonsAboveLvl, 90);
+  }, true);
+
+  setTimeout(() => {
+    mergeV27QuestsFromStorage();
+    injectMissionsIntoUnitsModal();
+    renderXpMissionsButtonsAboveLvl();
+  }, 1300);
+
+  console.log('%c🏆⭐ DELTA PATCH v53.2: FIX JEDNORAZOWYCH QUESTÓW, FIX CHAR XP & MENU MISJI ZA XP W POSTACIACH!', 'color:#4ade80;font-weight:bold;');
+})();
+</script>
+<!-- QUESTS_FIX_XP_MISSIONS_V53_END -->
+<!-- LEVELED_FLUID_BIG_V54_START -->
+<script id="leveled-fluid-big-v54">
+(function () {
+  // =========================================================================
+  // DELTA PATCH v54.1 (FIX ROUTINGU & SKALI — OD WERSJI v53.2 / v55):
+  // WIĘKSZE (+40–55%) I PŁYNNE (PRZEGUBOWE, MNIEJ SZTYWNE) MODELE DLA WSZYSTKICH 7 POSTACI Z LVL
+  // NA KAŻDYM POZIOMIE (OD LVL 1 AŻ DO MAX LVL!):
+  // 1. Cameraman (LVL 1–5)        5. Large Speakerman (LVL 1–2)
+  // 2. Speakerman (LVL 1–3)       6. Speaker Spider (LVL 1–2)
+  // 3. Camera Spider (LVL 1–2)    7. Plunger Cameraman (LVL 1–3)
+  // 4. Large Cameraman (LVL 1–4)
+  // =========================================================================
+  const V47_KEY = 'jjk_fnaf_v47_char_levels';
+  const LEVELABLE_SET = new Set([
+    'st_cameraman', 'st_speakerman', 'st_camera_spider',
+    'st_large_cameraman', 'st_large_speakerman', 'st_speaker_spider',
+    'st_plunger_cameraman'
+  ]);
+
+  function getCharLvForRender(heroId, towerObj) {
+    if (towerObj && typeof towerObj._lockedCharLvl === 'number') return towerObj._lockedCharLvl;
+    if (heroId === 'st_plunger_cameraman') {
+      try {
+        const raw = localStorage.getItem(V47_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          const xp = Math.max(0, Math.floor((p.xp && p.xp.st_plunger_cameraman) || 0));
+          const maxUnl = window.__adminCheatActiveV31 ? 3 : (xp >= 2400 ? 3 : xp >= 450 ? 2 : 1);
+          const sel = p.selLvl && p.selLvl.st_plunger_cameraman;
+          if (typeof sel === 'number' && sel >= 1 && sel <= maxUnl) return sel;
+          return maxUnl;
+        }
+      } catch (e) {}
+      return window.__adminCheatActiveV31 ? 3 : 1;
+    }
+    if (typeof window.getActiveCharLevelV47 === 'function') {
+      return window.getActiveCharLevelV47(heroId);
+    }
+    return 1;
+  }
+
+  // Przegubowa kończyna (biodro/bark -> kolano/łokieć ze stawem -> stopa/dłoń)
+  function drawFluidLimb(c, x, y, l1, a1, l2, a2, c1, c2, w1, w2, jointCol) {
+    const jx = x + Math.sin(a1) * l1, jy = y + Math.cos(a1) * l1;
+    const hx = jx + Math.sin(a1 + a2) * l2, hy = jy + Math.cos(a1 + a2) * l2;
+    c.save();
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.strokeStyle = c1; c.lineWidth = w1;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(jx, jy); c.stroke();
+    if (jointCol) {
+      c.fillStyle = jointCol;
+      c.beginPath(); c.arc(jx, jy, w1 * 0.45, 0, Math.PI * 2); c.fill();
+    }
+    c.strokeStyle = c2; c.lineWidth = w2;
+    c.beginPath(); c.moveTo(jx, jy); c.lineTo(hx, hy); c.stroke();
+    c.restore();
+    return { jx, jy, hx, hy };
+  }
+
+  // Przegubowa noga pająka (3 punkty + świecący staw kolanowy)
+  function drawSpiderLeg(c, x0, y0, mx, my, fx, fy, col, hiCol, w) {
+    c.save();
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = '#09090b'; c.lineWidth = w + 1.8;
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(mx, my); c.lineTo(fx, fy); c.stroke();
+    c.strokeStyle = col; c.lineWidth = w;
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(mx, my); c.lineTo(fx, fy); c.stroke();
+    c.fillStyle = hiCol || '#52525b';
+    c.beginPath(); c.arc(mx, my, w * 0.65, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+
+  // =========================================================================
+  // PEŁNE, WYRAŹNIE WIĘKSZE I PŁYNNE MODELE 2D DLA 6 POSTACI ST (LVL 1–MAX!)
+  // =========================================================================
+
+  // =========================================================================
+  // KANONICZNE WYGLĄDY LVL 1 (1:1 ZE ZDJĘĆ 1–6) — DUŻE I PŁYNNE ANIMACJE!
+  // =========================================================================
+  function drawCanonLvl1Fluid2D(c, heroId, t, atkPulse, sc, bob, sway, headTilt, squashX, squashY, isDancing) {
+    c.save();
+    c.scale(sc, sc);
+
+    // ZDJ 1: CAMERAMAN LVL 1 (czarny płaszcz, biała koszula, czarny krawat, rękawiczki, kciuk w górę 👍, jasnoszara kamera z okrągłym obiektywem!)
+    if (heroId === 'st_cameraman') {
+      const legShift = Math.sin(t * 2.4) * 0.08;
+      const coatWave = Math.sin(t * 4.8) * 2.0;
+      c.fillStyle = 'rgba(0,0,0,0.40)';
+      c.beginPath(); c.ellipse(0, 25, 13.5, 4.0, 0, 0, Math.PI * 2); c.fill();
+
+      // Smukłe czarne spodnie i buty
+      drawFluidLimb(c, -4.0, 8 + bob * 0.3, 8.6, -0.10 + legShift, 8.6, 0.14 - legShift * 0.5, '#18181b', '#09090b', 4.8, 4.3, '#27272a');
+      drawFluidLimb(c,  4.0, 8 + bob * 0.3, 8.6,  0.10 - legShift, 8.6, -0.14 + legShift * 0.5, '#18181b', '#09090b', 4.8, 4.3, '#27272a');
+
+      c.translate(0, bob);
+      c.rotate(sway - atkPulse * 0.12);
+      c.scale(squashX, squashY);
+
+      // Długi czarny płaszcz (powiewające poły do kolan)
+      c.fillStyle = '#18181b'; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(-9.2, -9.2); c.lineTo(9.2, -9.2);
+      c.lineTo(11.0 + coatWave * 0.5, 16.5); c.lineTo(3.2, 14.5); c.lineTo(0, 6.5);
+      c.lineTo(-3.2, 14.5); c.lineTo(-11.0 + coatWave * 0.6, 16.5);
+      c.closePath(); c.fill(); c.stroke();
+
+      // Biała koszula + czarny krawat + kamizelka
+      c.fillStyle = '#e5e7eb'; c.fillRect(-3.4, -8.8, 6.8, 10.5);
+      c.fillStyle = '#09090b'; c.fillRect(-1.1, -8.2, 2.2, 10.0);
+
+      // Prawa ręka (lewa strona obrazka) w dół z czarną rękawiczką; Lewa ręka zgięta z KCIUKIEM W GÓRĘ 👍 (przy ataku wyprowadza cios!)
+      const aL = drawFluidLimb(c, -9.2, -6.4, 7.6, -0.16 - sway - atkPulse * 0.7, 7.2, 0.12, '#18181b', '#18181b', 4.6, 4.0, '#27272a');
+      c.fillStyle = '#e5e7eb'; c.fillRect(aL.hx - 1.8, aL.hy - 2.2, 3.6, 1.5); // biały mankiet
+      c.fillStyle = '#09090b'; c.beginPath(); c.arc(aL.hx, aL.hy + 1.0, 2.5, 0, Math.PI * 2); c.fill();
+
+      const aR = drawFluidLimb(c, 9.2, -6.4, 7.2, 0.34 + sway + atkPulse * 0.6, 6.6, -1.05 + atkPulse * 0.9, '#18181b', '#18181b', 4.6, 4.0, '#27272a');
+      c.fillStyle = '#09090b'; c.beginPath(); c.arc(aR.hx, aR.hy, 2.6, 0, Math.PI * 2); c.fill();
+      if (atkPulse < 0.25) {
+        // Kciuk w górę 👍
+        c.strokeStyle = '#09090b'; c.lineWidth = 2.0; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(aR.hx, aR.hy - 1.5); c.lineTo(aR.hx, aR.hy - 5.2); c.stroke();
+      }
+
+      // Głowa: jasnoszara/biała kamera CCTV + boczny zaczep + okrągły obiektyw pod spodem (zdj 1!)
+      c.save(); c.translate(0, -15.2); c.rotate(headTilt);
+      c.fillStyle = '#9ca3af'; c.fillRect(-8.2, -2.5, 2.2, 6.2); // boczny zaczep
+      c.fillStyle = '#d1d5db'; c.strokeStyle = '#4b5563'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-6.4, -5.8, 12.8, 9.2, 2.0); c.fill(); c.stroke();
+      c.fillStyle = '#111827'; c.fillRect(-4.4, -4.2, 8.8, 5.4);
+      // Okrągły prążkowany obiektyw pod kamerą
+      c.fillStyle = '#d1d5db'; c.strokeStyle = '#374151'; c.lineWidth = 1.1;
+      c.beginPath(); c.arc(0, 4.0, 3.6, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#374151'; c.beginPath(); c.arc(0, 4.0, 1.8, 0, Math.PI * 2); c.fill();
+      c.restore();
+      c.restore(); return true;
+    }
+
+    // ZDJ 2: SPEAKERMAN LVL 1 (ciemna błyszcząca marynarka garnituru, biała koszula, czarny krawat, białe mankiety, szary głośnik z białym pierścieniem i 4 śrubami!)
+    if (heroId === 'st_speakerman') {
+      const danceB = isDancing ? -Math.abs(Math.sin(t * 10.5)) * 6.0 : bob;
+      const legW = Math.sin(t * (isDancing ? 10 : 2.6)) * 0.11;
+      c.fillStyle = 'rgba(0,0,0,0.40)';
+      c.beginPath(); c.ellipse(0, 25, 13.5, 4.0, 0, 0, Math.PI * 2); c.fill();
+
+      drawFluidLimb(c, -4.2, 8 + danceB * 0.3, 8.6, -0.12 + legW, 8.6, 0.16 - legW * 0.5, '#111827', '#09090b', 4.9, 4.4, '#1f2937');
+      drawFluidLimb(c,  4.2, 8 + danceB * 0.3, 8.6,  0.12 - legW, 8.6, -0.16 + legW * 0.5, '#111827', '#09090b', 4.9, 4.4, '#1f2937');
+
+      c.translate(0, danceB);
+      c.rotate(isDancing ? Math.sin(t * 5.2) * 0.20 : (sway + atkPulse * 0.16));
+      c.scale(squashX, squashY);
+
+      // Krótka błyszcząca marynarka garniturowa (nie długi płaszcz!)
+      const suitG = c.createLinearGradient(-9, -9, 9, 10);
+      suitG.addColorStop(0, '#1e293b'); suitG.addColorStop(0.5, '#0f172a'); suitG.addColorStop(1, '#09090b');
+      c.fillStyle = suitG; c.strokeStyle = '#334155'; c.lineWidth = 1.1;
+      c.beginPath(); c.roundRect(-9.2, -9.2, 18.4, 18.8, 3.2); c.fill(); c.stroke();
+      c.fillStyle = '#f1f5f9'; c.fillRect(-3.6, -8.8, 7.2, 9.5);
+      c.fillStyle = '#09090b'; c.fillRect(-1.1, -8.0, 2.2, 9.2);
+
+      // Ręce z białymi mankietami i czarnymi dłońmi
+      const aL = drawFluidLimb(c, -9.2, -6.2, 7.6, -0.22 - sway - atkPulse * 0.8, 7.2, 0.22, '#0f172a', '#111827', 4.6, 4.1, '#1e293b');
+      const aR = drawFluidLimb(c,  9.2, -6.2, 7.6,  0.22 + sway + atkPulse * 0.9, 7.2, -0.22, '#0f172a', '#111827', 4.6, 4.1, '#1e293b');
+      c.fillStyle = '#f8fafc';
+      c.fillRect(aL.hx - 2.0, aL.hy - 2.0, 4.0, 1.6); c.fillRect(aR.hx - 2.0, aR.hy - 2.0, 4.0, 1.6);
+      c.fillStyle = '#09090b';
+      c.beginPath(); c.arc(aL.hx, aL.hy + 1.2, 2.5, 0, Math.PI * 2); c.arc(aR.hx, aR.hy + 1.2, 2.6 + atkPulse, 0, Math.PI * 2); c.fill();
+
+      // Głowa: szary prostokątny głośnik z 4 śrubami w rogach i białym pierścieniem wokół membrany (zdj 2!)
+      c.save(); c.translate(0, -15.4); c.rotate(headTilt);
+      c.fillStyle = '#78716c'; c.strokeStyle = '#292524'; c.lineWidth = 1.3;
+      c.beginPath(); c.roundRect(-9.2, -6.2, 18.4, 11.6, 2.6); c.fill(); c.stroke();
+      // 4 ciemne śruby w rogach
+      c.fillStyle = '#1c1917';
+      [[-6.8, -4.0], [6.8, -4.0], [-6.8, 3.2], [6.8, 3.2]].forEach(([sx, sy]) => {
+        c.beginPath(); c.arc(sx, sy, 1.0, 0, Math.PI * 2); c.fill();
+      });
+      // Centralna membrana z cienkim białym pierścieniem
+      const pulse = Math.sin(t * 11) * 0.35 + atkPulse * 0.8;
+      c.fillStyle = '#18181b'; c.strokeStyle = '#e7e5e4'; c.lineWidth = 1.0;
+      c.beginPath(); c.arc(0, -0.4, 4.8 + pulse, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#57534e'; c.beginPath(); c.arc(0, -0.4, 2.6 + pulse * 0.5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#18181b'; c.beginPath(); c.arc(0, -0.4, 1.1, 0, Math.PI * 2); c.fill();
+      c.restore();
+      c.restore(); return true;
+    }
+
+    // ZDJ 3: LARGE CAMERAMAN LVL 1 (ciemnobrązowy długi płaszcz, biała koszula, czarny krawat, szerokie barki, masywna ciemna kamera z górnymi szpulami/uchwytami!)
+    if (heroId === 'st_large_cameraman') {
+      const legShift = Math.sin(t * 2.2) * 0.08;
+      c.fillStyle = 'rgba(0,0,0,0.44)';
+      c.beginPath(); c.ellipse(0, 26.5, 16.5, 4.8, 0, 0, Math.PI * 2); c.fill();
+
+      // Długie ciemne spodnie
+      drawFluidLimb(c, -5.6, 8 + bob * 0.3, 9.4, -0.14 + legShift, 9.4, 0.18 - legShift * 0.5, '#292524', '#09090b', 6.0, 5.4, '#44403c');
+      drawFluidLimb(c,  5.6, 8 + bob * 0.3, 9.4,  0.14 - legShift, 9.4, -0.18 + legShift * 0.5, '#292524', '#09090b', 6.0, 5.4, '#44403c');
+
+      c.translate(0, bob);
+      c.rotate(sway * 0.85 - atkPulse * 0.11);
+      c.scale(squashX, squashY);
+
+      // Ciemnobrązowy płaszcz rozchylony u dołu (zdj 3!)
+      c.fillStyle = '#3b180e'; c.strokeStyle = '#1c0a05'; c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(-12.5, -10.5); c.lineTo(12.5, -10.5);
+      c.lineTo(14.0, 14.5); c.lineTo(4.2, 13.0); c.lineTo(0, 4.5);
+      c.lineTo(-4.2, 13.0); c.lineTo(-14.0, 14.5);
+      c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#e5e7eb'; c.fillRect(-3.6, -9.8, 7.2, 10.5);
+      c.fillStyle = '#09090b'; c.fillRect(-1.3, -9.0, 2.6, 9.5);
+
+      // Szerokie, lekko ugięte brązowe ręce + białe mankiety + duże czarne rękawice
+      const aL = drawFluidLimb(c, -12.0, -7.2, 9.2, -0.38 - sway - atkPulse * 0.8, 8.6, 0.42, '#3b180e', '#3b180e', 5.8, 5.2, '#451a03');
+      const aR = drawFluidLimb(c,  12.0, -7.2, 9.2,  0.38 + sway + atkPulse * 0.9, 8.6, -0.42, '#3b180e', '#3b180e', 5.8, 5.2, '#451a03');
+      c.fillStyle = '#e5e7eb'; c.fillRect(aL.hx - 2.4, aL.hy - 2.0, 4.8, 1.6); c.fillRect(aR.hx - 2.4, aR.hy - 2.0, 4.8, 1.6);
+      c.fillStyle = '#18181b';
+      c.beginPath(); c.arc(aL.hx, aL.hy + 1.5, 3.4, 0, Math.PI * 2); c.arc(aR.hx, aR.hy + 1.5, 3.5 + atkPulse * 1.4, 0, Math.PI * 2); c.fill();
+
+      // Masywna ciemna kamera Large Cameramana z górnym bębnem i bocznymi uchwytami (zdj 3!)
+      c.save(); c.translate(0, -17.5); c.rotate(headTilt);
+      c.fillStyle = '#292524'; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-3.8, -12.8, 7.6, 7.2, 3.2); c.fill(); c.stroke(); // górny bęben
+      c.fillRect(-9.2, -10.5, 4.8, 3.5); c.fillRect(4.4, -10.5, 4.8, 5.0);          // boczne uchwyty
+      c.fillStyle = '#1c1917'; c.strokeStyle = '#44403c'; c.lineWidth = 1.3;
+      c.beginPath(); c.roundRect(-8.4, -6.2, 16.8, 11.4, 2.0); c.fill(); c.stroke();
+      c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, -0.5, 4.2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#3f3f46'; c.fillRect(-1.6, 5.2, 3.2, 5.5); // dolny uchwyt kamery
+      c.restore();
+      c.restore(); return true;
+    }
+
+    // ZDJ 4: LARGE SPEAKERMAN LVL 1 (BIAŁA KOSZULA BEZ MARYNARKI, bordowy krawat, długie ręce w czarnych rękawiczkach, wysoka pionowa kolumna głośnikowa z dużym dolnym wooferem + 2 średnimi po lewej + 4 małymi po prawej!)
+    if (heroId === 'st_large_speakerman') {
+      const legShift = Math.sin(t * 2.3) * 0.08;
+      c.fillStyle = 'rgba(0,0,0,0.44)';
+      c.beginPath(); c.ellipse(0, 26.5, 16, 4.6, 0, 0, Math.PI * 2); c.fill();
+
+      // Czarne spodnie
+      drawFluidLimb(c, -4.8, 8 + bob * 0.3, 9.5, -0.10 + legShift, 9.5, 0.15 - legShift * 0.5, '#09090b', '#09090b', 6.2, 5.6, '#18181b');
+      drawFluidLimb(c,  4.8, 8 + bob * 0.3, 9.5,  0.10 - legShift, 9.5, -0.15 + legShift * 0.5, '#09090b', '#09090b', 6.2, 5.6, '#18181b');
+
+      c.translate(0, bob);
+      c.rotate(sway + atkPulse * 0.14);
+      c.scale(squashX, squashY);
+
+      // Szeroka BIAŁA KOSZULA + bordowy krawat + czarny pasek (1:1 ze zdj 4!)
+      c.fillStyle = '#e5e7eb'; c.strokeStyle = '#9ca3af'; c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(-13.5, -10.0); c.lineTo(13.5, -10.0);
+      c.lineTo(10.0, 5.5); c.lineTo(-10.0, 5.5);
+      c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#7f1d1d'; c.fillRect(-1.8, -9.5, 3.6, 15.0); // bordowy krawat
+      c.fillStyle = '#09090b'; c.fillRect(-9.8, 4.5, 19.6, 3.5);   // pas spodni
+
+      // Długie białe rękawy + duże czarne rękawice
+      const aL = drawFluidLimb(c, -12.6, -7.2, 10.2, -0.22 - sway - atkPulse * 0.9, 9.4, 0.24, '#e5e7eb', '#d1d5db', 5.6, 4.8, '#9ca3af');
+      const aR = drawFluidLimb(c,  12.6, -7.2, 10.2,  0.22 + sway + atkPulse * 0.9, 9.4, -0.24, '#e5e7eb', '#d1d5db', 5.6, 4.8, '#9ca3af');
+      c.fillStyle = '#09090b';
+      c.beginPath(); c.arc(aL.hx, aL.hy + 1.5, 3.4, 0, Math.PI * 2); c.arc(aR.hx, aR.hy + 1.5, 3.5 + atkPulse * 1.4, 0, Math.PI * 2); c.fill();
+
+      // WYSOKA PIONOWA CZARNA KOLUMNA GŁOŚNIKOWA (1:1 ZE ZDJ 4!)
+      c.save(); c.translate(0, -19.5); c.rotate(headTilt);
+      c.fillStyle = '#111827'; c.strokeStyle = '#374151'; c.lineWidth = 1.3;
+      c.beginPath(); c.roundRect(-7.4, -10.5, 14.8, 20.0, 1.8); c.fill(); c.stroke();
+      // Duży dolny woofer z jasnym pierścieniem
+      const pR = Math.sin(t * 10) * 0.35 + atkPulse * 0.8;
+      c.fillStyle = '#1f2937'; c.strokeStyle = '#9ca3af'; c.lineWidth = 1.0;
+      c.beginPath(); c.arc(0, 3.6, 4.6 + pR, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, 3.6, 1.8, 0, Math.PI * 2); c.fill();
+      // 2 głośniki po lewej (góra + środek)
+      c.fillStyle = '#1f2937'; c.strokeStyle = '#9ca3af'; c.lineWidth = 0.8;
+      c.beginPath(); c.arc(-3.2, -7.2, 1.8, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(-2.8, -3.0, 2.3, 0, Math.PI * 2); c.fill(); c.stroke();
+      // 4 malutkie kółka w pionie po prawej!
+      for (let k = 0; k < 4; k++) {
+        c.beginPath(); c.arc(4.2, -7.8 + k * 2.5, 1.0, 0, Math.PI * 2); c.fill(); c.stroke();
+      }
+      c.restore();
+      c.restore(); return true;
+    }
+
+    // ZDJ 5: SPEAKER SPIDER LVL 1 (wysoka czarna kolumna PA: górny głośnik tubowy + wielki dolny woofer + tylna skrzynka + 3 cienkie pajęcze nogi z kolczastymi stawami!)
+    if (heroId === 'st_speaker_spider') {
+      const susp = Math.sin(t * 4.0) * 2.4 + atkPulse * 3.0;
+      const gait = Math.sin(t * 5.2) * 3.4;
+      c.fillStyle = 'rgba(0,0,0,0.42)';
+      c.beginPath(); c.ellipse(0, 25, 24, 5.2, 0, 0, Math.PI * 2); c.fill();
+
+      // 3 długie, cienkie pajęcze nogi z kolczastymi przegubami (zdj 5!)
+      drawSpiderLeg(c, -10, -2 + susp * 0.5, -22, -7 - gait * 0.4, -27, 24 + gait * 0.5, '#18181b', '#3f3f46', 2.6);
+      drawSpiderLeg(c,  10,  2 + susp * 0.5,  22,  0 + gait * 0.4,  28, 24 - gait * 0.5, '#18181b', '#3f3f46', 2.6);
+      drawSpiderLeg(c, -13,  6 + susp * 0.5, -16, 14,              -17, 23 - gait * 0.3, '#27272a', '#52525b', 1.8);
+
+      c.translate(0, susp);
+      c.rotate(sway * 0.65 - atkPulse * 0.08);
+      c.scale(squashX, squashY);
+
+      // Tylna skrzynka doczepiona z tyłu głośnika
+      c.fillStyle = '#18181b'; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+      c.fillRect(-19, -2, 10, 11); c.strokeRect(-19, -2, 10, 11);
+
+      // Główna wysoka czarna kolumna PA (zdj 5!)
+      c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.5;
+      c.beginPath(); c.roundRect(-11.5, -17.5, 23, 30, 2.2); c.fill(); c.stroke();
+      // Górny prostokątny głośnik tubowy (horn tweeter)
+      c.fillStyle = '#09090b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.0;
+      c.fillRect(-8.5, -14.5, 17, 6.8); c.strokeRect(-8.5, -14.5, 17, 6.8);
+      // Wielki dolny okrągły woofer!
+      const wP = Math.sin(t * 11) * 0.45 + atkPulse * 1.1;
+      c.fillStyle = '#27272a'; c.strokeStyle = '#52525b'; c.lineWidth = 1.1;
+      c.beginPath(); c.arc(0, 2.2, 8.2 + wP, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#3f3f46'; c.beginPath(); c.arc(0, 2.2, 3.2 + wP * 0.4, 0, Math.PI * 2); c.fill();
+
+      c.restore(); return true;
+    }
+
+    // ZDJ 6: CAMERA SPIDER LVL 1 (kompaktowy ciemny korpus kamery z wystającym szaro-turkusowym obiektywem, długa skośna górna antena/lufa, dolna przednia lufa, 3 długie cienkie nogi pająka!)
+    if (heroId === 'st_camera_spider') {
+      const susp = Math.sin(t * 4.2) * 2.4 + atkPulse * 2.8;
+      const gait = Math.sin(t * 5.6) * 3.4;
+      c.fillStyle = 'rgba(0,0,0,0.40)';
+      c.beginPath(); c.ellipse(0, 25, 24, 5.0, 0, 0, Math.PI * 2); c.fill();
+
+      // 3 długie, cienkie czarne nogi pająka rozstawione szeroko (zdj 6!)
+      drawSpiderLeg(c, -8,  2 + susp * 0.5, -20, -2 - gait * 0.4, -28, 24 + gait * 0.5, '#18181b', '#52525b', 2.4);
+      drawSpiderLeg(c, 10,  0 + susp * 0.5,  22, -7 + gait * 0.4,  29, 25 - gait * 0.5, '#18181b', '#52525b', 2.4);
+      drawSpiderLeg(c,  6,  4 + susp * 0.5,  13,  2,               16, 23 - gait * 0.3, '#27272a', '#52525b', 2.0);
+
+      c.translate(0, susp);
+      c.rotate(sway * 0.7 - atkPulse * 0.08);
+      c.scale(squashX, squashY);
+
+      // Długa skośna górna antena/lufa (w lewo w górę — zdj 6!)
+      c.strokeStyle = '#3f3f46'; c.lineWidth = 2.8; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-2, -10); c.lineTo(-16, -22); c.stroke();
+
+      // Dolna przednia lufa działka (w lewo — z odrzutem przy ataku!)
+      c.strokeStyle = '#18181b'; c.lineWidth = 3.4;
+      c.beginPath(); c.moveTo(-2 + atkPulse * 3, 4); c.lineTo(-17 + atkPulse * 3, 2); c.stroke();
+
+      // Kompaktowy ciemny korpus kamery (zdj 6!)
+      c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.4;
+      c.beginPath(); c.roundRect(-10, -11, 18, 14, 2.5); c.fill(); c.stroke();
+      c.fillStyle = '#18181b'; c.fillRect(6, -6, 7, 8); // tylny moduł
+
+      // Wystający okrągły szaro-turkusowy obiektyw (zdj 6!)
+      c.fillStyle = '#9ca3af'; c.strokeStyle = '#374151'; c.lineWidth = 1.2;
+      c.beginPath(); c.arc(-5, -5.5, 4.6, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#1f2937'; c.beginPath(); c.arc(-5.6, -6.0, 2.6, 0, Math.PI * 2); c.fill();
+
+      c.restore(); return true;
+    }
+
+    c.restore();
+    return false;
+  }
+
+  function drawFluidLeveledModel2D(c, heroId, nowSec = 0, recoil = 0, towerObj = null) {
+    const t = nowSec || 0;
+    const rec = Math.max(0, Math.min(1, recoil || 0));
+    const clv = getCharLvForRender(heroId, towerObj);
+    const isPreview = !towerObj;
+
+    const breathe = Math.sin(t * 3.8);
+    const bob = breathe * 2.1;
+    const sway = Math.sin(t * 2.5) * 0.095;
+    const headTilt = Math.sin(t * 2.0 + 0.6) * 0.085;
+    const atkPulse = rec > 0.02 ? Math.sin(rec * Math.PI) : 0;
+    const squashX = 1 + atkPulse * 0.08 + breathe * 0.018;
+    const squashY = 1 - atkPulse * 0.07 - breathe * 0.018;
+    const isDancing = !!(towerObj && (towerObj._v47DanceTimer || 0) > 0);
+    const isHoverAir = !!(towerObj && (towerObj._v47AirTimer || 0) > 0);
+
+    // Wyraźnie większa skala zarówno na mapie, jak i w podglądzie!
+    const SCALES = {
+      st_cameraman:        isPreview ? 1.24 : 1.40,
+      st_speakerman:       isPreview ? 1.24 : 1.40,
+      st_camera_spider:    isPreview ? 1.26 : 1.46,
+      st_large_cameraman:  isPreview ? 1.28 : 1.50,
+      st_large_speakerman: isPreview ? 1.28 : 1.52,
+      st_speaker_spider:   isPreview ? 1.28 : 1.52
+    };
+    const sc = SCALES[heroId] || 1.40;
+    if (clv === 1) {
+      return drawCanonLvl1Fluid2D(c, heroId, t, atkPulse, sc, bob, sway, headTilt, squashX, squashY, isDancing);
+    }
+
+    // -----------------------------------------------------------------------
+    // 1. CAMERAMAN (LVL 1–5!)
+    // -----------------------------------------------------------------------
+    if (heroId === 'st_cameraman') {
+      c.save();
+      c.scale(sc, sc);
+      const lean = sway - atkPulse * 0.12;
+      const coatWave = Math.sin(t * 5.0) * 2.6;
+      const legShift = Math.sin(t * 2.5) * 0.10;
+
+      c.fillStyle = 'rgba(0,0,0,0.42)';
+      c.beginPath(); c.ellipse(0, 24.5, 14 + breathe * 0.8, 4.2, 0, 0, Math.PI * 2); c.fill();
+
+      // Płynne nogi z ugięciem kolan
+      drawFluidLimb(c, -4.5, 8 + bob * 0.35, 8.4, -0.18 + legShift, 8.2, 0.24 - legShift * 0.6, '#18181b', '#09090b', 5.0, 4.4, '#27272a');
+      drawFluidLimb(c,  4.5, 8 + bob * 0.35, 8.4,  0.18 - legShift, 8.2, -0.24 + legShift * 0.6, '#18181b', '#09090b', 5.0, 4.4, '#27272a');
+
+      c.translate(0, bob);
+      c.rotate(lean);
+      c.scale(squashX, squashY);
+
+      if (clv >= 2) {
+        c.fillStyle = '#3f3f46'; c.strokeStyle = '#09090b'; c.lineWidth = 1.0;
+        c.beginPath(); c.roundRect(-11.5, -10.5, 4.2, 13.5, 1.5); c.roundRect(7.3, -10.5, 4.2, 13.5, 1.5); c.fill(); c.stroke();
+      }
+      if (clv === 5) {
+        c.save(); c.translate(9.5, -9 - atkPulse * 2.5); c.rotate(0.08 - atkPulse * 0.16);
+        c.fillStyle = '#18181b'; c.strokeStyle = '#38bdf8'; c.lineWidth = 1.2;
+        c.beginPath(); c.roundRect(-3.5, -10, 7, 19.5, 2); c.fill(); c.stroke();
+        c.fillStyle = '#f97316'; c.beginPath(); c.arc(0, -4, 1.5, 0, Math.PI * 2); c.arc(0, 1, 1.5, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
+
+      // Powiewające dolne poły płaszcza
+      c.fillStyle = '#0f0f13'; c.strokeStyle = '#27272a'; c.lineWidth = 1.0;
+      c.beginPath();
+      c.moveTo(-9, 6); c.quadraticCurveTo(-12.5 + coatWave * 0.5, 13, -10.5 + coatWave, 18.5);
+      c.lineTo(10.5 + coatWave * 0.7, 18.5); c.quadraticCurveTo(12.5 + coatWave * 0.4, 13, 9, 6);
+      c.closePath(); c.fill(); c.stroke();
+
+      c.fillStyle = '#18181b'; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-9.5, -9.5, 19, 19.5, 3.5); c.fill(); c.stroke();
+      if (clv <= 3) {
+        c.fillStyle = '#e2e8f0'; c.fillRect(-3.5, -8.5, 7, 12);
+        c.fillStyle = '#1e293b'; c.fillRect(-1.2, -7.5, 2.4, 10);
+      }
+      if (clv >= 4) {
+        c.fillStyle = '#27272a'; c.strokeStyle = '#52525b'; c.lineWidth = 1.1;
+        c.beginPath(); c.roundRect(-14.2, -10.2, 6.2, 7.2, 2.2); c.roundRect(8.0, -10.2, 6.2, 7.2, 2.2); c.fill(); c.stroke();
+      }
+      if (clv === 3) {
+        c.fillStyle = '#e2e8f0'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1;
+        c.beginPath(); c.arc(-7.2, 5, 2.8, 0, Math.PI * 2); c.arc(-7.2, 10, 2.8, 0, Math.PI * 2); c.fill(); c.stroke();
+      }
+
+      const armRec = atkPulse * (clv === 1 ? 0.95 : 0.42);
+      const aL = drawFluidLimb(c, -9.2, -6.2, 7.6, -0.32 - sway - armRec * 0.7, 7.2, 0.36 + armRec * 0.5, '#18181b', '#27272a', 4.5, 4.0, '#3f3f46');
+      const aR = drawFluidLimb(c,  9.2, -6.2, 7.6,  0.34 + sway + (clv === 1 ? armRec : -armRec), 7.2, -0.48 + armRec * 0.4, '#18181b', '#27272a', 4.5, 4.0, '#3f3f46');
+
+      if (clv === 1) {
+        // Pięści (LVL 1 Punch!)
+        c.fillStyle = '#09090b';
+        c.beginPath(); c.arc(aL.hx, aL.hy, 2.5, 0, Math.PI * 2); c.arc(aR.hx, aR.hy, 2.7 + atkPulse * 1.2, 0, Math.PI * 2); c.fill();
+      } else {
+        c.save();
+        c.translate(-atkPulse * 3.4, -atkPulse * 1.5);
+        if (clv === 2) {
+          c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1;
+          c.beginPath(); c.roundRect(-12, 1.5, 22, 4.8, 1.5); c.fill(); c.stroke();
+          if (atkPulse > 0.25) {
+            c.fillStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 11;
+            c.beginPath(); c.arc(11.5, 3.8, 3.5 * atkPulse, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+          }
+        } else if (clv === 3) {
+          c.save(); c.translate(aL.hx - 2, aL.hy - 4); c.rotate(-0.62 - armRec * 0.5);
+          c.fillStyle = '#27272a'; c.strokeStyle = '#ef4444'; c.lineWidth = 1.2;
+          c.beginPath(); c.roundRect(-4.2, -14.5, 8.4, 17.5, 2); c.fill(); c.stroke();
+          if (atkPulse > 0.25) {
+            c.fillStyle = '#ef4444'; c.shadowColor = '#f97316'; c.shadowBlur = 12;
+            c.beginPath(); c.arc(0, -15.5, 3.8 * atkPulse, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+          }
+          if (towerObj && (towerObj._v47SmokeTimer || 0) > 0) {
+            c.fillStyle = 'rgba(203,213,225,0.65)';
+            c.beginPath(); c.arc(0, -19 - Math.sin(t * 10) * 3, 5.2, 0, Math.PI * 2); c.fill();
+          }
+          c.restore();
+        } else if (clv >= 4) {
+          c.fillStyle = '#3f3f46'; c.strokeStyle = '#38bdf8'; c.lineWidth = 1.2;
+          c.beginPath(); c.roundRect(-12, -0.2, 23, 6.8, 2.5); c.fill(); c.stroke();
+          c.fillStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 10 + atkPulse * 8;
+          c.beginPath(); c.arc(11, 3.2, 2.8 + atkPulse * 2.0, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+          if (clv === 5) {
+            c.strokeStyle = '#38bdf8'; c.lineWidth = 1.3;
+            for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(aR.jx - 2, aR.jy + k * 2.2); c.lineTo(aR.jx + 3.2, aR.jy + k * 2.2); c.stroke(); }
+          }
+        }
+        c.restore();
+      }
+
+      // Głowa kamery
+      c.save(); c.translate(0, -15.2); c.rotate(headTilt - atkPulse * 0.08);
+      if (clv === 5) {
+        c.fillStyle = '#27272a'; c.strokeStyle = '#38bdf8'; c.lineWidth = 1.0;
+        c.beginPath(); c.moveTo(-6, -5); c.lineTo(-8.5, -11.5); c.lineTo(-2, -5); c.closePath(); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(6, -5); c.lineTo(8.5, -11.5); c.lineTo(2, -5); c.closePath(); c.fill(); c.stroke();
+      }
+      if (clv >= 2) {
+        c.strokeStyle = '#18181b'; c.lineWidth = 2.2;
+        c.beginPath(); c.arc(0, -1, 8.4, Math.PI, 0); c.stroke();
+        c.fillStyle = '#27272a'; c.fillRect(-9.6, -4, 3.2, 6.8); c.fillRect(6.4, -4, 3.2, 6.8);
+      }
+      c.fillStyle = clv >= 4 ? '#1e293b' : '#e2e8f0'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-6.8, -5.6, 13.6, 9.6, 2.2); c.fill(); c.stroke();
+      c.fillStyle = '#09090b'; c.fillRect(-4.6, -4.1, 9.2, 5.5);
+      c.fillStyle = clv >= 4 ? '#38bdf8' : '#64748b';
+      if (clv >= 4) { c.shadowColor = '#0ea5e9'; c.shadowBlur = 11; }
+      c.beginPath(); c.arc(0, 3.8, 3.3, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+      c.restore();
+
+      c.restore();
+      return true;
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. SPEAKERMAN (LVL 1–3!)
+    // -----------------------------------------------------------------------
+    if (heroId === 'st_speakerman') {
+      c.save();
+      c.scale(sc, sc);
+      const danceBounce = isDancing ? -Math.abs(Math.sin(t * 10.5)) * 6.0 : bob;
+      const slashAng = atkPulse * 1.40;
+      const legW = Math.sin(t * (isDancing ? 10 : 2.7)) * 0.13;
+
+      c.fillStyle = 'rgba(0,0,0,0.42)';
+      c.beginPath(); c.ellipse(0, 24.5, 14, 4.2, 0, 0, Math.PI * 2); c.fill();
+
+      drawFluidLimb(c, -4.6, 8 + danceBounce * 0.3, 8.4, -0.16 + legW, 8.2, 0.24 - legW * 0.6, '#18181b', '#09090b', 5.0, 4.4, '#27272a');
+      drawFluidLimb(c,  4.6, 8 + danceBounce * 0.3, 8.4,  0.16 - legW, 8.2, -0.24 + legW * 0.6, '#18181b', '#09090b', 5.0, 4.4, '#27272a');
+
+      c.translate(0, danceBounce);
+      c.rotate(isDancing ? Math.sin(t * 5.2) * 0.20 : (sway + atkPulse * 0.18));
+      c.scale(squashX, squashY);
+
+      if (clv === 3) {
+        c.fillStyle = '#27272a'; c.strokeStyle = '#ef4444'; c.lineWidth = 1.1;
+        c.save(); c.translate(-11, -12 - atkPulse * 2); c.rotate(-0.45); c.fillRect(-2.6, -10.5, 5.2, 16.5); c.strokeRect(-2.6, -10.5, 5.2, 16.5); c.restore();
+        c.fillStyle = '#52525b'; c.fillRect(7.2, -14.5, 3.2, 12.5);
+      }
+
+      c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-9.6, -9.2, 19.2, 19.2, 3.5); c.fill(); c.stroke();
+      if (clv === 1) {
+        c.fillStyle = '#e2e8f0'; c.fillRect(-3.4, -8.2, 6.8, 11);
+        c.fillStyle = '#dc2626'; c.fillRect(-1.2, -7.2, 2.4, 9.5);
+      } else if (clv === 3) {
+        c.fillStyle = '#3f3f46'; c.beginPath(); c.roundRect(-6.6, -8.2, 13.2, 10.2, 2); c.fill();
+      }
+
+      const aL = drawFluidLimb(c, -9.6, -6.2, 7.8, -0.28 - sway - slashAng * 0.7, 7.4, 0.30 - slashAng * 0.4, '#18181b', '#27272a', 4.6, 4.2, '#3f3f46');
+      const aR = drawFluidLimb(c,  9.6, -6.2, 7.8,  0.28 + sway + slashAng * 0.9, 7.4, -0.32 + slashAng * 0.5, '#18181b', '#27272a', 4.6, 4.2, '#3f3f46');
+
+      if (clv === 1) {
+        c.fillStyle = '#09090b';
+        c.beginPath(); c.arc(aL.hx, aL.hy, 2.6, 0, Math.PI * 2); c.arc(aR.hx, aR.hy, 2.8 + atkPulse, 0, Math.PI * 2); c.fill();
+      } else if (clv === 2) {
+        c.strokeStyle = '#f43f5e'; c.shadowColor = '#f43f5e'; c.shadowBlur = 8; c.lineWidth = 2.8;
+        c.beginPath();
+        c.moveTo(aL.hx, aL.hy); c.lineTo(aL.hx - 8, aL.hy + 6 - slashAng * 6);
+        c.moveTo(aR.hx, aR.hy); c.lineTo(aR.hx + 6, aR.hy + 8 - slashAng * 8);
+        c.stroke(); c.shadowBlur = 0;
+      } else {
+        c.strokeStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 13; c.lineWidth = 3.4;
+        c.beginPath(); c.moveTo(aL.hx - 3, aL.hy + 2); c.lineTo(aR.hx + 16, aR.hy - 11 - slashAng * 7); c.stroke();
+        if (atkPulse > 0.2) {
+          c.globalAlpha = atkPulse * 0.7; c.lineWidth = 4.5;
+          c.beginPath(); c.arc(4, -2, 22, -1.2, 0.8); c.stroke(); c.globalAlpha = 1;
+        }
+        c.shadowBlur = 0;
+      }
+
+      c.save(); c.translate(0, -15.2); c.rotate(headTilt);
+      if (clv >= 2) {
+        c.strokeStyle = '#18181b'; c.lineWidth = 2.2; c.beginPath(); c.arc(0, -1, 9.2, Math.PI, 0); c.stroke();
+      }
+      c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-8.8, -6.2, 17.6, 11.4, 2.2); c.fill(); c.stroke();
+      const pulseR = 4.4 + Math.sin(t * 12) * 0.4 + atkPulse * 0.9;
+      c.fillStyle = clv === 3 ? '#ef4444' : '#3f3f46';
+      if (clv === 3) { c.shadowColor = '#ff1e38'; c.shadowBlur = 12; }
+      c.beginPath(); c.arc(0, -0.5, pulseR, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+      c.restore();
+
+      c.restore();
+      return true;
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. CAMERA SPIDER (LVL 1–2!)
+    // -----------------------------------------------------------------------
+    if (heroId === 'st_camera_spider') {
+      c.save();
+      c.scale(sc, sc);
+      const susp = Math.sin(t * 4.2) * 2.4 + atkPulse * 3.2;
+      const gait1 = Math.sin(t * 5.6) * 3.4;
+      const gait2 = Math.cos(t * 5.6) * 3.0;
+
+      c.fillStyle = 'rgba(0,0,0,0.42)';
+      c.beginPath(); c.ellipse(0, 25, 22, 5.2, 0, 0, Math.PI * 2); c.fill();
+
+      const jointCol = clv >= 2 ? '#38bdf8' : '#94a3b8';
+      drawSpiderLeg(c, -11, 2 + susp * 0.6, -22, 6 + susp * 0.2 - gait1 * 0.45, -26, 24 + gait1 * 0.55, '#27272a', jointCol, clv >= 2 ? 4.5 : 3.4);
+      drawSpiderLeg(c,  11, 2 + susp * 0.6,  22, 6 + susp * 0.2 + gait1 * 0.45,  26, 24 - gait1 * 0.55, '#27272a', jointCol, clv >= 2 ? 4.5 : 3.4);
+      drawSpiderLeg(c,   0, 6 + susp * 0.6,   4, 14 + gait2 * 0.35,               2, 23 - gait2 * 0.35, '#18181b', '#52525b', clv >= 2 ? 4.0 : 3.0);
+
+      c.translate(0, susp);
+      c.rotate(sway * 0.75 - atkPulse * 0.09);
+      c.scale(squashX, squashY);
+
+      c.save(); c.translate(atkPulse * 3.5, atkPulse * 2.5);
+      c.strokeStyle = '#52525b'; c.lineWidth = clv >= 2 ? 3.8 : 2.8; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-2, -10); c.lineTo(-15, -23); c.stroke();
+      c.restore();
+
+      c.fillStyle = clv >= 2 ? '#18181b' : '#27272a'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.5;
+      c.beginPath(); c.roundRect(-14.5, -12.5, 29, 23, 4.5); c.fill(); c.stroke();
+      if (clv >= 2) {
+        c.fillStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 11 + atkPulse * 8;
+        [[-10.5, -10], [10.5, -10], [-10.5, 8], [10.5, 8]].forEach(([gx, gy]) => {
+          c.beginPath(); c.arc(gx, gy, 2.4 + atkPulse * 1.1, 0, Math.PI * 2); c.fill();
+        });
+      }
+      c.fillStyle = clv >= 2 ? '#38bdf8' : '#7dd3fc';
+      c.shadowColor = '#0ea5e9'; c.shadowBlur = clv >= 2 ? (12 + atkPulse * 8) : 6;
+      c.beginPath(); c.arc(0, -1, (clv >= 2 ? 7.0 : 5.8) + Math.sin(t * 8) * 0.4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#e0f2fe'; c.beginPath(); c.arc(0, -1, 3.0, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+
+      c.restore();
+      return true;
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. LARGE CAMERAMAN (LVL 1–4!)
+    // -----------------------------------------------------------------------
+    if (heroId === 'st_large_cameraman') {
+      c.save();
+      c.scale(sc, sc);
+      const airOff = isHoverAir ? (-13 + Math.sin(t * 7.5) * 3.2) : 0;
+      const legShift = Math.sin(t * 2.3) * 0.09;
+
+      c.fillStyle = 'rgba(0,0,0,0.44)';
+      c.beginPath(); c.ellipse(0, 26.5, 16.5, 4.8, 0, 0, Math.PI * 2); c.fill();
+
+      c.translate(0, airOff);
+      drawFluidLimb(c, -5.8, 8 + bob * 0.35, 9.2, -0.16 + legShift, 9.2, 0.22 - legShift * 0.5, '#18181b', '#09090b', 6.2, 5.6, '#27272a');
+      drawFluidLimb(c,  5.8, 8 + bob * 0.35, 9.2,  0.16 - legShift, 9.2, -0.22 + legShift * 0.5, '#18181b', '#09090b', 6.2, 5.6, '#27272a');
+
+      c.translate(0, bob);
+      c.rotate(sway * 0.85 - atkPulse * 0.10);
+      c.scale(squashX, squashY);
+
+      if (clv === 4) {
+        c.save(); c.rotate(-0.52 + atkPulse * 0.28);
+        c.fillStyle = '#78716c'; c.strokeStyle = '#1c1917'; c.lineWidth = 1.2;
+        c.fillRect(-3.6, -24.5, 7.2, 49); c.strokeRect(-3.6, -24.5, 7.2, 49);
+        c.restore();
+      }
+
+      c.fillStyle = '#18181b'; c.strokeStyle = '#27272a'; c.lineWidth = 1.4;
+      c.beginPath(); c.roundRect(-12.2, -10.2, 24.4, 22.4, 4); c.fill(); c.stroke();
+      if (clv <= 2) {
+        c.fillStyle = '#cbd5e1'; c.fillRect(-3.5, -9, 7, 10);
+        c.fillStyle = '#1e293b'; c.fillRect(-1.2, -8, 2.4, 8.5);
+      }
+
+      const armSwing = atkPulse * (clv === 1 ? 0.9 : 0.35);
+      const aL = drawFluidLimb(c, -11.5, -6.8, 8.6, -0.32 - sway - armSwing, 8.0, 0.35, '#18181b', '#27272a', 5.8, 5.2, '#3f3f46');
+      const aR = drawFluidLimb(c,  11.5, -6.8, 8.6,  0.32 + sway + (clv === 1 ? armSwing : -armSwing), 8.0, -0.35, '#18181b', '#27272a', 5.8, 5.2, '#3f3f46');
+
+      if (clv === 1) {
+        c.fillStyle = '#09090b';
+        c.beginPath(); c.arc(aL.hx, aL.hy, 3.2, 0, Math.PI * 2); c.arc(aR.hx, aR.hy, 3.4 + atkPulse * 1.4, 0, Math.PI * 2); c.fill();
+      } else {
+        c.save(); c.translate(-atkPulse * 4.2, -atkPulse * 1.6);
+        if (clv === 2) {
+          c.save(); c.translate(-13.5, 3); c.rotate(-0.24 - atkPulse * 0.16);
+          c.fillStyle = '#365314'; c.strokeStyle = '#1a2e05'; c.lineWidth = 1.3;
+          c.beginPath(); c.roundRect(-4.6, -14.5, 9.2, 25, 2.2); c.fill(); c.stroke();
+          c.fillStyle = '#ef4444'; c.beginPath(); c.arc(0, 10.5, 2.6 + atkPulse * 1.6, 0, Math.PI * 2); c.fill();
+          c.restore();
+        } else if (clv === 3) {
+          c.strokeStyle = `rgba(56,189,248,${0.55 + Math.sin(t * 6) * 0.15})`; c.lineWidth = 2.2;
+          c.beginPath(); c.arc(0, 0, 24.5, 0, Math.PI * 2); c.stroke();
+          c.fillStyle = '#27272a'; c.strokeStyle = '#52525b'; c.lineWidth = 1.3;
+          c.beginPath(); c.roundRect(-10, -2.2, 33, 9.4, 2.5); c.fill(); c.stroke();
+        } else if (clv === 4) {
+          c.fillStyle = '#27272a'; c.fillRect(-17.5, -11.5, 7.2, 9.2); c.fillRect(10.3, -11.5, 7.2, 9.2);
+          c.fillStyle = '#18181b'; c.strokeStyle = '#38bdf8'; c.lineWidth = 1.3;
+          c.beginPath(); c.roundRect(-8, -1.2, 29, 9.4, 2.5); c.fill(); c.stroke();
+          c.fillStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 12 + atkPulse * 8;
+          c.fillRect(-3, 1, 5.4, 5.4); c.shadowBlur = 0;
+        }
+        c.restore();
+      }
+
+      c.save(); c.translate(0, -17.2); c.rotate(headTilt);
+      if (clv === 4) {
+        c.fillStyle = '#27272a';
+        c.fillRect(-13.5, -4, 6.2, 2.6); c.fillRect(-13.5, 1, 6.2, 2.6);
+        c.fillRect(7.3, -4, 6.2, 2.6); c.fillRect(7.3, 1, 6.2, 2.6);
+      }
+      c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.3;
+      c.beginPath(); c.roundRect(-7.8, -6.2, 15.6, 11.4, 2.2); c.fill(); c.stroke();
+      c.fillStyle = clv >= 3 ? '#38bdf8' : '#a16207';
+      if (clv >= 3) { c.shadowColor = '#0ea5e9'; c.shadowBlur = 13; }
+      c.beginPath(); c.arc(0, -0.5, 4.1, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+      c.restore();
+
+      c.restore();
+      return true;
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. LARGE SPEAKERMAN (LVL 1–2!)
+    // -----------------------------------------------------------------------
+    if (heroId === 'st_large_speakerman') {
+      c.save();
+      c.scale(sc, sc);
+      const legShift = Math.sin(t * 2.4) * 0.09;
+      const staffSwing = atkPulse * 1.25;
+      const isLv2 = clv >= 2;
+
+      c.fillStyle = 'rgba(0,0,0,0.44)';
+      c.beginPath(); c.ellipse(0, 26.5, 16.5, 4.8, 0, 0, Math.PI * 2); c.fill();
+
+      drawFluidLimb(c, -5.8, 8 + bob * 0.35, 9.2, -0.16 + legShift, 9.2, 0.22 - legShift * 0.5, isLv2 ? '#450a0a' : '#18181b', '#09090b', 6.4, 5.8, isLv2 ? '#7f1d1d' : '#27272a');
+      drawFluidLimb(c,  5.8, 8 + bob * 0.35, 9.2,  0.16 - legShift, 9.2, -0.22 + legShift * 0.5, isLv2 ? '#450a0a' : '#18181b', '#09090b', 6.4, 5.8, isLv2 ? '#7f1d1d' : '#27272a');
+
+      c.translate(0, bob);
+      c.rotate(sway + staffSwing * 0.16);
+      c.scale(squashX, squashY);
+
+      c.fillStyle = isLv2 ? '#450a0a' : '#18181b';
+      c.strokeStyle = isLv2 ? '#ef4444' : '#3f3f46'; c.lineWidth = 1.3;
+      c.beginPath(); c.roundRect(-11.8, -10.2, 23.6, 21.4, 3.8); c.fill(); c.stroke();
+      if (!isLv2) {
+        c.fillStyle = '#e2e8f0'; c.fillRect(-3.6, -9.0, 7.2, 11);
+        c.fillStyle = '#dc2626'; c.fillRect(-1.3, -8.0, 2.6, 9.5);
+      }
+
+      const aL = drawFluidLimb(c, -11.4, -7, 8.8, -0.30 - sway - staffSwing * 0.85, 8.2, 0.25, isLv2 ? '#450a0a' : '#18181b', isLv2 ? '#7f1d1d' : '#27272a', 5.6, 5.0, isLv2 ? '#991b1b' : '#3f3f46');
+      const aR = drawFluidLimb(c,  11.4, -7, 8.8,  0.28 + sway + staffSwing * 0.35, 8.2, -0.22, isLv2 ? '#450a0a' : '#18181b', isLv2 ? '#7f1d1d' : '#27272a', 5.6, 5.0, isLv2 ? '#991b1b' : '#3f3f46');
+
+      if (isLv2) {
+        c.save();
+        c.translate(aL.hx - 1, aL.hy - 2);
+        c.rotate(-0.15 - staffSwing * 1.20);
+        c.fillStyle = '#18181b'; c.strokeStyle = '#ef4444'; c.lineWidth = 1.4;
+        c.fillRect(-2.0, -30, 4.0, 54);
+        c.fillStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 13 + atkPulse * 8;
+        c.fillRect(-4.2, -30, 8.4, 10.5); c.fillRect(-3.2, 14, 6.4, 9.2);
+        c.shadowBlur = 0;
+        c.restore();
+      } else {
+        c.fillStyle = '#09090b';
+        c.beginPath(); c.arc(aL.hx, aL.hy, 3.2, 0, Math.PI * 2); c.arc(aR.hx, aR.hy, 3.4 + atkPulse, 0, Math.PI * 2); c.fill();
+      }
+
+      c.save(); c.translate(0, -17.2); c.rotate(headTilt);
+      c.fillStyle = isLv2 ? '#450a0a' : '#18181b'; c.strokeStyle = isLv2 ? '#ef4444' : '#52525b'; c.lineWidth = 1.3;
+      c.beginPath(); c.roundRect(-9.0, -7.0, 18.0, 12.6, 2.2); c.fill(); c.stroke();
+      c.fillStyle = isLv2 ? '#ef4444' : '#52525b';
+      if (isLv2) { c.shadowColor = '#ff1e38'; c.shadowBlur = 13; }
+      c.beginPath(); c.arc(0, -0.5, 4.6 + Math.sin(t * 10) * 0.35 + atkPulse * 0.8, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+      c.restore();
+
+      c.restore();
+      return true;
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. SPEAKER SPIDER (LVL 1–2!)
+    // -----------------------------------------------------------------------
+    if (heroId === 'st_speaker_spider') {
+      c.save();
+      c.scale(sc, sc);
+      const isLv2 = clv >= 2;
+      const susp = Math.sin(t * 4.0) * 2.4 + atkPulse * 3.4;
+      const gait = Math.sin(t * 5.4) * 3.4;
+
+      c.fillStyle = 'rgba(0,0,0,0.45)';
+      c.beginPath(); c.ellipse(0, 25.5, 24, 5.5, 0, 0, Math.PI * 2); c.fill();
+
+      drawSpiderLeg(c, -12, 2 + susp * 0.5, -24, 7 - gait * 0.45, -27, 24 + gait * 0.55, '#18181b', isLv2 ? '#ef4444' : '#71717a', isLv2 ? 5.2 : 4.2);
+      drawSpiderLeg(c,  12, 2 + susp * 0.5,  24, 7 + gait * 0.45,  27, 24 - gait * 0.55, '#18181b', isLv2 ? '#ef4444' : '#71717a', isLv2 ? 5.2 : 4.2);
+
+      c.translate(0, susp);
+      c.rotate(sway * 0.7 - atkPulse * 0.09);
+      c.scale(squashX, squashY);
+
+      const gunKick = atkPulse * 3.2;
+      if (isLv2) {
+        c.fillStyle = '#27272a'; c.strokeStyle = '#ef4444'; c.lineWidth = 1.5;
+        c.beginPath(); c.arc(-20.5, -12 + gunKick, 6.8, 0, Math.PI * 2); c.arc(20.5, -12 + gunKick, 6.8, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.beginPath(); c.arc(-10.5, 14 + gunKick * 0.6, 4.8, 0, Math.PI * 2); c.arc(10.5, 14 + gunKick * 0.6, 4.8, 0, Math.PI * 2); c.fill(); c.stroke();
+      }
+
+      c.fillStyle = '#09090b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.6;
+      c.beginPath(); c.roundRect(-14.5, -13.5, 29, 25, 5); c.fill(); c.stroke();
+      c.fillStyle = isLv2 ? '#ef4444' : '#71717a';
+      if (isLv2) { c.shadowColor = '#ff1e38'; c.shadowBlur = 16 + atkPulse * 8; }
+      c.beginPath(); c.arc(0, -1, 7.6 + Math.sin(t * 10) * 0.5 + atkPulse * 0.9, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, -1, 3.2, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+
+      c.restore();
+      return true;
+    }
+
+    return false;
+  }
+
+  // 1. Wymuś pełny model 2D (zamiast sztywnego stickmana!) dla WSZYSTKICH 7 postaci z LVL (nawet na LVL 1!)
+  const _origShould54 = window.shouldUseFullCustomModel;
+  window.shouldUseFullCustomModel = function (heroId) {
+    if (LEVELABLE_SET.has(heroId)) return true;
+    return typeof _origShould54 === 'function' ? _origShould54(heroId) : false;
+  };
+
+  // 2. Jeden czysty hook na window.drawV33CustomFullModel (BEZ podwójnego skalowania i BEZ błędnego przekazywania arguments!)
+  if (typeof window.drawV33CustomFullModel === 'function') {
+    const _origV33_54 = window.drawV33CustomFullModel;
+    window.drawV33CustomFullModel = function (c, type, nowSec = 0, recoil = 0, towerObj = null) {
+      if (LEVELABLE_SET.has(type)) {
+        if (type === 'st_plunger_cameraman') {
+          const t = nowSec || 0;
+          const rec = Math.max(0, Math.min(1, recoil || 0));
+          const atkP = rec > 0.02 ? Math.sin(rec * Math.PI) : 0;
+          const sc = towerObj ? 1.38 : 1.16;
+          c.save();
+          c.translate(0, Math.sin(t * 3.9) * 2.0);
+          c.rotate(Math.sin(t * 2.6) * 0.09 + atkP * 0.14);
+          c.scale(sc * (1 + atkP * 0.08), sc * (1 - atkP * 0.07));
+          const r = _origV33_54(c, type, nowSec, recoil, towerObj);
+          c.restore();
+          return r;
+        }
+        if (drawFluidLeveledModel2D(c, type, nowSec, recoil, towerObj)) return;
+      }
+      return _origV33_54.apply(this, arguments);
+    };
+  }
+
+  // 3. Hook na drawStMechanicalModel przekierowuje wszystkie 7 postaci z LVL prosto do window.drawV33CustomFullModel
+  //    (omija stary sztywny blok v47, który wcześniej przechwytywał mapę!)
+  if (typeof drawStMechanicalModel === 'function') {
+    const _origMech54 = drawStMechanicalModel;
+    drawStMechanicalModel = function (c, type, nowSec = 0, recoil = 0) {
+      if (LEVELABLE_SET.has(type) && typeof window.drawV33CustomFullModel === 'function') {
+        const ownT = (window.__curDrawTower && window.__curDrawTower.type === type) ? window.__curDrawTower : null;
+        window.drawV33CustomFullModel(c, type, nowSec || 0, recoil || 0, ownT);
+        return;
+      }
+      return _origMech54.apply(this, arguments);
+    };
+  }
+
+  console.log('%c✨📐 DELTA PATCH v54.2: FIX ROUTINGU — DUŻE (+40–55%) I PŁYNNE MODELE DLA WSZYSTKICH 7 POSTACI Z LVL!', 'color:#38bdf8;font-weight:bold;');
+})();
+</script>
+<!-- LEVELED_FLUID_BIG_V54_END -->
+<!-- TITANDUO_MUSIC_CONTINUE_V55_START -->
+<script id="titanduo-music-continue-v55">
+(function () {
+  // =========================================================================
+  // DELTA PATCH v55 (OD WERSJI v54 — ZERO DUPLIKATÓW!):
+  // FIX MUZYKI PO ZAKOŃCZENIU `titanduo.mp3`:
+  // - Po zakończeniu piosenki `titanduo.mp3` automatycznie wznawia playlistę
+  //   bieżącej mapy / trybu (JJK / FNAF / GD / ST / Boss Rush / Endless) — koniec z ciszą!
+  // =========================================================================
+  let _v55Resuming = false;
+
+  function resumeMapSongsAfterTitanDuo() {
+    if (_v55Resuming) return;
+    if (typeof sfx === 'undefined' || !sfx || !sfx.mapAudio) return;
+    if (sfx.customAudio) return;
+    _v55Resuming = true;
+    setTimeout(() => { _v55Resuming = false; }, 1200);
+
+    const inRound = typeof state !== 'undefined' && !!state.running;
+    if (!inRound) {
+      if (typeof sfx.startLobbyMusic === 'function') sfx.startLobbyMusic();
+      return;
+    }
+
+    const diffId = (state.diff && state.diff.id) ? state.diff.id : 'normal';
+    const mapWorld = (state.map && state.map.world) || state.selectedMapId || 'st';
+    const worldArg = (diffId === 'boss_rush' || mapWorld === 'mystery' || mapWorld === 'mystery_void') ? 'all' : mapWorld;
+
+    try {
+      if (typeof sfx.startMapPlaylist === 'function') {
+        sfx.startMapPlaylist(worldArg, diffId);
+      } else if (typeof sfx.nextTrack === 'function') {
+        sfx.nextTrack();
+      }
+      if (sfx.enabled && sfx.mapAudio.paused) {
+        sfx.mapAudio.play().catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  function attachTitanDuoMusicFix() {
+    if (typeof sfx === 'undefined' || !sfx || !sfx.mapAudio) return;
+    if (sfx.mapAudio._v55TitanDuoHooked) return;
+    sfx.mapAudio._v55TitanDuoHooked = true;
+
+    sfx.mapAudio.addEventListener('ended', () => {
+      const cur = String(sfx.currentMp3File || '').toLowerCase();
+      if (cur.includes('titanduo')) {
+        resumeMapSongsAfterTitanDuo();
+      } else if (typeof state !== 'undefined' && state.running && sfx.enabled && !sfx.customAudio) {
+        // Zabezpieczenie ogólne: gdyby jakakolwiek piosenka w rundzie skończyła się bez przejścia dalej
+        setTimeout(() => {
+          if (typeof state !== 'undefined' && state.running && sfx.enabled && !sfx.customAudio && sfx.mapAudio.ended) {
+            resumeMapSongsAfterTitanDuo();
+          }
+        }, 450);
+      }
+    });
+
+    // Dodatkowy watchdog co 1.5s na wypadek gdyby przeglądarka zatrzymała titanduo.mp3 na końcu bez eventu ended
+    setInterval(() => {
+      if (typeof state === 'undefined' || !state.running) return;
+      if (typeof sfx === 'undefined' || !sfx || !sfx.mapAudio || !sfx.enabled || sfx.customAudio) return;
+      const cur = String(sfx.currentMp3File || '').toLowerCase();
+      const a = sfx.mapAudio;
+      const nearEnd = a.ended || (a.paused && isFinite(a.duration) && a.duration > 1 && a.currentTime >= a.duration - 0.25);
+      if (cur.includes('titanduo') && nearEnd) {
+        resumeMapSongsAfterTitanDuo();
+      }
+    }, 1500);
+  }
+
+  attachTitanDuoMusicFix();
+  setTimeout(attachTitanDuoMusicFix, 1000);
+
+  console.log('%c🎵 DELTA PATCH v55: AUTO-WZNAWIANIE PIOSENEK PO ZAKOŃCZENIU titanduo.mp3!', 'color:#22d3ee;font-weight:bold;');
+})();
+</script>
+<!-- TITANDUO_MUSIC_CONTINUE_V55_END -->
+<!-- LARGETV_TVWOMAN_LVL_V56_START -->
+<script id="largetv-tvwoman-lvl-v56">
+(function () {
+  // =========================================================================
+  // DELTA PATCH v56 (OD WERSJI v55 / v54.2 — ZERO DUPLIKATÓW!):
+  // 1. REMODEL 2D LARGE TV MAN (`st_large_tvman`) — 1:1 ZE ZDJ 1:
+  //    - Wysoki czarny garnitur, szerokie barki, ciemny krawat, czarne rękawiczki
+  //    - Główny wielki ekran TV ze statycznym szumem + 4 boczne telewizory na ramionach (2 po lewej, 2 po prawej)!
+  //    - Większa skala i płynne, przegubowe animacje!
+  // 2. SYSTEM POZIOMÓW (CHAR LVL 1–2) DLA TV WOMAN (`st_tv_woman`):
+  //    - LVL 1: Podstawowa TV Woman (kobiecy remodel v48)
+  //    - LVL 2 MAX (1200 Char XP • 1:1 ZE ZDJ 2):
+  //      * Ekran TV z wyrazem `-_-` + 2 boczne głośniki przy głowie + 2 antenki V
+  //      * Ciemnoszary zapinany trencz, świecący fioletowo-niebieski rdzeń na pasie, fioletowe rajstopy, wysokie kozaki
+  //      * 2 długie mechaniczne ramiona z tyłu z fioletowymi ostrzami + dolne ostrza z pleców!
+  //      * Passive: Brak
+  //      * Moc 1: Blade Slash • Moc 2: Back Blade Slash • Moc 3: TV Burn + Soundblast!
+  // =========================================================================
+  const V47_KEY = 'jjk_fnaf_v47_char_levels';
+  const TVW_REQ = 1200;
+  let _tvwMemSelLvl = null;
+
+  function readV47Store() {
+    let data = { xp: {}, selLvl: {} };
+    try {
+      const raw = localStorage.getItem(V47_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && typeof p === 'object') {
+          data.xp = (p.xp && typeof p.xp === 'object') ? { ...p.xp } : {};
+          data.selLvl = (p.selLvl && typeof p.selLvl === 'object') ? { ...p.selLvl } : {};
+        }
+      }
+    } catch (e) {}
+    if (_tvwMemSelLvl !== null) data.selLvl.st_tv_woman = _tvwMemSelLvl;
+    return data;
+  }
+
+  function writeV47Store(data) {
+    if (data && data.selLvl && typeof data.selLvl.st_tv_woman === 'number') {
+      _tvwMemSelLvl = data.selLvl.st_tv_woman;
+    }
+    try { localStorage.setItem(V47_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+
+  function getTvwUnlockedLvl() {
+    if (window.__adminCheatActiveV31) return 2;
+    const st = readV47Store();
+    return Math.floor(st.xp.st_tv_woman || 0) >= TVW_REQ ? 2 : 1;
+  }
+
+  function getTvwActiveLvl(towerObj = null) {
+    if (towerObj && typeof towerObj._lockedCharLvl === 'number') return towerObj._lockedCharLvl;
+    const maxUnl = getTvwUnlockedLvl();
+    const st = readV47Store();
+    const sel = st.selLvl.st_tv_woman;
+    if (typeof sel === 'number' && sel >= 1 && sel <= maxUnl) return sel;
+    return maxUnl;
+  }
+
+  function addTvwXp(amount) {
+    if (amount <= 0) return;
+    if (window.MINIGAMES_V20 && (window.MINIGAMES_V20.mode === 'sandbox' || window.MINIGAMES_V20.mode === 'draft')) return;
+    const prev = getTvwUnlockedLvl();
+    const st = readV47Store();
+    st.xp.st_tv_woman = Math.min(99999, Math.floor(st.xp.st_tv_woman || 0) + Math.round(amount));
+    const nowLv = st.xp.st_tv_woman >= TVW_REQ ? 2 : 1;
+    if (nowLv > prev) {
+      st.selLvl.st_tv_woman = 2;
+      _tvwMemSelLvl = 2;
+      showBanner('⬆️ LEVEL UP! TV Woman awansowała na CHAR LVL 2/2 MAX (Upgraded Blades & Speakers)!');
+      try { sfx.playDomain(); } catch (e) {}
+    }
+    writeV47Store(st);
+    syncTvWomanHeroDef();
+    renderTvwLvlWidgets();
+  }
+
+  // Zapamiętaj oryginalne moce LVL 1 TV Woman
+  const origTvwDef = (typeof HEROES === 'object' && HEROES.st_tv_woman) ? {
+    name: HEROES.st_tv_woman.name,
+    technique: HEROES.st_tv_woman.technique,
+    skill1: HEROES.st_tv_woman.skill1 ? { ...HEROES.st_tv_woman.skill1 } : null,
+    skill2: HEROES.st_tv_woman.skill2 ? { ...HEROES.st_tv_woman.skill2 } : null
+  } : null;
+
+  function syncTvWomanHeroDef() {
+    if (typeof HEROES !== 'object' || !HEROES.st_tv_woman) return;
+    const h = HEROES.st_tv_woman;
+    const lv = getTvwActiveLvl(null);
+    if (lv >= 2) {
+      h.name = 'TV Woman (Upgraded LVL 2)';
+      h.technique = 'CHAR LVL 2/2 MAX • Passive: Brak • Blade Slash • Back Blade Slash • TV Burn + Soundblast';
+      h.skill1 = { name: '1. Blade Slash', cd: 10, unlockLvl: 1, desc: 'Błyskawiczne cięcie fioletowymi ostrzami!' };
+      h.skill2 = { name: '2. Back Blade Slash', cd: 15, unlockLvl: 2, desc: 'Szerokie cięcie mechanicznymi ostrzami z pleców!' };
+      h.skill3 = { name: '3. TV Burn + Soundblast', cd: 22, unlockLvl: 3, desc: 'Podpala wrogów ekranem TV (DoT) i odpycha falą dźwiękową z głośników!' };
+    } else if (origTvwDef) {
+      h.name = origTvwDef.name;
+      h.technique = 'CHAR LVL 1/2 • ' + (origTvwDef.technique || 'TV Woman');
+      if (origTvwDef.skill1) h.skill1 = { ...origTvwDef.skill1 };
+      if (origTvwDef.skill2) h.skill2 = { ...origTvwDef.skill2 };
+      delete h.skill3;
+    }
+  }
+  syncTvWomanHeroDef();
+
+  const v56Fx = () => (state.v56Fx || (state.v56Fx = []));
+
+  function drawLimb56(c, x, y, l1, a1, l2, a2, c1, c2, w1, w2, jointCol) {
+    const jx = x + Math.sin(a1) * l1, jy = y + Math.cos(a1) * l1;
+    const hx = jx + Math.sin(a1 + a2) * l2, hy = jy + Math.cos(a1 + a2) * l2;
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = c1; c.lineWidth = w1; c.beginPath(); c.moveTo(x, y); c.lineTo(jx, jy); c.stroke();
+    if (jointCol) { c.fillStyle = jointCol; c.beginPath(); c.arc(jx, jy, w1 * 0.44, 0, Math.PI * 2); c.fill(); }
+    c.strokeStyle = c2; c.lineWidth = w2; c.beginPath(); c.moveTo(jx, jy); c.lineTo(hx, hy); c.stroke();
+    c.restore();
+    return { jx, jy, hx, hy };
+  }
+
+  // =========================================================================
+  // 1. MODEL 2D: LARGE TV MAN (1:1 ZE ZDJ 1 — GŁÓWNY TV + 4 BOCZNE TV NA RAMIONACH!)
+  // =========================================================================
+  function drawLargeTvManV56(c, nowSec = 0, recoil = 0, towerObj = null) {
+    const t = nowSec || 0;
+    const rec = Math.max(0, Math.min(1, recoil || 0));
+    const atkP = rec > 0.02 ? Math.sin(rec * Math.PI) : 0;
+    const bob = Math.sin(t * 3.6) * 1.9;
+    const sway = Math.sin(t * 2.2) * 0.065;
+    const legShift = Math.sin(t * 2.2) * 0.07;
+    const sc = towerObj ? 1.44 : 1.24;
+
+    const drawStaticScreen = (x, y, w, h, bright) => {
+      c.fillStyle = bright ? '#e0f2fe' : '#cbd5e1';
+      c.fillRect(x, y, w, h);
+      // Efekt szumu statycznego TV
+      const seed = Math.floor(t * 18);
+      c.fillStyle = bright ? 'rgba(168,85,247,0.45)' : 'rgba(15,23,42,0.38)';
+      for (let i = 0; i < 10; i++) {
+        const nx = x + ((seed * 31 + i * 17) % Math.max(2, Math.floor(w - 2)));
+        const ny = y + ((seed * 19 + i * 23) % Math.max(2, Math.floor(h - 2)));
+        c.fillRect(nx, ny, 2.2, 1.8);
+      }
+    };
+
+    c.save();
+    c.scale(sc, sc);
+    c.fillStyle = 'rgba(0,0,0,0.45)';
+    c.beginPath(); c.ellipse(0, 27, 17, 4.6, 0, 0, Math.PI * 2); c.fill();
+
+    // Długie czarne nogi w garniturze
+    drawLimb56(c, -5.0, 8 + bob * 0.3, 9.8, -0.10 + legShift, 9.6, 0.14 - legShift * 0.5, '#09090b', '#09090b', 5.8, 5.2, '#18181b');
+    drawLimb56(c,  5.0, 8 + bob * 0.3, 9.8,  0.10 - legShift, 9.6, -0.14 + legShift * 0.5, '#09090b', '#09090b', 5.8, 5.2, '#18181b');
+
+    c.translate(0, bob);
+    c.rotate(sway);
+
+    // 4 BOCZNE TELEWIZORY NA ZAKRZYWIONYCH CZARNYCH RAMIONACH (2 PO LEWEJ, 2 PO PRAWEJ — ZDJ 1!)
+    const sideTvs = [
+      { ax: -10, ay: -9,  tx: -23, ty: -15 + Math.sin(t * 3.1) * 1.6, rot: -0.22 },
+      { ax: -11, ay: -2,  tx: -25, ty:  0  + Math.cos(t * 2.9) * 1.6, rot: -0.12 },
+      { ax:  10, ay: -9,  tx:  23, ty: -16 + Math.cos(t * 3.2) * 1.6, rot:  0.18 },
+      { ax:  11, ay: -2,  tx:  25, ty:  1  + Math.sin(t * 2.8) * 1.6, rot:  0.14 }
+    ];
+    for (const stv of sideTvs) {
+      c.strokeStyle = '#18181b'; c.lineWidth = 2.0;
+      c.beginPath();
+      c.moveTo(stv.ax, stv.ay);
+      c.quadraticCurveTo((stv.ax + stv.tx) * 0.5, stv.ay - 3, stv.tx, stv.ty);
+      c.stroke();
+      c.save(); c.translate(stv.tx, stv.ty); c.rotate(stv.rot);
+      c.fillStyle = '#09090b'; c.strokeStyle = '#27272a'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-6.8, -5.2, 13.6, 10.4, 1.5); c.fill(); c.stroke();
+      if (atkP > 0.2) { c.shadowColor = '#ffffff'; c.shadowBlur = 12; }
+      drawStaticScreen(-5.2, -3.8, 10.4, 7.6, atkP > 0.2);
+      c.shadowBlur = 0;
+      c.restore();
+    }
+
+    // Szeroki czarny garnitur (kanciaste barki jak na zdj 1!) + ciemny krawat
+    c.fillStyle = '#09090b'; c.strokeStyle = '#27272a'; c.lineWidth = 1.3;
+    c.beginPath();
+    c.moveTo(-13.5, -10.5); c.lineTo(13.5, -10.5);
+    c.lineTo(10.5, 10.5); c.lineTo(-10.5, 10.5);
+    c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#18181b'; c.fillRect(-3.2, -10.2, 6.4, 10);
+    c.fillStyle = '#27272a'; c.fillRect(-1.3, -9.5, 2.6, 9.5);
+
+    // Długie czarne ręce w rękawiczkach
+    const aL = drawLimb56(c, -12.2, -7.5, 9.6, -0.18 - sway - atkP * 0.5, 9.0, 0.14, '#09090b', '#09090b', 5.4, 4.8, '#18181b');
+    const aR = drawLimb56(c,  12.2, -7.5, 9.6,  0.18 + sway + atkP * 0.5, 9.0, -0.14, '#09090b', '#09090b', 5.4, 4.8, '#18181b');
+    c.fillStyle = '#18181b';
+    c.beginPath(); c.arc(aL.hx, aL.hy + 1.2, 3.0, 0, Math.PI * 2); c.arc(aR.hx, aR.hy + 1.2, 3.0, 0, Math.PI * 2); c.fill();
+
+    // Główny wielki czarny CRT TV na lekko przekrzywionej szyi (1:1 ze zdj 1!)
+    c.save();
+    c.translate(-1.0, -21.5);
+    c.rotate(-0.14 + Math.sin(t * 2.0) * 0.05);
+    c.fillStyle = '#09090b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.5;
+    c.beginPath(); c.roundRect(-11.5, -9.2, 23.0, 18.0, 2.0); c.fill(); c.stroke();
+    if (atkP > 0.2) { c.shadowColor = '#f8fafc'; c.shadowBlur = 16; }
+    drawStaticScreen(-8.8, -6.5, 17.6, 12.6, atkP > 0.2);
+    c.shadowBlur = 0;
+    c.restore();
+
+    c.restore();
+  }
+
+  // =========================================================================
+  // 2. MODEL 2D: TV WOMAN LVL 2 MAX (1:1 ZE ZDJ 2: -_-, 2 GŁOŚNIKI PRZY GŁOWIE,
+  //    FIOLETOWY RDZEŃ NA PASIE, TRENCZ, 2 MECHANICZNE OSTRZA Z PLECÓW!)
+  // =========================================================================
+  function drawTvWomanLvl2V56(c, nowSec = 0, recoil = 0, towerObj = null) {
+    const t = nowSec || 0;
+    const rec = Math.max(0, Math.min(1, recoil || 0));
+    const atkP = rec > 0.02 ? Math.sin(rec * Math.PI) : 0;
+    const bob = Math.sin(t * 4.0) * 1.7;
+    const sway = Math.sin(t * 2.4) * 0.065;
+    const sc = towerObj ? 1.38 : 1.22;
+
+    c.save();
+    c.scale(sc, sc);
+    c.fillStyle = 'rgba(0,0,0,0.42)';
+    c.beginPath(); c.ellipse(0, 26.5, 14, 4.2, 0, 0, Math.PI * 2); c.fill();
+
+    // 2 DŁUGIE MECHANICZNE RAMIONA Z FIOLETOWYMI OSTRZAMI Z PLECÓW (1:1 ZE ZDJ 2!)
+    const bladeWave = Math.sin(t * 4.5) * 0.12 + atkP * 0.55;
+    for (const side of [-1, 1]) {
+      c.save();
+      c.translate(side * 6, -6 + bob);
+      c.rotate(side * (-0.15 + bladeWave));
+      // Górne długie mechaniczne ramię
+      c.strokeStyle = '#18181b'; c.lineWidth = 3.2; c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.quadraticCurveTo(side * 14, 2, side * 22, -10);
+      c.stroke();
+      // Świecące fioletowe zakrzywione ostrze na końcu ramienia!
+      c.strokeStyle = '#c084fc'; c.shadowColor = '#a855f7'; c.shadowBlur = 11 + atkP * 8; c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(side * 20, -8);
+      c.quadraticCurveTo(side * 26, -15, side * 24, -22);
+      c.stroke();
+      // Dolne krótsze fioletowe ostrze wystające zza biodra/pleców (zdj 2!)
+      c.beginPath();
+      c.moveTo(side * 6, 8);
+      c.quadraticCurveTo(side * 13, 14, side * 12, 21);
+      c.stroke();
+      c.shadowBlur = 0;
+      c.restore();
+    }
+
+    // Zgrabne nogi: fioletowe rajstopy pod kolanami + wysokie ciemnoszare kozaki na obcasie (zdj 2!)
+    const legOff = Math.sin(t * 2.4) * 0.8;
+    for (const side of [-1, 1]) {
+      const lx = side * 3.6 + (side < 0 ? legOff : -legOff) * 0.5;
+      // Fioletowe udo/rajstopy
+      c.fillStyle = '#581c87'; c.fillRect(lx - 2.3, 9 + bob * 0.3, 4.6, 4.5);
+      // Wysoki ciemnoszary kozak
+      c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.0;
+      c.beginPath(); c.roundRect(lx - 2.4, 13 + bob * 0.3, 4.8, 12.5, 1.2); c.fill(); c.stroke();
+    }
+
+    c.translate(0, bob);
+    c.rotate(sway);
+
+    // Ciemnoszary zapinany trencz (zdj 2!)
+    const coatG = c.createLinearGradient(-10, -10, 10, 14);
+    coatG.addColorStop(0, '#3f3f46'); coatG.addColorStop(0.55, '#27272a'); coatG.addColorStop(1, '#18181b');
+    c.fillStyle = coatG; c.strokeStyle = '#09090b'; c.lineWidth = 1.25;
+    c.beginPath();
+    c.moveTo(-7.8, -9.8); c.lineTo(7.8, -9.8);
+    c.quadraticCurveTo(9.5, -3.5, 6.2, 1.5);
+    c.quadraticCurveTo(10.5, 6.5, 9.8, 12.2);
+    c.quadraticCurveTo(0, 13.5, -9.8, 12.2);
+    c.quadraticCurveTo(-10.5, 6.5, -6.2, 1.5);
+    c.quadraticCurveTo(-9.5, -3.5, -7.8, -9.8);
+    c.closePath(); c.fill(); c.stroke();
+
+    // Guziki na trenczu
+    c.fillStyle = '#09090b';
+    [[-1.8, -4.5], [2.4, -4.5], [-1.8, 5.5], [2.4, 5.5]].forEach(([bx, by]) => {
+      c.beginPath(); c.arc(bx, by, 0.9, 0, Math.PI * 2); c.fill();
+    });
+
+    // ŚWIECĄCY FIOLETOWO-NIEBIESKI RDZEŃ / ORB NA PASIE (1:1 ZE ZDJ 2!)
+    c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.1;
+    c.beginPath(); c.arc(2.0, 1.2, 4.6, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#6366f1'; c.shadowColor = '#a855f7'; c.shadowBlur = 12 + atkP * 8;
+    c.beginPath(); c.arc(2.0, 1.2, 3.2, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#e879f9'; c.beginPath(); c.arc(2.0, 1.2, 1.5, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+
+    // Ręce w czarnych rękawiczkach
+    const aL = drawLimb56(c, -8.2, -7.8, 7.6, -0.22 - sway - atkP * 0.7, 7.2, 0.16, '#3f3f46', '#27272a', 4.0, 3.6, '#52525b');
+    const aR = drawLimb56(c,  8.2, -7.8, 7.6,  0.22 + sway + atkP * 0.7, 7.2, -0.16, '#3f3f46', '#27272a', 4.0, 3.6, '#52525b');
+    c.fillStyle = '#09090b';
+    c.beginPath(); c.arc(aL.hx, aL.hy + 0.8, 2.2, 0, Math.PI * 2); c.arc(aR.hx, aR.hy + 0.8, 2.2, 0, Math.PI * 2); c.fill();
+
+    // GŁOWA: RETRO TV + 2 BOCZNE GŁOŚNIKI (LEWY I PRAWY) + 2 ANTENKI V + EKRAN `-_-` (1:1 ZE ZDJ 2!)
+    c.save();
+    c.translate(0, -18.2);
+    c.rotate(Math.sin(t * 2.2) * 0.05);
+
+    // 2 antenki V
+    c.strokeStyle = '#cbd5e1'; c.lineWidth = 1.1;
+    c.beginPath(); c.moveTo(-2.2, -6.5); c.lineTo(-8.0, -14.0); c.moveTo(2.2, -6.5); c.lineTo(8.0, -14.0); c.stroke();
+
+    // 2 BOCZNE GŁOŚNIKI PO OBU STRONACH TELEWIZORA (ZDJ 2!)
+    for (const side of [-1, 1]) {
+      c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.1;
+      c.beginPath(); c.roundRect(side < 0 ? -15.6 : 11.2, -5.2, 4.4, 9.6, 1.0); c.fill(); c.stroke();
+      c.fillStyle = '#09090b';
+      const gx = side < 0 ? -13.4 : 13.4;
+      c.beginPath(); c.arc(gx, -2.4, 1.5, 0, Math.PI * 2); c.arc(gx, 1.8, 1.5, 0, Math.PI * 2); c.fill();
+    }
+
+    // Obudowa TV + 2 pokrętła po prawej
+    c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.4;
+    c.beginPath(); c.roundRect(-11.2, -7.2, 22.4, 14.4, 2.0); c.fill(); c.stroke();
+    c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 0.8;
+    c.beginPath(); c.arc(8.2, -3.0, 1.5, 0, Math.PI * 2); c.arc(8.2, 1.0, 1.5, 0, Math.PI * 2); c.fill(); c.stroke();
+
+    // Ekran TV z wyrazem `-_-` (lub ognisty błysk przy TV Burn!)
+    const isBurn = atkP > 0.25;
+    c.fillStyle = isBurn ? '#f97316' : '#cbd5e1';
+    c.shadowColor = isBurn ? '#f97316' : '#94a3b8'; c.shadowBlur = isBurn ? 14 : 6;
+    c.beginPath(); c.roundRect(-9.2, -5.2, 14.8, 10.4, 1.5); c.fill();
+    c.shadowBlur = 0;
+
+    // Wyraz `-_-` (zdj 2!)
+    c.strokeStyle = '#ffffff'; c.lineWidth = 1.4; c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(-6.2, -1.0); c.lineTo(-3.4, -1.0);
+    c.moveTo(0.2, -1.0);  c.lineTo(3.0, -1.0);
+    c.moveTo(-2.6, 2.0);  c.lineTo(-0.6, 2.0);
+    c.stroke();
+
+    c.restore();
+    c.restore();
+  }
+
+  // =========================================================================
+  // 3. ROUTING MODELI (LARGE TV MAN + TV WOMAN LVL 2)
+  // =========================================================================
+  const _origShould56 = window.shouldUseFullCustomModel;
+  window.shouldUseFullCustomModel = function (heroId) {
+    if (heroId === 'st_large_tvman' || heroId === 'st_tv_woman') return true;
+    return typeof _origShould56 === 'function' ? _origShould56(heroId) : false;
+  };
+  if (typeof window.drawV33CustomFullModel === 'function') {
+    const _origV33_56 = window.drawV33CustomFullModel;
+    window.drawV33CustomFullModel = function (c, type, nowSec = 0, recoil = 0, towerObj = null) {
+      if (type === 'st_large_tvman') { drawLargeTvManV56(c, nowSec, recoil, towerObj); return; }
+      if (type === 'st_tv_woman' && getTvwActiveLvl(towerObj) >= 2) { drawTvWomanLvl2V56(c, nowSec, recoil, towerObj); return; }
+      return _origV33_56.apply(this, arguments);
+    };
+  }
+  if (typeof drawStMechanicalModel === 'function') {
+    const _origMech56 = drawStMechanicalModel;
+    drawStMechanicalModel = function (c, type, nowSec = 0, recoil = 0) {
+      const ownT = (window.__curDrawTower && window.__curDrawTower.type === type) ? window.__curDrawTower : null;
+      if (type === 'st_large_tvman') { drawLargeTvManV56(c, nowSec, recoil, ownT); return; }
+      if (type === 'st_tv_woman' && getTvwActiveLvl(ownT) >= 2) { drawTvWomanLvl2V56(c, nowSec, recoil, ownT); return; }
+      return _origMech56.apply(this, arguments);
+    };
+  }
+  if (typeof drawHeroPortrait === 'function') {
+    const _origPort56 = drawHeroPortrait;
+    drawHeroPortrait = function (c, type, level, withRing) {
+      if (type === 'st_large_tvman' || (type === 'st_tv_woman' && getTvwActiveLvl(null) >= 2)) {
+        const ring = withRing === undefined ? true : withRing;
+        c.save();
+        if (ring) {
+          c.fillStyle = '#140824'; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = '#a855f7'; c.lineWidth = 2.4; c.stroke();
+        }
+        c.beginPath(); c.arc(0, 0, 19.5, 0, Math.PI * 2); c.clip();
+        c.translate(0, 9.0); c.scale(0.62, 0.62);
+        const nowT = (typeof state !== 'undefined' && state.time) ? state.time : (performance.now() * 0.001);
+        if (type === 'st_large_tvman') drawLargeTvManV56(c, nowT, 0, null);
+        else drawTvWomanLvl2V56(c, nowT, 0, null);
+        c.restore();
+        return;
+      }
+      return _origPort56.apply(this, arguments);
+    };
+  }
+
+  // =========================================================================
+  // 4. MOCE TV WOMAN LVL 2 (1. BLADE SLASH, 2. BACK BLADE SLASH, 3. TV BURN + SOUNDBLAST) + STATY!
+  // =========================================================================
+  if (typeof getEffectiveDamage === 'function') {
+    const _origGed56 = getEffectiveDamage;
+    getEffectiveDamage = function (t) {
+      let v = _origGed56.apply(this, arguments);
+      if (t && t.type === 'st_tv_woman' && getTvwActiveLvl(t) >= 2) {
+        v = Math.round(v * 1.65);
+      }
+      return v;
+    };
+  }
+
+  if (typeof activateHeroSkill === 'function') {
+    const _origAct56 = activateHeroSkill;
+    activateHeroSkill = function (tower, slot) {
+      if (tower && tower.type === 'st_tv_woman' && getTvwActiveLvl(tower) >= 2) {
+        const sk = HEROES.st_tv_woman && HEROES.st_tv_woman['skill' + slot];
+        const cdKey = 'skill' + slot + 'Cd';
+        if (!sk || (tower.level || 1) < (sk.unlockLvl || 1) || (tower[cdKey] || 0) > 0) return;
+        const aliveE = (e) => e && e.hp > 0;
+        const enemies = (state.enemies || []).filter(aliveE);
+        if (!enemies.length) return;
+        const dmg = getEffectiveDamage(tower);
+        const rng = getEffectiveRange(tower);
+        const tgt = enemies.find(e => Math.hypot(e.x - tower.x, e.y - tower.y) <= rng + 130) || enemies[0];
+
+        if (slot === 1) {
+          // 1. Blade Slash
+          for (const e of enemies) {
+            if (Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 130) {
+              damageEnemy(e, Math.round(dmg * 6.0), tower, { pierce: 1, critText: '💜 BLADE SLASH!', critColor: '#c084fc' });
+            }
+          }
+          v56Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 130, col: '#c084fc', t: 0, dur: 0.42 });
+        } else if (slot === 2) {
+          // 2. Back Blade Slash
+          for (const e of enemies) {
+            if (Math.hypot(e.x - tower.x, e.y - tower.y) <= rng + 90) {
+              damageEnemy(e, Math.round(dmg * 7.5), tower, { pierce: 1, critText: '⚔️ BACK BLADE SLASH!', critColor: '#a855f7' });
+            }
+          }
+          v56Fx().push({ kind: 'ring', x: tower.x, y: tower.y, r: rng + 90, col: '#a855f7', t: 0, dur: 0.48 });
+        } else if (slot === 3) {
+          // 3. TV Burn + Soundblast (podpalenie TV DoT + odepchnięcie falą dźwiękową!)
+          for (const e of enemies) {
+            if (Math.hypot(e.x - tower.x, e.y - tower.y) <= rng + 120) {
+              damageEnemy(e, Math.round(dmg * 8.5), tower, { pierce: 1, critText: '🔥🔊 TV BURN + SOUNDBLAST!', critColor: '#f97316' });
+              e._tvwBurnTimer = 6.0;
+              e._tvwBurnDmg = Math.round(dmg * 1.4);
+              e._tvwBurnTower = tower;
+              e.stunTimer = Math.max(e.stunTimer || 0, 2.0);
+              if (typeof e.wpIndex === 'number' && e.wpIndex > 1) e.wpIndex = Math.max(1, e.wpIndex - 2);
+            }
+          }
+          v56Fx().push({ kind: 'ring', x: tower.x, y: tower.y, r: rng + 120, col: '#f97316', t: 0, dur: 0.55 });
+          v56Fx().push({ kind: 'ring', x: tower.x, y: tower.y, r: rng + 80, col: '#ef4444', t: 0, dur: 0.40 });
+        }
+
+        tower[cdKey] = sk.cd;
+        try { sfx.playDomain(); } catch (e) {}
+        if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+        return;
+      }
+      return _origAct56.apply(this, arguments);
+    };
+  }
+
+  // Update loop: TV Burn DoT + lock Char LVL przy postawieniu + XP w Endless/Boss Rush & Win!
+  if (typeof updateStep === 'function') {
+    const _origUpd56 = updateStep;
+    updateStep = function (dt) {
+      const prevWave = (typeof state !== 'undefined' && state) ? (state.wave || 0) : 0;
+      const prevActive = (typeof state !== 'undefined' && state) ? !!state.waveActive : false;
+      _origUpd56.apply(this, arguments);
+      if (typeof state === 'undefined' || !state.running) return;
+
+      for (const t of (state.towers || [])) {
+        if (t && t.type === 'st_tv_woman' && t._lockedCharLvl === undefined) {
+          t._lockedCharLvl = getTvwActiveLvl(null);
+        }
+      }
+
+      for (const e of (state.enemies || [])) {
+        if (!e || e.hp <= 0 || !((e._tvwBurnTimer || 0) > 0)) continue;
+        e._tvwBurnTimer = Math.max(0, e._tvwBurnTimer - dt);
+        e._tvwBurnTick = (e._tvwBurnTick || 0) - dt;
+        if (e._tvwBurnTick <= 0) {
+          e._tvwBurnTick = 0.8;
+          damageEnemy(e, e._tvwBurnDmg || 250, e._tvwBurnTower, { pierce: 1 });
+        }
+      }
+
+      const finW = (prevActive && !state.waveActive && prevWave > 0) ? prevWave : (state.wave > prevWave && prevWave > 0 ? prevWave : 0);
+      if (finW > 0 && finW % 5 === 0 && state._v56LastXpW !== finW) {
+        const dId = state.diff && state.diff.id;
+        if (dId === 'endless' || dId === 'boss_rush') {
+          state._v56LastXpW = finW;
+          const used = (multiverseSave.equipped || []).includes('st_tv_woman') || (state.towers || []).some(t => t && t.type === 'st_tv_woman');
+          if (used) addTvwXp(15);
+        }
+      }
+
+      const list = state.v56Fx;
+      if (list && list.length) {
+        for (let i = list.length - 1; i >= 0; i--) {
+          list[i].t += dt;
+          if (list[i].t >= list[i].dur) list.splice(i, 1);
+        }
+      }
+    };
+  }
+
+  if (typeof endGame === 'function') {
+    const _origEnd56 = endGame;
+    endGame = function (isVictory) {
+      if (isVictory && typeof state !== 'undefined' && state.hp > 0 && !state._v56WinXpDone) {
+        state._v56WinXpDone = true;
+        const used = (multiverseSave.equipped || []).includes('st_tv_woman') || (state.towers || []).some(t => t && t.type === 'st_tv_woman');
+        if (used) addTvwXp(25);
+      }
+      return _origEnd56.apply(this, arguments);
+    };
+  }
+
+  if (typeof drawEffects === 'function') {
+    const _origDrawFx56 = drawEffects;
+    drawEffects = function () {
+      _origDrawFx56.apply(this, arguments);
+      if (typeof ctx === 'undefined') return;
+      ctx.save();
+      for (const f of (state.v56Fx || [])) {
+        const p = Math.min(1, f.t / Math.max(0.01, f.dur));
+        ctx.globalAlpha = 1 - p;
+        if (f.kind === 'ring') {
+          ctx.strokeStyle = f.col; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(f.x, f.y, 12 + p * f.r, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    };
+  }
+
+  // =========================================================================
+  // 5. WIDGET CHAR LVL 1–2 DLA TV WOMAN W INDEXIE I W EQ (ZASTĘPUJE COMING SOON!)
+  // =========================================================================
+  function buildTvwLvlHtml() {
+    const maxUnl = getTvwUnlockedLvl();
+    const curLv = getTvwActiveLvl(null);
+    const st = readV47Store();
+    const xp = Math.floor(st.xp.st_tv_woman || 0);
+    const pct = maxUnl >= 2 ? 100 : Math.min(100, Math.round((xp / TVW_REQ) * 100));
+    return `
+      <div class="w-full p-1.5 rounded-lg bg-slate-950/95 border border-fuchsia-400/80 space-y-1 text-center">
+        <div class="flex items-center justify-between text-[9px] font-black">
+          <span class="text-fuchsia-300">LVL ${curLv}/2</span>
+          <div class="flex items-center gap-0.5">
+            <button data-v56-tvw-prev="1" type="button" ${curLv <= 1 ? 'disabled' : ''} class="px-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-white">◀</button>
+            <button data-v56-tvw-next="1" type="button" ${curLv >= maxUnl ? 'disabled' : ''} class="px-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-white">▶</button>
+          </div>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-fuchsia-400 to-purple-400" style="width:${pct}%"></div></div>
+        <div class="text-[8px] font-bold text-slate-300">${maxUnl >= 2 ? '★ MAX LVL' : `${xp} / ${TVW_REQ} XP`}</div>
+      </div>
+    `;
+  }
+
+  function renderTvwLvlWidgets() {
+    const isIdxTvw = (typeof inspectedIndexHeroId !== 'undefined' && inspectedIndexHeroId === 'st_tv_woman');
+    const idxV47 = document.getElementById('v47-idx-char-lvl-box');
+    if (idxV47 && isIdxTvw) idxV47.innerHTML = buildTvwLvlHtml();
+
+    const isEqTvw = (typeof inspectedEqHeroId !== 'undefined' && inspectedEqHeroId === 'st_tv_woman');
+    const eqV47 = document.getElementById('v47-eq-char-lvl-box');
+    if (eqV47 && isEqTvw) eqV47.innerHTML = buildTvwLvlHtml();
+  }
+
+  document.addEventListener('click', (ev) => {
+    const pB = ev.target && ev.target.closest ? ev.target.closest('[data-v56-tvw-prev]') : null;
+    const nB = ev.target && ev.target.closest ? ev.target.closest('[data-v56-tvw-next]') : null;
+    if (pB || nB) {
+      ev.stopImmediatePropagation();
+      ev.preventDefault();
+      const maxUnl = getTvwUnlockedLvl();
+      const cur = getTvwActiveLvl(null);
+      const nextLv = pB ? Math.max(1, cur - 1) : Math.min(maxUnl, cur + 1);
+      _tvwMemSelLvl = nextLv;
+      const st = readV47Store();
+      st.selLvl.st_tv_woman = nextLv;
+      writeV47Store(st);
+      syncTvWomanHeroDef();
+      renderTvwLvlWidgets();
+      if (typeof inspectHeroInIndex === 'function' && typeof inspectedIndexHeroId !== 'undefined' && inspectedIndexHeroId === 'st_tv_woman') inspectHeroInIndex('st_tv_woman');
+      if (typeof inspectHeroInEq === 'function' && typeof inspectedEqHeroId !== 'undefined' && inspectedEqHeroId === 'st_tv_woman') inspectHeroInEq('st_tv_woman');
+      return;
+    }
+    setTimeout(renderTvwLvlWidgets, 115);
+  }, true);
+
+  setTimeout(() => {
+    syncTvWomanHeroDef();
+    renderTvwLvlWidgets();
+  }, 1350);
+
+  console.log('%c📺💜 DELTA PATCH v56: REMODEL LARGE TV MAN (5 TV) + TV WOMAN LVL 1–2 (BLADES + SPEAKERS)!', 'color:#c084fc;font-weight:bold;');
+})();
+</script>
+<!-- LARGETV_TVWOMAN_LVL_V56_END -->
 </body>
 </html>
