@@ -1445,20 +1445,6 @@ aside, #inspector-panel {
                                 </div>
                             </button>
                         </div>
- <!-- PRZENIESIONA MAPA ??? POD BOSS RUSH -->
- <div class="pt-1">
- <button id="map-btn-mystery" data-map="mystery" class="map-select-btn wide-mode-banner w-full p-3.5 rounded-2xl bg-gradient-to-r from-fuchsia-950 via-slate-950 to-purple-950/95 hover:brightness-110 border-2 border-fuchsia-400/80 hover:border-cyan-300 transition shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-2 text-left">
- <i class="fa-solid fa-question map-bg-watermark text-fuchsia-400"></i>
- <div class="flex items-center gap-3 z-10">
- <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-fuchsia-600 to-purple-700 border border-fuchsia-300/70 flex items-center justify-center shrink-0 shadow-lg"><i class="fa-solid fa-question text-white text-lg"></i></div>
- <div>
- <div class="flex items-center gap-2 flex-wrap"><span id="mystery-btn-title" class="font-jjk font-black text-sm sm:text-base text-fuchsia-200 tracking-wider">TRYB SPECJALNY: ??? — PUSTKA NIEZNANEGO</span><span class="text-[9px] px-2 py-0.5 rounded-full bg-rose-600 text-white font-black uppercase">MEGA HARD</span><span class="text-[9px] px-2 py-0.5 rounded-full bg-cyan-400 text-slate-950 font-black uppercase">START 20 000 CE</span></div>
- <p id="mystery-btn-sub" class="text-[11px] text-slate-200 mt-0.5">5 wejść + koło osobliwości! Ekstremalne HP wrogów od 1. fali — kliknij, aby wybrać mapę <strong>???</strong>!</p>
- </div>
- </div>
- <div class="flex items-center gap-2 shrink-0 z-10"><span class="px-4 py-2 rounded-xl bg-gradient-to-r from-fuchsia-500 to-cyan-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow"><i class="fa-solid fa-bolt mr-1"></i>WYBIERZ ???</span></div>
- </button>
- </div>
  <!-- TRYB SPECJALNY POD ???: WATCHMAN OF DOOM -->
  <div class="pt-1">
  <button id="btn-start-watchman-doom" class="wide-mode-banner w-full p-3.5 rounded-2xl bg-gradient-to-r from-orange-950 via-stone-950 to-red-950 hover:brightness-115 border-2 border-orange-500/90 hover:border-amber-300 transition shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-2 text-left">
@@ -39536,8 +39522,7 @@ aside, #inspector-panel {
     { id: 'fnaf2', label: '🎭 FNAF 2' },
     { id: 'gd', label: '🟨 Geometry Dash' },
     { id: 'st', label: '🚽 Skibidi Toilet' },
-    { id: 'christmas_event', label: '🎄 Christmas Event' },
-    { id: 'mystery_void', label: '🌀 Mystery Void (???)' }
+    { id: 'christmas_event', label: '🎄 Christmas Event' }
   ];
 
   function syncMusicForMapId(mapId, diffId = 'normal') {
@@ -39564,6 +39549,7 @@ aside, #inspector-panel {
   }
 
   function applyChosenMapToState(mapId) {
+    if (mapId === 'mystery' || mapId === 'mystery_void') mapId = 'shibuya';
     if (!mapId || typeof state === 'undefined') return;
     MG.selectedMapChoice = mapId;
     const lookupId = (mapId === 'mystery_void') ? 'mystery' : mapId;
@@ -40004,7 +39990,7 @@ aside, #inspector-panel {
     document.getElementById('mg-map-swap-btn')?.classList.add('hidden');
   }
 
-  const TOWER_MAP_ROTATION = ['shibuya', 'fnaf', 'fnaf2', 'gd', 'st', 'christmas_event', 'mystery_void'];
+  const TOWER_MAP_ROTATION = ['shibuya', 'fnaf', 'fnaf2', 'gd', 'st', 'christmas_event'];
 
   function getTowerMapForFloor(floor) {
     return TOWER_MAP_ROTATION[(Math.max(1, floor) - 1) % TOWER_MAP_ROTATION.length];
@@ -40072,6 +40058,7 @@ aside, #inspector-panel {
       // Na Infinity Tower mapa ZAWSZE zmienia się automatycznie pod aktualne piętro!
       mapToUse = getTowerMapForFloor(v20Meta.towerFloor || 1);
     }
+    if (mapToUse === 'mystery' || mapToUse === 'mystery_void') mapToUse = 'shibuya';
     MG.selectedMapChoice = mapToUse;
 
     document.getElementById('minigames-modal')?.classList.add('hidden');
@@ -55059,5 +55046,172 @@ aside, #inspector-panel {
 })();
 </script>
 <!-- TOWER_FREEZE_FIX_V59_END -->
+
+<!-- PERM_SLOT_SEARCH_FIX_V60_START -->
+<script id="perm-slot-search-fix-v60">
+(function () {
+  // =========================================================================
+  // DELTA PATCH v60 (FIX WYSZUKIWARKI W "+1 DO POSTACI" — #sf-visual-picker-modal):
+  // 1. Zawsze wczytuje WSZYSTKIE odblokowane postacie prosto z HEROES + multiverseSave.unlocked
+  //    (zamiast ze starej, nieodświeżonej listy <select>!).
+  // 2. Wyszukiwarka (#sf-picker-search) działa natychmiast:
+  //    - Szuka po nazwie, ID, rzadkości i uniwersum (ignoruje wielkość liter i polskie znaki).
+  //    - Odblokowane zaznaczanie/pisanie tekstu (user-select: text) + blokada skrótów gry
+  //      podczas pisania (stopPropagation na keydown/keyup/keypress).
+  // 3. Modal ma z-index: 999999 i zamyka się po kliknięciu tła lub ESC.
+  // =========================================================================
+
+  function normStr(s) {
+    return String(s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/ł/g, 'l');
+  }
+
+  function getUnlockedHeroesForPermSlot() {
+    if (typeof HEROES !== 'object' || typeof multiverseSave !== 'object') return [];
+    const list = Object.values(HEROES).filter(h => h && h.id && multiverseSave.unlocked && multiverseSave.unlocked[h.id]);
+    if (typeof getSortedHeroes === 'function') {
+      try { return getSortedHeroes(list); } catch (e) {}
+    }
+    return list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  }
+
+  function getActivePermSlotHeroId() {
+    if (typeof multiverseSave !== 'object') return 'yuji';
+    const hasSF = !!(multiverseSave.unlocked && multiverseSave.unlocked.shadow_freddy_hero);
+    if (hasSF && multiverseSave.shadowFreddySlotHeroId) return multiverseSave.shadowFreddySlotHeroId;
+    if (multiverseSave.extraSlotHeroId) return multiverseSave.extraSlotHeroId;
+    return (multiverseSave.equipped && multiverseSave.equipped[0]) || 'yuji';
+  }
+
+  function applyPermSlotHero(hid) {
+    if (!hid || typeof HEROES !== 'object' || !HEROES[hid]) return;
+    const sel = document.getElementById('perm-slot-hero-select');
+    if (typeof multiverseSave === 'object') {
+      if (multiverseSave.unlocked && multiverseSave.unlocked.shadow_freddy_hero) {
+        multiverseSave.shadowFreddySlotHeroId = hid;
+      }
+      if (multiverseSave.goldUpgrades && multiverseSave.goldUpgrades.extraSecretSlot) {
+        multiverseSave.extraSlotHeroId = hid;
+      }
+    }
+    if (typeof state === 'object') state.selectingExtraSecretOrb = false;
+    if (typeof saveMultiverseData === 'function') saveMultiverseData();
+    if (typeof updateGoldenSecretOrbUI === 'function') updateGoldenSecretOrbUI();
+    if (sel) sel.value = hid;
+    if (typeof buildShop === 'function') buildShop();
+    const lbl = document.getElementById('sf-picked-label');
+    if (lbl) lbl.textContent = '🎯 ' + HEROES[hid].name + ' (' + (HEROES[hid].rarity || '') + ')';
+    if (typeof showBanner === 'function') {
+      showBanner('★ Permanentny +1 limit postawień przypisano do: ' + HEROES[hid].name + '!');
+    }
+  }
+
+  function renderFixedPermSlotGrid(filterTxt) {
+    const grid = document.getElementById('sf-picker-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    const q = normStr(filterTxt).trim();
+    const activeId = getActivePermSlotHeroId();
+    const heroes = getUnlockedHeroesForPermSlot();
+
+    let shown = 0;
+    for (const hero of heroes) {
+      const hay = normStr(`${hero.name} ${hero.id} ${hero.rarity || ''} ${hero.universe || ''}`);
+      if (q && !hay.includes(q)) continue;
+      shown++;
+      const active = activeId === hero.id;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'p-2 rounded-xl border-2 flex flex-col items-center gap-1 text-center transition hover:-translate-y-0.5 ' +
+        (active ? 'bg-purple-950/90 border-amber-400 ring-2 ring-amber-400/50' : 'bg-slate-950/90 border-slate-700 hover:border-purple-400');
+
+      const cv = document.createElement('canvas');
+      cv.width = 48; cv.height = 48; cv.className = 'w-12 h-12 rounded-lg';
+      const c2 = cv.getContext('2d');
+      c2.save(); c2.translate(24, 24);
+      try { if (typeof drawHeroPortrait === 'function') drawHeroPortrait(c2, hero.id, 1, true); } catch (_e) {}
+      c2.restore();
+      card.appendChild(cv);
+
+      const nm = document.createElement('div');
+      nm.className = 'text-[10px] font-black text-white leading-tight line-clamp-2';
+      nm.textContent = hero.name;
+      card.appendChild(nm);
+
+      const rar = document.createElement('div');
+      rar.className = 'text-[9px] font-bold text-amber-300';
+      rar.textContent = String(hero.rarity || '').toUpperCase();
+      card.appendChild(rar);
+
+      card.addEventListener('click', () => {
+        applyPermSlotHero(hero.id);
+        document.getElementById('sf-visual-picker-modal')?.classList.add('hidden');
+      });
+      grid.appendChild(card);
+    }
+
+    if (shown === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'col-span-full py-6 text-center text-xs font-bold text-slate-400';
+      empty.textContent = q ? `Brak odblokowanych postaci pasujących do "${filterTxt}"` : 'Brak odblokowanych postaci.';
+      grid.appendChild(empty);
+    }
+  }
+
+  function installFixedPermSlotPicker() {
+    const sfModal = document.getElementById('sf-visual-picker-modal');
+    const pickBtn = document.getElementById('btn-open-sf-visual-picker');
+    const oldInp = document.getElementById('sf-picker-search');
+    if (!sfModal || !pickBtn || !oldInp) return;
+    if (sfModal._v60Fixed) return;
+    sfModal._v60Fixed = true;
+    sfModal.style.zIndex = '999999';
+
+    // Podmień input na czysty klon (usuwa stare listenery i wymusza user-select: text + blokadę skrótów gry!)
+    const inp = oldInp.cloneNode(true);
+    inp.style.userSelect = 'text';
+    inp.style.webkitUserSelect = 'text';
+    inp.autocomplete = 'off';
+    oldInp.replaceWith(inp);
+
+    ['keydown', 'keyup', 'keypress'].forEach(evName => {
+      inp.addEventListener(evName, (e) => {
+        if (e.key === 'Escape') {
+          sfModal.classList.add('hidden');
+          return;
+        }
+        e.stopPropagation();
+      });
+    });
+    inp.addEventListener('input', () => renderFixedPermSlotGrid(inp.value));
+
+    // Podmień przycisk otwierania, żeby zawsze odświeżał pełną listę odblokowanych postaci i ustawiał focus na wyszukiwarce
+    const newPickBtn = pickBtn.cloneNode(true);
+    pickBtn.replaceWith(newPickBtn);
+    newPickBtn.addEventListener('click', () => {
+      if (typeof updateGoldenSecretOrbUI === 'function') updateGoldenSecretOrbUI();
+      inp.value = '';
+      renderFixedPermSlotGrid('');
+      sfModal.classList.remove('hidden');
+      setTimeout(() => { try { inp.focus(); } catch (e) {} }, 30);
+    });
+
+    // Zamykanie kliknięciem w tło
+    sfModal.addEventListener('click', (e) => {
+      if (e.target === sfModal) sfModal.classList.add('hidden');
+    });
+  }
+
+  installFixedPermSlotPicker();
+  setTimeout(installFixedPermSlotPicker, 600);
+  setTimeout(installFixedPermSlotPicker, 1600);
+
+  console.log('%c🔍🟣 DELTA PATCH v60: FIX WYSZUKIWARKI W "+1 DO POSTACI" (WSZYSTKIE ODBLOKOWANE POSTACIE + PEŁNE FILTROWANIE)!', 'color:#c084fc;font-weight:bold;');
+})();
+</script>
+<!-- PERM_SLOT_SEARCH_FIX_V60_END -->
 </body>
 </html>
