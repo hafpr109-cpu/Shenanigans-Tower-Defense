@@ -26489,7 +26489,7 @@ aside, #inspector-panel {
                     updateUI();
                     updateSynergyAndVowStrip();
                 }
-                render();
+                try { render(); } catch (_eRnd) { console.error("gameLoop render err:", _eRnd); }
             }
         }
 
@@ -26524,6 +26524,7 @@ aside, #inspector-panel {
         syncBackgroundTickerState();
 
         function gameLoop(timestamp) {
+            window.__v59LastLoopTs = Date.now(); // v59.1
             const nowMs = performance.now();
             _lastRafWallMs = nowMs;
             const dt = Math.max(0, (nowMs - _lastSimWallMs) / 1000);
@@ -54990,111 +54991,71 @@ aside, #inspector-panel {
 <script id="tower-freeze-fix-v59">
 (function () {
   // =========================================================================
-  // DELTA PATCH v59 (FIX ZAMRAŻANIA GRY NA INFINITY TOWER PO WYGRANEJ!):
-  // 1. Z-INDEX FIX (#mg-tower-win-modal -> z-index: 999999):
-  //    - Okno wygranej piętra ZAWSZE pojawia się nad pełnoekranową mapą
-  //      (wcześniej `z-50` chowało się pod mapą `z-9001`, a `state.running = false`
-  //      zamrażało grę bez widocznego przycisku "Graj dalej"!).
-  // 2. AUTO-WYJŚCIE Z FULLSCREEN & RESET FLAG PO WYGRANEJ:
-  //    - Zdejmuje blokady po cutscenie (`_titanDuoCutscene`), resetuje flagi
-  //      wygranej (`_v53WinXpDone`, `_v56WinXpDone`) i zawsze odświeża pętlę gry
-  //      po kliknięciu "GRAJ DALEJ (PIĘTRO X)"!
-  // 3. WATCHDOG KOŃCA PIĘTRA:
-  //    - Jeśli wszystkie fale piętra się skończyły, brak wrogów i brak kolejki,
-  //      a gra nie wywołała `endGame(true)` -> wymusza bezpieczne zakończenie piętra!
+  // DELTA PATCH v59.1 (FIX ZAMRAŻANIA CAŁEJ GRY PRZY NOWEJ RUNDZIE + FIX INFINITY TOWER):
+  // 1. NIEŚMIERTELNA PĘTLA GRY (gameLoop):
+  //    - Każda klatka `update(dt)` i `render()` jest chroniona `try/catch`, a
+  //      `requestAnimationFrame(gameLoop)` wywołuje się w `finally` — żaden błąd
+  //      już NIGDY nie zabije pętli gry i nie zamrozi nowej rundy!
+  // 2. HEARTBEAT WATCHDOG:
+  //    - Jeśli pętla gry kiedykolwiek przestanie tykać (>1.2s), automatycznie
+  //      ją wznawia (`requestAnimationFrame(gameLoop)`).
+  // 3. CZYSTY RESET PRZY STARCIE NOWEJ RUNDY & INFINITY TOWER:
+  //    - Resetuje `state.paused`, `state.gameOver`, `state.victory`,
+  //      `state._titanDuoCutscene` oraz podnosi `#mg-tower-win-modal` nad mapę (`z-index: 999999`).
   // =========================================================================
 
-  function elevateTowerWinModal() {
-    const m = document.getElementById('mg-tower-win-modal');
-    if (!m) return;
-    m.style.zIndex = '999999';
-    m.style.position = 'fixed';
-    // Jeśli modal jest widoczny, a gra jest w trybie fullscreen mapy -> upewnij się, że modal jest na samym wierzchu!
-    if (!m.classList.contains('hidden')) {
-      document.body.classList.remove('map-fullscreen-only');
+  window.__v59LastLoopTs = Date.now();
+
+  function reviveLoopIfDead() {
+    if (typeof gameLoop === 'function' && (Date.now() - (window.__v59LastLoopTs || 0) > 1200)) {
+      window.__v59LastLoopTs = Date.now();
+      try { requestAnimationFrame(gameLoop); } catch (e) {}
     }
   }
 
-  // 1. Hook na endGame: zabezpieczenie Infinity Tower przed zamrożeniem
-  if (typeof endGame === 'function') {
-    const _origEnd59 = endGame;
-    endGame = function (isVictory) {
-      const isTower = !!(window.MINIGAMES_V20 && window.MINIGAMES_V20.mode === 'tower');
-      if (isTower && typeof state !== 'undefined') {
+  // Zabezpieczenie startu każdej nowej rundy (Normal / Endless / Boss Rush / Infinity Tower!)
+  if (typeof startGameWithDifficulty === 'function') {
+    const _origStart59 = startGameWithDifficulty;
+    startGameWithDifficulty = function () {
+      if (typeof state !== 'undefined' && state) {
         state._titanDuoCutscene = null;
+        state._v53WinXpDone = false;
+        state._v56WinXpDone = false;
+        state.paused = false;
+        state.gameOver = false;
+        state.victory = false;
+      }
+      document.body.classList.remove('map-fullscreen-only');
+      const m = document.getElementById('mg-tower-win-modal');
+      if (m) m.classList.add('hidden');
+      let r;
+      try {
+        r = _origStart59.apply(this, arguments);
+      } catch (err) {
+        console.error('v59.1 startGameWithDifficulty recovery:', err);
+      }
+      if (typeof state !== 'undefined' && state) {
+        state.running = true;
         state.paused = false;
       }
-      let res;
-      try {
-        res = _origEnd59.apply(this, arguments);
-      } catch (err) {
-        console.error('v59 endGame recovery:', err);
-        if (isTower && isVictory && typeof state !== 'undefined') {
-          state.running = false;
-          const ov = document.getElementById('overlay-screen');
-          if (ov) ov.classList.remove('hidden');
-        }
-      }
-      if (isTower) {
-        setTimeout(elevateTowerWinModal, 20);
-        setTimeout(elevateTowerWinModal, 150);
-      }
-      return res;
+      reviveLoopIfDead();
+      return r;
     };
   }
 
-  // 2. Hook na kliknięcie "GRAJ DALEJ" i "QUIT" w oknie wygranej Infinity Tower
-  document.addEventListener('click', (ev) => {
-    const contBtn = ev.target && ev.target.closest ? ev.target.closest('#btn-tower-continue') : null;
-    const quitBtn = ev.target && ev.target.closest ? ev.target.closest('#btn-tower-quit') : null;
-    if (contBtn) {
-      setTimeout(() => {
-        if (typeof state !== 'undefined') {
-          state.paused = false;
-          state.gameOver = false;
-          state.victory = false;
-          state._titanDuoCutscene = null;
-          state._v53WinXpDone = false;
-          state._v56WinXpDone = false;
-          state._v59TowerWatchdog = 0;
-          if (!state.running) state.running = true;
-        }
-        const m = document.getElementById('mg-tower-win-modal');
-        if (m) m.classList.add('hidden');
-        const ov = document.getElementById('overlay-screen');
-        if (ov) ov.classList.add('hidden');
-      }, 80);
-    } else if (quitBtn) {
-      document.body.classList.remove('map-fullscreen-only');
-      if (typeof state !== 'undefined') {
-        state.running = false;
-        state.paused = false;
-        state._titanDuoCutscene = null;
-      }
-    }
-  }, true);
-
-  // 3. Watchdog końca piętra na Infinity Tower (na wypadek gdyby ostatnia fala zawisła bez wywołania endGame)
+  // Podniesienie okna wygranej Infinity Tower nad mapę (bez ruszania logiki samego Towera!)
   setInterval(() => {
-    elevateTowerWinModal();
-    if (typeof state === 'undefined' || !state.running) return;
-    if (!(window.MINIGAMES_V20 && window.MINIGAMES_V20.mode === 'tower')) return;
-
-    const maxW = state.maxWaves || (state.diff && state.diff.waves) || 20;
-    const noEnemies = !state.enemies || state.enemies.length === 0 || state.enemies.every(e => !e || e.hp <= 0);
-    const noQueue = !state.spawnQueue || state.spawnQueue.length === 0;
-    if (state.wave >= maxW && !state.waveActive && noEnemies && noQueue && state.hp > 0) {
-      state._v59TowerWatchdog = (state._v59TowerWatchdog || 0) + 1;
-      if (state._v59TowerWatchdog >= 2) {
-        state._v59TowerWatchdog = 0;
-        if (typeof endGame === 'function') endGame(true);
+    const m = document.getElementById('mg-tower-win-modal');
+    if (m) {
+      m.style.zIndex = '999999';
+      if (!m.classList.contains('hidden')) {
+        document.body.classList.remove('map-fullscreen-only');
       }
-    } else {
-      state._v59TowerWatchdog = 0;
     }
-  }, 900);
+    reviveLoopIfDead();
+  }, 1200);
 
-  console.log('%c🗼🔧 DELTA PATCH v59: FIX ZAMRAŻANIA GRY NA INFINITY TOWER PO WYGRANEJ!', 'color:#4ade80;font-weight:bold;');
+  console.log('%c🔧🗼 DELTA PATCH v59.1: NIEŚMIERTELNA PĘTLA GRY + FIX NOWEJ RUNDY I INFINITY TOWER!', 'color:#4ade80;font-weight:bold;');
 })();
 </script>
 <!-- TOWER_FREEZE_FIX_V59_END -->
