@@ -26510,6 +26510,7 @@ aside, #inspector-panel {
         syncBackgroundTickerState();
 
         function gameLoop(timestamp) {
+            window.__v59LoopInstrumented = true; window.__v59LastLoopTs = Date.now(); // v59.1
             window.__v59LastLoopTs = Date.now(); // v59.1
             const nowMs = performance.now();
             _lastRafWallMs = nowMs;
@@ -26533,7 +26534,7 @@ aside, #inspector-panel {
             }
             _perfRenderSkip = !_perfRenderSkip;
             if (!document.hidden && (!state.perfMode || !_perfRenderSkip)) {
-                render();
+                try { render(); } catch (_eRnd) { console.error("gameLoop render err:", _eRnd); }
             }
             const tSec = timestamp / 1000;
             const mvModal = document.getElementById('multiverse-modal');
@@ -48976,7 +48977,7 @@ aside, #inspector-panel {
         <div class="flex justify-between items-center text-violet-300"><span>• Hover (Octagon Prism) <span class="text-[9px] px-1.5 rounded bg-violet-950 font-bold">EPIC</span></span><span class="font-bold">40%</span></div>
         <div class="flex justify-between items-center text-amber-300"><span>• Trick (Void Tunnel Cube) <span class="text-[9px] px-1.5 rounded bg-amber-950 font-bold">LEGENDARY</span></span><span class="font-bold">4.375%</span></div>
         <div class="flex justify-between items-center text-rose-400 font-extrabold"><span>• wPopoff (0.5%) / Zoink (0.1%) <span class="text-[9px] px-1.5 rounded bg-rose-950 text-amber-200 font-bold">MYTHIC</span></span><span>0.6%</span></div>
-        <div class="flex justify-between items-center text-cyan-300 font-extrabold sm:col-span-2"><span>• Doggie <span class="text-[9px] px-1.5 rounded bg-cyan-950 text-cyan-200 font-bold">SECRET</span></span><span>0.025%</span></div>
+        <div class="flex justify-between items-center text-cyan-300 font-extrabold sm:col-span-2"><span>• Doggie (Buff • 225 CE • 3 Moce) <span class="text-[9px] px-1.5 rounded bg-cyan-950 text-cyan-200 font-bold">SECRET</span></span><span>0.025%</span></div>
       `;
     }
   }
@@ -53038,10 +53039,19 @@ aside, #inspector-panel {
       }
     } catch (e) {}
   }
-  function saveXpMissions() {
+  let _v53MissSaveTimer = null;
+  function flushXpMissionsNow() {
     if (window.MINIGAMES_V20 && (window.MINIGAMES_V20.mode === 'sandbox' || window.MINIGAMES_V20.mode === 'draft')) return;
     try { localStorage.setItem(V53_MISS_KEY, JSON.stringify(xpMissionsSave)); } catch (e) {}
   }
+  function saveXpMissions() {
+    if (_v53MissSaveTimer) return;
+    _v53MissSaveTimer = setTimeout(() => {
+      _v53MissSaveTimer = null;
+      flushXpMissionsNow();
+    }, 2000);
+  }
+  window.addEventListener('beforeunload', flushXpMissionsNow);
   loadXpMissions();
 
   const XP_MISSIONS_DEF = [
@@ -54973,7 +54983,6 @@ aside, #inspector-panel {
 })();
 </script>
 <!-- LARGETV_TVWOMAN_LVL_V56_END -->
-
 <!-- TOWER_FREEZE_FIX_V59_START -->
 <script id="tower-freeze-fix-v59">
 (function () {
@@ -54994,7 +55003,7 @@ aside, #inspector-panel {
   window.__v59LastLoopTs = Date.now();
 
   function reviveLoopIfDead() {
-    if (typeof gameLoop === 'function' && (Date.now() - (window.__v59LastLoopTs || 0) > 1200)) {
+    if (typeof gameLoop === 'function' && window.__v59LoopInstrumented && (Date.now() - (window.__v59LastLoopTs || 0) > 2500)) {
       window.__v59LastLoopTs = Date.now();
       try { requestAnimationFrame(gameLoop); } catch (e) {}
     }
@@ -55046,7 +55055,6 @@ aside, #inspector-panel {
 })();
 </script>
 <!-- TOWER_FREEZE_FIX_V59_END -->
-
 <!-- PERM_SLOT_SEARCH_FIX_V60_START -->
 <script id="perm-slot-search-fix-v60">
 (function () {
@@ -55213,5 +55221,1603 @@ aside, #inspector-panel {
 })();
 </script>
 <!-- PERM_SLOT_SEARCH_FIX_V60_END -->
+<!-- EXECUTOR_SPEAKER_V61_START -->
+<script id="executor-speaker-v61">
+(function () {
+  // =========================================================================
+  // DELTA PATCH v61.1 (OD WERSJI v60 / v61 — ZERO DUPLIKATÓW!):
+  // 1. EXECUTOR SPEAKER (`st_executor_speaker`) — 1:1 DETALE ZE ZDJĘĆ:
+  //    - W Shopie kupujesz TYLKO Legendary (2 500 💎), resztę wbijasz wyłącznie za XP!
+  //    - Widoczne długie nogi i buty (rozchylony trencz, koniec z "suknią"!),
+  //      NIERUCHOMY czerwony ring z promienistymi żebrami (nie kręci się!),
+  //      szczegółowa głowa głośnika i szczegółowa kosa z czerwonym jarzeniem!
+  //    - NOWA 4. MOC (300s CD, za 4 000 XP po Secret — nie zmienia rzadkości ani innych mocy!):
+  //      Kładzie kosę -> zmienia się w świecący czerwony KRZYŻ -> promień w górę ->
+  //      przylatuje SPEAKER ARMADA (Speaker Strider/Ship + oddział) na 60s i bije mocny DMG!
+  // 2. FIX CUSTOM OPEN: Przycisk Custom otwiera okno z wyborem MAX (ile masz waluty)
+  //    ALBO wpisania dowolnej własnej liczby skrzynek!
+  // 3. REMODEL LARGE TV MAN EVO (`st_large_tv_evo`) — 1:1 ZE ZDJ 7–8:
+  //    - Czarny garnitur, fioletowy krawat, ekran ze statycznym szumem + 2 białe panele po bokach,
+  //      2 mechaniczne ramiona z pleców z wielkimi FIOLETOWYMI Astro Claws!
+  // =========================================================================
+  const EXEC_SAVE_KEY = 'jjk_fnaf_v61_executor_save';
+  const EXEC_MYTHIC_XP = 1000;
+  const EXEC_SECRET_XP = 2500;
+  const EXEC_SKILL4_XP = 4000;
+
+  const execSave = {
+    unlocked: false,
+    tier: 1, // 1 = Legendary, 2 = Mythic, 3 = Secret MAX
+    xp: 0,
+    skill4Unlocked: false
+  };
+
+  function loadExecSave() {
+    try {
+      const raw = localStorage.getItem(EXEC_SAVE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && typeof p === 'object') {
+          execSave.unlocked = !!p.unlocked;
+          execSave.tier = Math.max(1, Math.min(3, Math.floor(p.tier || 1)));
+          execSave.xp = Math.max(0, Math.floor(p.xp || 0));
+          execSave.skill4Unlocked = !!p.skill4Unlocked;
+        }
+      }
+    } catch (e) {}
+    if (typeof multiverseSave === 'object' && multiverseSave.unlocked) {
+      if (execSave.unlocked) {
+        multiverseSave.unlocked.st_executor_speaker = true;
+        if (!multiverseSave.stars.st_executor_speaker) multiverseSave.stars.st_executor_speaker = 1;
+      } else if (multiverseSave.unlocked.st_executor_speaker) {
+        execSave.unlocked = true;
+      } else {
+        multiverseSave.unlocked.st_executor_speaker = false;
+      }
+    }
+  }
+
+  function saveExecSave() {
+    if (window.MINIGAMES_V20 && (window.MINIGAMES_V20.mode === 'sandbox' || window.MINIGAMES_V20.mode === 'draft')) return;
+    try { localStorage.setItem(EXEC_SAVE_KEY, JSON.stringify(execSave)); } catch (e) {}
+  }
+  loadExecSave();
+
+  function getExecTier() {
+    if (window.__adminCheatActiveV31) return 3;
+    return Math.max(1, Math.min(3, execSave.tier || 1));
+  }
+  function hasExecSkill4() {
+    if (window.__adminCheatActiveV31) return true;
+    return getExecTier() >= 3 && !!execSave.skill4Unlocked;
+  }
+
+  function addExecXp(amount, silent = false) {
+    if (amount <= 0) return;
+    if (window.MINIGAMES_V20 && (window.MINIGAMES_V20.mode === 'sandbox' || window.MINIGAMES_V20.mode === 'draft')) return;
+    execSave.xp = Math.min(99999, Math.floor(execSave.xp || 0) + Math.round(amount));
+    saveExecSave();
+    renderExecutorShopCard();
+    if (!silent && typeof showBanner === 'function') {
+      showBanner(`⭐ +${Math.round(amount)} XP dla Executor Speakera (Masz: ${execSave.xp} XP)!`);
+    }
+  }
+  window.addExecutorSpeakerXp = addExecXp;
+
+  // -------------------------------------------------------------------------
+  // 1. DEFINICJA POSTACI `st_executor_speaker`
+  // -------------------------------------------------------------------------
+  function syncExecutorHeroDef() {
+    if (typeof HEROES !== 'object') return;
+    const tier = getExecTier();
+    const hasS4 = hasExecSkill4();
+    if (tier === 1) {
+      HEROES.st_executor_speaker = {
+        id: 'st_executor_speaker', universe: 'st', rarity: 'Legendary', limited: true,
+        name: 'Executor Speaker', cost: 650, maxLevel: 5, maxPlace: 2,
+        color: '#18181b', accent: '#ef4444',
+        damage: 420, cooldown: 0.30, range: 235, armorPierce: 1.0,
+        technique: 'LEGENDARY (7 000 DPS MAX) • Odporny na Stun • Passive: Po 10 falach +10% DMG każdemu na stałe • 1. Speaker Blast',
+        desc: 'SHOP (2 500 💎 — kupujesz tylko Legendary, a Mythic, Secret i 4. Moc wbijasz za XP!): Executor Speaker z potężnymi głośnikami. Odporny na stun! Po 10 falach daje wszystkim +10% DMG na stałe!',
+        skill1: { name: '1. Speaker Blast (Odbicie & Odepchnięcie)', cd: 12, unlockLvl: 1, desc: 'Odbija kule głośnikami i odpycha wrogów (odporny na stun)!' },
+        upgrades: [
+          { cost: 700,  dmg: 620,  cd: 0.27, rng: 248, text: 'LVL 2: 620 DMG / 0.27s (2 296 DPS)' },
+          { cost: 1150, dmg: 860,  cd: 0.24, rng: 262, text: 'LVL 3: 860 DMG / 0.24s (3 583 DPS)' },
+          { cost: 1800, dmg: 1120, cd: 0.22, rng: 278, text: 'LVL 4: 1 120 DMG / 0.22s (5 091 DPS)' },
+          { cost: 2800, dmg: 1400, cd: 0.20, rng: 295, text: 'LVL 5 MAX: 1 400 DMG / 0.20s (7 000 DPS!) — LEGENDARY EXECUTOR!' }
+        ]
+      };
+    } else if (tier === 2) {
+      HEROES.st_executor_speaker = {
+        id: 'st_executor_speaker', universe: 'st', rarity: 'Mythic', limited: true,
+        name: 'Executor Speaker (Mythic)', cost: 750, maxLevel: 5, maxPlace: 2,
+        color: '#18181b', accent: '#ef4444',
+        damage: 680, cooldown: 0.28, range: 255, armorPierce: 1.0,
+        technique: 'MYTHIC (11 000 DPS MAX) • Kosa & 2 Canony • Passive: Po 5 falach +10% DMG & +5% Speed każdemu • 1. Speaker Blast + Scream (5s) • 2. Scythe Slash (4x)',
+        desc: 'MYTHIC (11 000 DPS MAX): Odblokowano Kosę oraz 2 Canony na rękach! Po 5 falach daje każdemu +10% DMG i +5% Speed na stałe!',
+        skill1: { name: '1. Speaker Blast + Scream (Odepchnięcie 5s)', cd: 12, unlockLvl: 1, desc: 'Odbija ataki, brak stuna i mocny krzyk odpychający wrogów na 5s!' },
+        skill2: { name: '2. Scythe Slash (Piercing 4 Wrogów)', cd: 15, unlockLvl: 2, desc: 'Macha kosą zadając piercing DMG maks. 4 wrogom!' },
+        upgrades: [
+          { cost: 850,  dmg: 1020, cd: 0.25, rng: 270, text: 'LVL 2: 1 020 DMG / 0.25s (4 080 DPS) — Odblokowuje Scythe Slash!' },
+          { cost: 1400, dmg: 1380, cd: 0.23, rng: 286, text: 'LVL 3: 1 380 DMG / 0.23s (6 000 DPS)' },
+          { cost: 2200, dmg: 1760, cd: 0.21, rng: 302, text: 'LVL 4: 1 760 DMG / 0.21s (8 381 DPS)' },
+          { cost: 3400, dmg: 2200, cd: 0.20, rng: 320, text: 'LVL 5 MAX: 2 200 DMG / 0.20s (11 000 DPS!) — MYTHIC EXECUTOR!' }
+        ]
+      };
+    } else {
+      HEROES.st_executor_speaker = {
+        id: 'st_executor_speaker', universe: 'st', rarity: 'Secret', limited: true,
+        name: 'Executor Speaker (Secret MAX)', cost: 950, maxLevel: 5, maxPlace: 1,
+        color: '#18181b', accent: '#ff1e38',
+        damage: 1650, cooldown: 0.26, range: 280, armorPierce: 1.0,
+        technique: 'SECRET MAX (31 000 DPS MAX) • Czerwony Ring, Kosa & 2 Canony • Passive: Po 5 falach +10% DMG, +5% Spd, +10% Rng' + (hasS4 ? ' • 4. SPEAKER ARMADA (60s!)' : ''),
+        desc: 'SECRET MAX (31 000 DPS MAX): Pełna forma z wielkim Czerwonym Ringiem za plecami, Kosą i 2 Canonami! Po 5 falach daje każdemu +10% DMG, +5% Speed i +10% Range na stałe!',
+        skill1: { name: '1. Speaker Blast + Scream + Charged Shot (10s)', cd: 12, unlockLvl: 1, desc: 'Odbija kule, brak stuna + naładowany strzał z głośników odpychający na 10s!' },
+        skill2: { name: '2. Scythe Slash & Throw (Piercing 10 Wrogów)', cd: 16, unlockLvl: 2, desc: 'Rzuca wirującą kosą (znika z ręki!), która tnie 10 wrogów i wraca do ręki!' },
+        skill3: { name: '3. Canon Blast + Ring Charge (10x Rapid Blast)', cd: 22, unlockLvl: 3, desc: 'Ładuje czerwony ring z tyłu i wystrzeliwuje 10 szybkich czerwonych kulek!' },
+        upgrades: [
+          { cost: 1200, dmg: 2500, cd: 0.24, rng: 298, text: 'LVL 2: 2 500 DMG / 0.24s (10 417 DPS) — Odblokowuje Scythe Throw!' },
+          { cost: 2000, dmg: 3500, cd: 0.22, rng: 318, text: 'LVL 3: 3 500 DMG / 0.22s (15 909 DPS) — Odblokowuje Canon Blast + Ring Charge!' },
+          { cost: 3400, dmg: 4800, cd: 0.21, rng: 340, text: 'LVL 4: 4 800 DMG / 0.21s (22 857 DPS)' },
+          { cost: 5200, dmg: 6200, cd: 0.20, rng: 365, text: 'LVL 5 MAX: 6 200 DMG / 0.20s (31 000 DPS!) — SECRET EXECUTOR SPEAKER!' }
+        ]
+      };
+      if (hasS4) {
+        HEROES.st_executor_speaker.skill4 = {
+          name: '4. Cross Beacon — Speaker Armada (60s • 300s CD)',
+          cd: 300, unlockLvl: 1,
+          desc: 'Wbija kosę w ziemię, zamienia ją w świecący czerwony Krzyż, strzela promieniem w niebo i przyzywa Armię Speakerów na 1 minutę!'
+        };
+      }
+    }
+  }
+  syncExecutorHeroDef();
+
+  const v61Fx = () => (state.v61Fx || (state.v61Fx = []));
+
+  function drawLimb61(c, x, y, l1, a1, l2, a2, c1, c2, w1, w2, jointCol) {
+    const jx = x + Math.sin(a1) * l1, jy = y + Math.cos(a1) * l1;
+    const hx = jx + Math.sin(a1 + a2) * l2, hy = jy + Math.cos(a1 + a2) * l2;
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = c1; c.lineWidth = w1; c.beginPath(); c.moveTo(x, y); c.lineTo(jx, jy); c.stroke();
+    if (jointCol) { c.fillStyle = jointCol; c.beginPath(); c.arc(jx, jy, w1 * 0.44, 0, Math.PI * 2); c.fill(); }
+    c.strokeStyle = c2; c.lineWidth = w2; c.beginPath(); c.moveTo(jx, jy); c.lineTo(hx, hy); c.stroke();
+    c.restore();
+    return { jx, jy, hx, hy };
+  }
+
+  // =========================================================================
+  // 2. MODEL 2D: EXECUTOR SPEAKER 1:1 (WIDOCZNE NOGI, NIERUCHOMY RING, SZCZEGÓŁOWA GŁOWA & KOSA!)
+  // =========================================================================
+  function drawExecutorSpeaker2D(c, nowSec = 0, recoil = 0, towerObj = null) {
+    const t = nowSec || 0;
+    const rec = Math.max(0, Math.min(1, recoil || 0));
+    const atkP = rec > 0.02 ? Math.sin(rec * Math.PI) : 0;
+    const tier = (towerObj && typeof towerObj._execTier === 'number') ? towerObj._execTier : getExecTier();
+    const bob = Math.sin(t * 3.6) * 1.6;
+    const sway = Math.sin(t * 2.1) * 0.05;
+    const sc = towerObj ? 1.44 : 1.18;
+    const scytheOut = !!(towerObj && ((towerObj._execScytheOut || 0) > 0 || (towerObj._execCrossTimer || 0) > 0));
+    const ringCharge = !!(towerObj && (towerObj._execRingCharge || 0) > 0);
+
+    c.save();
+    c.scale(sc, sc);
+    c.fillStyle = 'rgba(0,0,0,0.48)';
+    c.beginPath(); c.ellipse(0, 29.5, 16, 4.5, 0, 0, Math.PI * 2); c.fill();
+
+    // --- SECRET (TIER 3): WIELKI NIERUCHOMY CZERWONY RING (NIE KRĘCI SIĘ! PROMIENISTE ŻEBRA — 1:1 ZE ZDJ 1!) ---
+    if (tier >= 3) {
+      c.save();
+      c.translate(0, -10 + bob * 0.65);
+      // Czerwone tło pola z promienistymi żebrami
+      const rg = c.createRadialGradient(0, 0, 3, 0, 0, 21);
+      rg.addColorStop(0, ringCharge ? 'rgba(255,30,56,0.65)' : 'rgba(220,38,38,0.36)');
+      rg.addColorStop(1, ringCharge ? 'rgba(239,68,68,0.38)' : 'rgba(153,27,27,0.18)');
+      c.fillStyle = rg;
+      c.beginPath(); c.arc(0, 0, 20.5, 0, Math.PI * 2); c.fill();
+
+      // Promieniste ciemne żebra wewnątrz ringa (jak na zdj 1!)
+      c.strokeStyle = 'rgba(9,9,11,0.45)'; c.lineWidth = 1.1;
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        c.beginPath(); c.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); c.lineTo(Math.cos(a) * 19.5, Math.sin(a) * 19.5); c.stroke();
+      }
+
+      // Gruba zewnętrzna czerwona obręcz (nieruchoma!)
+      c.strokeStyle = '#ef4444';
+      c.shadowColor = '#ff1e38';
+      c.shadowBlur = ringCharge ? 24 : 13;
+      c.lineWidth = ringCharge ? 4.4 : 3.4;
+      c.beginPath(); c.arc(0, 0, 20.5, 0, Math.PI * 2); c.stroke();
+      c.shadowBlur = 0;
+
+      // Mechaniczne czarne klamry na obręczy (nieruchome!)
+      c.strokeStyle = '#09090b'; c.lineWidth = 3.2;
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + 0.2;
+        c.beginPath(); c.arc(0, 0, 20.5, a, a + 0.22); c.stroke();
+      }
+      c.restore();
+    }
+
+    // --- DŁUGIE, WYRAŹNIE WIDOCZNE NOGI W SPODNIACH I BUTACH (KONIEC Z "SUKNIĄ" — 1:1 ZE ZDJ 1!) ---
+    const legShift = Math.sin(t * 2.1) * 0.06;
+    drawLimb61(c, -4.8, 9.5 + bob * 0.25, 10.2, -0.09 + legShift, 9.8, 0.12 - legShift * 0.4, '#18181b', '#111114', 5.2, 4.6, '#27272a');
+    drawLimb61(c,  4.8, 9.5 + bob * 0.25, 10.2,  0.09 - legShift, 9.8, -0.12 + legShift * 0.4, '#18181b', '#111114', 5.2, 4.6, '#27272a');
+    // Buty bojowe u dołu
+    c.fillStyle = '#09090b'; c.strokeStyle = '#27272a'; c.lineWidth = 0.9;
+    c.beginPath(); c.roundRect(-8.2, 26.8, 5.8, 3.0, 1.2); c.roundRect(2.4, 26.8, 5.8, 3.0, 1.2); c.fill(); c.stroke();
+
+    c.translate(0, bob);
+    c.rotate(sway);
+
+    // --- DOPASOWANY CZARNY TRENCZ Z ROZCHYLONYMI POŁAMI DO KOLAN I CZERWONYM OBSZYCIEM (1:1 ZE ZDJ 1!) ---
+    c.fillStyle = '#141418'; c.strokeStyle = '#27272a'; c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(-10.5, -10.5); c.lineTo(10.5, -10.5);
+    c.lineTo(7.2, 0.5);                                // wąska talia
+    c.lineTo(11.0, 16.5);                              // prawa poła do kolana
+    c.lineTo(2.4, 15.0); c.lineTo(0, 8.0);             // wyraźne rozcięcie między nogami!
+    c.lineTo(-2.4, 15.0); c.lineTo(-11.0, 16.5);       // lewa poła do kolana
+    c.lineTo(-7.2, 0.5);
+    c.closePath(); c.fill(); c.stroke();
+    // Cienkie czerwone obszycie na dolnej krawędzi płaszcza (zdj 1!)
+    c.strokeStyle = '#991b1b'; c.lineWidth = 1.0;
+    c.beginPath(); c.moveTo(-10.8, 16.3); c.lineTo(-2.5, 14.9); c.moveTo(2.5, 14.9); c.lineTo(10.8, 16.3); c.stroke();
+
+    // Szelki na piersi + pas taktyczny z czerwonymi ogniwami (zdj 1!)
+    c.strokeStyle = '#09090b'; c.lineWidth = 2.0;
+    c.beginPath(); c.moveTo(-6.5, -10); c.lineTo(-4.0, -1); c.moveTo(6.5, -10); c.lineTo(4.0, -1); c.stroke();
+    c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.0;
+    c.fillRect(-7.5, -2.0, 15.0, 3.0); c.strokeRect(-7.5, -2.0, 15.0, 3.0);
+    c.fillStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 8;
+    for (const bx of [-5.0, -1.7, 1.7, 5.0]) { c.fillRect(bx - 1.0, -1.4, 2.0, 1.8); }
+    c.shadowBlur = 0;
+
+    // 4 czerwone światła na barkach i ramionach (zdj 1!)
+    c.fillStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 10;
+    [[-9.5, -7.8], [9.5, -7.8], [-11.5, -2.8], [11.5, -2.8]].forEach(([ox, oy]) => {
+      c.beginPath(); c.arc(ox, oy, 2.2, 0, Math.PI * 2); c.fill();
+    });
+    c.shadowBlur = 0;
+
+    // Ręce w rękawicach
+    const swing = atkP * 0.85;
+    const aL = drawLimb61(c, -10.8, -7.8, 8.6, -0.26 - sway - swing * 0.7, 8.2, 0.16, '#18181b', '#09090b', 4.8, 4.3, '#27272a');
+    const aR = drawLimb61(c,  10.8, -7.8, 8.6,  0.26 + sway + swing * 0.5, 8.2, -0.16, '#18181b', '#09090b', 4.8, 4.3, '#27272a');
+    c.fillStyle = '#09090b';
+    c.beginPath(); c.arc(aL.hx, aL.hy + 0.8, 2.5, 0, Math.PI * 2); c.arc(aR.hx, aR.hy + 0.8, 2.5, 0, Math.PI * 2); c.fill();
+
+    // --- MYTHIC (TIER 2+): 2 CANONY NA PRZEDRAMIONACH (zdj 1!) ---
+    if (tier >= 2) {
+      for (const [ax, ay, side] of [[aL.jx, aL.jy, -1], [aR.jx, aR.jy, 1]]) {
+        c.save(); c.translate(ax + side * 2.4, ay + 2.2);
+        c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.1;
+        c.beginPath(); c.roundRect(-2.6, -3.5, 5.2, 9.8, 1.5); c.fill(); c.stroke();
+        c.fillStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 9;
+        c.fillRect(-1.1, 1.2, 2.2, 4.5);
+        c.shadowBlur = 0;
+        c.restore();
+      }
+    }
+
+    // --- MYTHIC (TIER 2+): SZCZEGÓŁOWA CZARNO-CZERWONA KOSA 1:1 ZE ZDJ 1 (ZNIKA GDY RZUCONA / ZAMIENIONA W KRZYŻ!) ---
+    if (tier >= 2 && !scytheOut) {
+      c.save();
+      c.translate(aL.hx - 1.5, aL.hy);
+      c.rotate(-0.18 - swing * 1.10);
+      // Długi owinięty trzonek kosy + mechaniczna głowica i dolna rękojeść z czerwonym światłem
+      c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.0;
+      c.fillRect(-1.6, -24, 3.2, 45); c.strokeRect(-1.6, -24, 3.2, 45);
+      // Czerwone ogniwo na trzonku nad dłonią
+      c.fillStyle = '#ef4444'; c.fillRect(-1.3, -12, 2.6, 5.5);
+      // Dolna głowica trzonka
+      c.fillStyle = '#27272a'; c.fillRect(-2.2, 16, 4.4, 5.5);
+      c.fillStyle = '#ef4444'; c.fillRect(-0.8, 17, 1.6, 3.5);
+      // Wielkie mechaniczne zakrzywione ostrze kosy (1:1 ze zdj 1!)
+      c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(4, -24);
+      c.quadraticCurveTo(-12, -29, -22, -16);
+      c.lineTo(-24, -8);
+      c.quadraticCurveTo(-15, -19, 1, -19);
+      c.closePath(); c.fill(); c.stroke();
+      // Jarzące czerwone ostrze wewnętrzne i zewnętrzna krawędź (zdj 1!)
+      c.strokeStyle = '#ff1e38'; c.shadowColor = '#ef4444'; c.shadowBlur = 13; c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(2, -24.5); c.quadraticCurveTo(-11, -28.5, -21, -17);
+      c.moveTo(-2, -19.5); c.quadraticCurveTo(-14, -21.5, -23.5, -9);
+      c.stroke();
+      c.shadowBlur = 0;
+      c.restore();
+    }
+
+    // --- SZCZEGÓŁOWA GŁOWA GŁOŚNIKA EXECUTORA (1:1 ZE ZDJ 1!) ---
+    c.save();
+    c.translate(0, -19.0);
+    c.rotate(Math.sin(t * 2.0) * 0.035);
+    // 2 wysokie cienkie antenki po bokach głowy
+    c.strokeStyle = '#27272a'; c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(-8.8, -5); c.lineTo(-10.2, -16.5); c.moveTo(8.8, -5); c.lineTo(10.2, -16.5); c.stroke();
+    // Tylny blok bocznych głośników
+    c.fillStyle = '#111114'; c.strokeStyle = '#27272a'; c.lineWidth = 1.2;
+    c.beginPath(); c.roundRect(-9.8, -8.5, 19.6, 15.5, 1.8); c.fill(); c.stroke();
+    // Centralna wystająca wieża głośnika (zdj 1!)
+    c.fillStyle = '#1f1f24'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.2;
+    c.beginPath(); c.roundRect(-5.2, -10.2, 10.4, 18.2, 1.6); c.fill(); c.stroke();
+    // Górna kratka centralnej wieży
+    c.fillStyle = '#09090b'; c.fillRect(-3.8, -8.8, 7.6, 5.2);
+    // Boczne 2 czerwone głośniczki po lewej i 2 po prawej
+    c.fillStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 8;
+    [[-7.4, -2.5], [-7.4, 1.5], [7.4, -2.5], [7.4, 1.5]].forEach(([dx, dy]) => {
+      c.beginPath(); c.arc(dx, dy, 1.45, 0, Math.PI * 2); c.fill();
+    });
+    // Centralny główny czerwony głośnik + 2 małe diody u dołu
+    c.beginPath(); c.arc(0, 1.0, 3.6 + Math.sin(t * 10) * 0.3 + atkP * 0.8, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fca5a5'; c.beginPath(); c.arc(0, 1.0, 1.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ef4444'; c.fillRect(-2.4, 5.8, 1.6, 1.0); c.fillRect(0.8, 5.8, 1.6, 1.0);
+    c.shadowBlur = 0;
+    c.restore();
+
+    c.restore();
+  }
+  window.drawExecutorSpeaker2D = drawExecutorSpeaker2D;
+
+  // =========================================================================
+  // 3. REMODEL 2D: LARGE TV MAN EVO (`st_large_tv_evo`) — 1:1 ZE ZDJ 7–8!
+  //    (Czarny garnitur, FIOLETOWY krawat, ekran ze szumem + 2 białe panele po bokach,
+  //     2 mechaniczne ramiona z pleców z wielkimi FIOLETOWYMI Astro Claws!)
+  // =========================================================================
+  function drawLargeTvManEvoV61(c, nowSec = 0, recoil = 0, towerObj = null) {
+    const t = nowSec || 0;
+    const rec = Math.max(0, Math.min(1, recoil || 0));
+    const atkP = rec > 0.02 ? Math.sin(rec * Math.PI) : 0;
+    const bob = Math.sin(t * 3.6) * 1.8;
+    const sway = Math.sin(t * 2.1) * 0.055;
+    const legShift = Math.sin(t * 2.1) * 0.07;
+    const sc = towerObj ? 1.44 : 1.20;
+
+    c.save();
+    c.scale(sc, sc);
+    c.fillStyle = 'rgba(0,0,0,0.46)';
+    c.beginPath(); c.ellipse(0, 28, 17, 4.6, 0, 0, Math.PI * 2); c.fill();
+
+    // Długie czarne nogi w spodniach i butach
+    drawLimb61(c, -5.0, 8.5 + bob * 0.3, 9.8, -0.10 + legShift, 9.6, 0.14 - legShift * 0.5, '#09090b', '#09090b', 5.6, 5.0, '#18181b');
+    drawLimb61(c,  5.0, 8.5 + bob * 0.3, 9.8,  0.10 - legShift, 9.6, -0.14 + legShift * 0.5, '#09090b', '#09090b', 5.6, 5.0, '#18181b');
+
+    c.translate(0, bob);
+    c.rotate(sway);
+
+    // 2 MECHANICZNE RAMIONA Z PLECÓW Z WIELKIMI FIOLETOWYMI ASTRO CLAWS (1:1 ZE ZDJ 7–8!)
+    for (const side of [-1, 1]) {
+      c.save();
+      // Ramię mechaniczne z barku w bok/górę
+      c.strokeStyle = '#18181b'; c.lineWidth = 3.8; c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(side * 10, -8);
+      c.lineTo(side * 24, -14 - atkP * 3);
+      c.stroke();
+
+      // Wielki moduł Astro Claw ze świecącą fioletową rurą energetyczną (zdj 7–8!)
+      c.translate(side * 28, -17 - atkP * 4);
+      c.rotate(side * (0.35 - atkP * 0.25));
+      c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-4.5, -14, 9.0, 28, 2.5); c.fill(); c.stroke();
+      // Jasnofioletowy rdzeń / rura energetyczna!
+      c.fillStyle = '#a855f7'; c.shadowColor = '#c084fc'; c.shadowBlur = 14 + atkP * 8;
+      c.beginPath(); c.roundRect(-2.6, -11, 5.2, 22, 1.8); c.fill();
+      c.fillStyle = '#f3e8ff'; c.fillRect(-1.0, -9, 2.0, 18);
+      c.shadowBlur = 0;
+      // Górna i dolna czarna nasadka/szczęka Astro Claw
+      c.fillStyle = '#09090b';
+      c.fillRect(-5.5, -16, 11.0, 3.5);
+      c.fillRect(-5.5, 12.5, 11.0, 3.5);
+      c.restore();
+    }
+
+    // Czarny garnitur + FIOLETOWY KRAWAT (1:1 ZE ZDJ 7–8!)
+    c.fillStyle = '#09090b'; c.strokeStyle = '#27272a'; c.lineWidth = 1.3;
+    c.beginPath();
+    c.moveTo(-12.5, -10.5); c.lineTo(12.5, -10.5);
+    c.lineTo(9.8, 10.5); c.lineTo(-9.8, 10.5);
+    c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#18181b'; c.fillRect(-3.2, -10.2, 6.4, 10.2);
+    c.fillStyle = '#7e22ce'; c.fillRect(-1.4, -9.5, 2.8, 11.0); // fioletowy krawat!
+
+    // Długie czarne ręce w rękawiczkach
+    const aL = drawLimb61(c, -11.5, -7.5, 9.4, -0.20 - sway - atkP * 0.5, 8.8, 0.14, '#09090b', '#09090b', 5.2, 4.6, '#18181b');
+    const aR = drawLimb61(c,  11.5, -7.5, 9.4,  0.20 + sway + atkP * 0.5, 8.8, -0.14, '#09090b', '#09090b', 5.2, 4.6, '#18181b');
+    c.fillStyle = '#18181b';
+    c.beginPath(); c.arc(aL.hx, aL.hy + 1.2, 3.0, 0, Math.PI * 2); c.arc(aR.hx, aR.hy + 1.2, 3.0, 0, Math.PI * 2); c.fill();
+
+    // GŁOWA: PROSTOKĄTNY TV ZE STATYCZNYM SZUMEM + 2 BIAŁE ŚWIECĄCE PANELE PO BOKACH (1:1 ZE ZDJ 7–8!)
+    c.save();
+    c.translate(0, -20.5);
+    c.rotate(Math.sin(t * 2.0) * 0.04);
+    // 2 pionowe białe świecące panele/lampy po lewej i prawej stronie TV!
+    c.fillStyle = '#f8fafc'; c.shadowColor = '#ffffff'; c.shadowBlur = atkP > 0.2 ? 14 : 6;
+    c.fillRect(-14.2, -5.8, 3.0, 11.2);
+    c.fillRect(11.2, -5.8, 3.0, 11.2);
+    c.shadowBlur = 0;
+    // Główna czarna obudowa TV
+    c.fillStyle = '#09090b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.4;
+    c.beginPath(); c.roundRect(-11.0, -8.5, 22.0, 16.5, 1.8); c.fill(); c.stroke();
+    // Ekran ze statycznym szumem
+    c.fillStyle = atkP > 0.2 ? '#f3e8ff' : '#cbd5e1';
+    c.fillRect(-8.5, -5.8, 17.0, 11.2);
+    const seed = Math.floor(t * 18);
+    c.fillStyle = 'rgba(15,23,42,0.40)';
+    for (let i = 0; i < 12; i++) {
+      const nx = -8.0 + ((seed * 29 + i * 17) % 15);
+      const ny = -5.4 + ((seed * 19 + i * 23) % 10);
+      c.fillRect(nx, ny, 2.0, 1.6);
+    }
+    c.restore();
+
+    c.restore();
+  }
+
+  // Routing modeli: Executor Speaker + Large TV Man Evo!
+  const _origShould61 = window.shouldUseFullCustomModel;
+  window.shouldUseFullCustomModel = function (heroId) {
+    if (heroId === 'st_executor_speaker' || heroId === 'st_large_tv_evo') return true;
+    return typeof _origShould61 === 'function' ? _origShould61(heroId) : false;
+  };
+  if (typeof window.drawV33CustomFullModel === 'function') {
+    const _origV33_61 = window.drawV33CustomFullModel;
+    window.drawV33CustomFullModel = function (c, type, nowSec = 0, recoil = 0, towerObj = null) {
+      if (type === 'st_executor_speaker') { drawExecutorSpeaker2D(c, nowSec, recoil, towerObj); return; }
+      if (type === 'st_large_tv_evo') { drawLargeTvManEvoV61(c, nowSec, recoil, towerObj); return; }
+      return _origV33_61.apply(this, arguments);
+    };
+  }
+  if (typeof drawStMechanicalModel === 'function') {
+    const _origMech61 = drawStMechanicalModel;
+    drawStMechanicalModel = function (c, type, nowSec = 0, recoil = 0) {
+      const ownT = (window.__curDrawTower && window.__curDrawTower.type === type) ? window.__curDrawTower : null;
+      if (type === 'st_executor_speaker') { drawExecutorSpeaker2D(c, nowSec, recoil, ownT); return; }
+      if (type === 'st_large_tv_evo') { drawLargeTvManEvoV61(c, nowSec, recoil, ownT); return; }
+      return _origMech61.apply(this, arguments);
+    };
+  }
+  if (typeof drawHeroPortrait === 'function') {
+    const _origPort61 = drawHeroPortrait;
+    drawHeroPortrait = function (c, type, level, withRing) {
+      if (type === 'st_executor_speaker' || type === 'st_large_tv_evo') {
+        const ring = withRing === undefined ? true : withRing;
+        c.save();
+        if (ring) {
+          c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = type === 'st_large_tv_evo' ? '#a855f7' : (getExecTier() === 3 ? '#22d3ee' : getExecTier() === 2 ? '#f43f5e' : '#fbbf24');
+          c.lineWidth = 2.4; c.stroke();
+        }
+        c.beginPath(); c.arc(0, 0, 19.5, 0, Math.PI * 2); c.clip();
+        c.translate(0, 9.5); c.scale(0.64, 0.64);
+        const nowT = (typeof state !== 'undefined' && state.time) ? state.time : (performance.now() * 0.001);
+        if (type === 'st_executor_speaker') drawExecutorSpeaker2D(c, nowT, 0, null);
+        else drawLargeTvManEvoV61(c, nowT, 0, null);
+        c.restore();
+        return;
+      }
+      return _origPort61.apply(this, arguments);
+    };
+  }
+
+  // =========================================================================
+  // 4. PASSIVE PERMANENTNE BOOSTY + 4 MOCE EXECUTOR SPEAKERA (W TYM ARMADA 60s!)
+  // =========================================================================
+  if (typeof getEffectiveDamage === 'function') {
+    const _origGed61 = getEffectiveDamage;
+    getEffectiveDamage = function (t) {
+      let v = _origGed61.apply(this, arguments);
+      if (typeof state !== 'undefined' && state._execPermDmgBoost) v = Math.round(v * (1 + state._execPermDmgBoost));
+      return v;
+    };
+  }
+  if (typeof getEffectiveCooldown === 'function') {
+    const _origGec61 = getEffectiveCooldown;
+    getEffectiveCooldown = function (t) {
+      let v = _origGec61.apply(this, arguments);
+      if (typeof state !== 'undefined' && state._execPermSpdBoost) v *= (1 - state._execPermSpdBoost);
+      return Math.max(0.05, v);
+    };
+  }
+  if (typeof getEffectiveRange === 'function') {
+    const _origGer61 = getEffectiveRange;
+    getEffectiveRange = function (t) {
+      let v = _origGer61.apply(this, arguments);
+      if (typeof state !== 'undefined' && state._execPermRngBoost) v = Math.round(v * (1 + state._execPermRngBoost));
+      return v;
+    };
+  }
+
+  if (typeof activateHeroSkill === 'function') {
+    const _origAct61 = activateHeroSkill;
+    activateHeroSkill = function (tower, slot) {
+      if (tower && tower.type === 'st_executor_speaker') {
+        const tier = (typeof tower._execTier === 'number') ? tower._execTier : getExecTier();
+        const sk = HEROES.st_executor_speaker && HEROES.st_executor_speaker['skill' + slot];
+        const cdKey = 'skill' + slot + 'Cd';
+        if (!sk || (tower.level || 1) < (sk.unlockLvl || 1) || (tower[cdKey] || 0) > 0) return;
+
+        const aliveE = (e) => e && e.hp > 0;
+        const enemies = (state.enemies || []).filter(aliveE);
+        if (slot !== 4 && !enemies.length) return;
+        const dmg = getEffectiveDamage(tower);
+        const rng = getEffectiveRange(tower);
+
+        if (slot === 1) {
+          const pushSteps = tier === 3 ? 3 : tier === 2 ? 2 : 1;
+          const slowDur = tier === 3 ? 10.0 : tier === 2 ? 5.0 : 2.5;
+          const dmgMult = tier === 3 ? 7.5 : tier === 2 ? 5.8 : 4.5;
+          for (const e of enemies) {
+            if (Math.hypot(e.x - tower.x, e.y - tower.y) <= rng + 140) {
+              damageEnemy(e, Math.round(dmg * dmgMult), tower, { pierce: 1, critText: tier === 3 ? '🔊⚡ CHARGED SCREAM!' : tier === 2 ? '🔊 SCREAM!' : '🔊 SPEAKER BLAST!', critColor: '#ef4444' });
+              if (typeof e.wpIndex === 'number' && e.wpIndex > 1) e.wpIndex = Math.max(1, e.wpIndex - pushSteps);
+              e.stunTimer = Math.max(e.stunTimer || 0, tier === 3 ? 2.5 : 1.5);
+              e.slowTimer = Math.max(e.slowTimer || 0, slowDur);
+              e.slowFactor = Math.max(e.slowFactor || 0, 0.50);
+            }
+          }
+          v61Fx().push({ kind: 'ring', x: tower.x, y: tower.y, r: rng + 140, col: '#ef4444', t: 0, dur: 0.55 });
+          if (tier === 3 && enemies[0]) {
+            v61Fx().push({ kind: 'beam', x1: tower.x, y1: tower.y - 16, x2: enemies[0].x, y2: enemies[0].y, col: '#ff1e38', w: 16, t: 0, dur: 0.50 });
+          }
+        } else if (slot === 2 && tier >= 2) {
+          const maxHits = tier >= 3 ? 10 : 4;
+          const targets = enemies.slice(0, maxHits);
+          if (tier === 2) {
+            for (const e of targets) damageEnemy(e, Math.round(dmg * 6.5), tower, { pierce: 1, critText: '🪓 SCYTHE SLASH!', critColor: '#f43f5e' });
+            v61Fx().push({ kind: 'ring', x: tower.x, y: tower.y, r: rng + 80, col: '#f43f5e', t: 0, dur: 0.42 });
+          } else {
+            tower._execScytheOut = 2.0;
+            v61Fx().push({
+              kind: 'scythe_boomerang', tower, targets, idx: 0,
+              x: tower.x, y: tower.y - 6, dmg: Math.round(dmg * 5.2),
+              returning: false, t: 0, dur: 2.6
+            });
+            spawnFloatingText(tower.x, tower.y - 48, '🪓⚡ SCYTHE THROW (10x PIERCING)!', '#ff1e38', 1.45);
+          }
+        } else if (slot === 3 && tier >= 3) {
+          tower._execRingCharge = 1.8;
+          spawnFloatingText(tower.x, tower.y - 52, '🔴 RING CHARGE: 10x RAPID BLAST!', '#ff1e38', 1.5);
+          for (let k = 0; k < 10; k++) {
+            setTimeout(() => {
+              if (!state.running) return;
+              const curList = (state.enemies || []).filter(aliveE);
+              const cur = curList[k % Math.max(1, curList.length)];
+              if (cur) {
+                damageEnemy(cur, Math.round(dmg * 3.8), tower, { pierce: 1, critText: '🔴 RAPID!', critColor: '#ef4444' });
+                v61Fx().push({ kind: 'orb', x1: tower.x + (k % 2 ? 14 : -14), y1: tower.y - 6, x2: cur.x, y2: cur.y, col: '#ef4444', r: 10, t: 0, dur: 0.24 });
+              }
+            }, 350 + k * 110);
+          }
+        } else if (slot === 4 && hasExecSkill4()) {
+          // MOC 4 (300s CD): Kładzie kosę -> zmienia się w czerwony KRZYŻ -> promień w niebo -> SPEAKER ARMADA na 60s!
+          tower._execCrossTimer = 3.2;
+          v61Fx().push({ kind: 'cross_beacon', x: tower.x - 24, y: tower.y + 8, t: 0, dur: 3.2 });
+          state._execArmada = { tower, rem: 60.0, tick: 0, dmg: Math.round(dmg * 4.5) };
+          showBanner('✝️🔴 EXECUTOR SPEAKER: KRZYŻ SYGNAŁOWY → PRZYLATUJE SPEAKER ARMADA (60s)!');
+          spawnFloatingText(tower.x, tower.y - 56, '✝️ SPEAKER ARMADA PRZYZWANA (60s)!', '#ff1e38', 1.6);
+        }
+
+        tower[cdKey] = sk.cd;
+        try { sfx.playDomain(); } catch (e) {}
+        if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+        return;
+      }
+      return _origAct61.apply(this, arguments);
+    };
+  }
+
+  // Update loop: stun immunity, passive, boomerang, Speaker Armada 60s, XP!
+  if (typeof updateStep === 'function') {
+    const _origUpd61 = updateStep;
+    updateStep = function (dt) {
+      const prevWave = (typeof state !== 'undefined' && state) ? (state.wave || 0) : 0;
+      const prevActive = (typeof state !== 'undefined' && state) ? !!state.waveActive : false;
+      _origUpd61.apply(this, arguments);
+      if (typeof state === 'undefined' || !state.running) return;
+
+      for (const t of (state.towers || [])) {
+        if (!t || t.type !== 'st_executor_speaker') continue;
+        if (t._execTier === undefined) t._execTier = getExecTier();
+        if ((t.stunTimer || 0) > 0) t.stunTimer = 0;
+        if ((t._execScytheOut || 0) > 0) t._execScytheOut = Math.max(0, t._execScytheOut - dt);
+        if ((t._execCrossTimer || 0) > 0) t._execCrossTimer = Math.max(0, t._execCrossTimer - dt);
+        if ((t._execRingCharge || 0) > 0) t._execRingCharge = Math.max(0, t._execRingCharge - dt);
+      }
+
+      // Speaker Armada (60s) — ostrzał wrogów przez latającą flotę Speakerów!
+      if (state._execArmada) {
+        const arm = state._execArmada;
+        arm.rem -= dt;
+        arm.tick -= dt;
+        if (arm.tick <= 0) {
+          arm.tick = 0.45;
+          const foes = (state.enemies || []).filter(e => e && e.hp > 0);
+          if (foes.length) {
+            for (let k = 0; k < Math.min(4, foes.length); k++) {
+              const e = foes[k];
+              damageEnemy(e, arm.dmg, arm.tower, { pierce: 1, critText: '🔴 ARMADA!', critColor: '#ef4444' });
+              const sx = 160 + k * 210;
+              v61Fx().push({ kind: 'beam', x1: sx, y1: 68, x2: e.x, y2: e.y, col: '#ff1e38', w: 8, t: 0, dur: 0.25 });
+            }
+          }
+        }
+        if (arm.rem <= 0) state._execArmada = null;
+      }
+
+      const finW = (prevActive && !state.waveActive && prevWave > 0) ? prevWave : (state.wave > prevWave && prevWave > 0 ? prevWave : 0);
+      if (finW > 0 && state._v61LastWave !== finW) {
+        state._v61LastWave = finW;
+        const execTowers = (state.towers || []).filter(t => t && t.type === 'st_executor_speaker');
+        for (const et of execTowers) {
+          et._execWavesOnMap = (et._execWavesOnMap || 0) + 1;
+          const tr = et._execTier || 1;
+          const reqW = tr >= 2 ? 5 : 10;
+          if (!state._execPermApplied && et._execWavesOnMap >= reqW) {
+            state._execPermApplied = true;
+            state._execPermDmgBoost = 0.10;
+            if (tr >= 2) state._execPermSpdBoost = 0.05;
+            if (tr >= 3) state._execPermRngBoost = 0.10;
+            const msg = tr === 3
+              ? '🔴 EXECUTOR SPEAKER (SECRET): +10% DMG, +5% SPEED, +10% RANGE NA STAŁE DLA WSZYSTKICH!'
+              : tr === 2
+                ? '🔴 EXECUTOR SPEAKER (MYTHIC): +10% DMG i +5% SPEED NA STAŁE DLA WSZYSTKICH!'
+                : '🔴 EXECUTOR SPEAKER (LEGENDARY): +10% DMG NA STAŁE DLA WSZYSTKICH!';
+            showBanner(msg);
+          }
+        }
+        const usedExec = execTowers.length > 0 || (multiverseSave.equipped || []).includes('st_executor_speaker');
+        if (usedExec && execSave.unlocked && (!execSave.skill4Unlocked || execSave.tier < 3)) {
+          addExecXp(finW % 5 === 0 ? 25 : 5, true);
+        }
+      }
+
+      const list = state.v61Fx;
+      if (list && list.length) {
+        for (let i = list.length - 1; i >= 0; i--) {
+          const f = list[i];
+          f.t += dt;
+          if (f.kind === 'scythe_boomerang') {
+            if (!f.returning) {
+              const tgt = f.targets[f.idx];
+              if (!tgt || tgt.hp <= 0) {
+                f.idx++;
+                if (f.idx >= f.targets.length) f.returning = true;
+              } else {
+                const dx = tgt.x - f.x, dy = tgt.y - f.y, d = Math.hypot(dx, dy) || 1;
+                const spd = 760 * dt;
+                if (d <= spd + 14) {
+                  f.x = tgt.x; f.y = tgt.y;
+                  damageEnemy(tgt, f.dmg, f.tower, { pierce: 1, critText: '🪓⚡', critColor: '#ff1e38' });
+                  f.idx++;
+                  if (f.idx >= f.targets.length) f.returning = true;
+                } else {
+                  f.x += (dx / d) * spd; f.y += (dy / d) * spd;
+                }
+              }
+            } else {
+              const dx = f.tower.x - f.x, dy = f.tower.y - f.y, d = Math.hypot(dx, dy) || 1;
+              const spd = 820 * dt;
+              if (d <= spd + 12 || f.t >= f.dur) {
+                f.tower._execScytheOut = 0;
+                list.splice(i, 1);
+                continue;
+              }
+              f.x += (dx / d) * spd; f.y += (dy / d) * spd;
+            }
+          } else if (f.t >= f.dur) {
+            list.splice(i, 1);
+          }
+        }
+      }
+    };
+  }
+
+  if (typeof endGame === 'function') {
+    const _origEnd61 = endGame;
+    endGame = function (isVictory) {
+      if (isVictory && typeof state !== 'undefined' && state.hp > 0 && execSave.unlocked && (!execSave.skill4Unlocked || execSave.tier < 3)) {
+        const used = (multiverseSave.equipped || []).includes('st_executor_speaker') || (state.towers || []).some(t => t && t.type === 'st_executor_speaker');
+        if (used) addExecXp(60, false);
+      }
+      return _origEnd61.apply(this, arguments);
+    };
+  }
+
+  if (typeof drawEffects === 'function') {
+    const _origDrawFx61 = drawEffects;
+    drawEffects = function () {
+      _origDrawFx61.apply(this, arguments);
+      if (typeof ctx === 'undefined') return;
+      const nowT = (typeof state !== 'undefined' && state.time) ? state.time : 0;
+      const mw = (typeof MAP_W === 'number') ? MAP_W : 960;
+      ctx.save();
+
+      // Renderowanie Speaker Armady na górze ekranu podczas 60s trwania Mocy 4 (zdj 5–6!)
+      if (state._execArmada) {
+        const arm = state._execArmada;
+        // Centralny wielki Speaker Strider/Ship (zdj 5!) + 2 eskortujące statki po bokach
+        for (const [sx, sy, big] of [[mw * 0.5, 62, true], [mw * 0.22, 74, false], [mw * 0.78, 74, false]]) {
+          const hover = Math.sin(nowT * 4 + sx) * 4;
+          ctx.save(); ctx.translate(sx, sy + hover);
+          const sc = big ? 1.25 : 0.8;
+          ctx.scale(sc, sc);
+          ctx.fillStyle = '#18181b'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(-28, -14, 56, 26, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ef4444'; ctx.shadowColor = '#ff1e38'; ctx.shadowBlur = 14;
+          ctx.beginPath(); ctx.arc(0, -1, 9, 0, Math.PI * 2); ctx.arc(-18, 0, 5, 0, Math.PI * 2); ctx.arc(18, 0, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.restore();
+        }
+        ctx.fillStyle = '#fca5a5'; ctx.font = '900 12px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`🔴 SPEAKER ARMADA AKTYWNA: ${Math.ceil(arm.rem)}s`, mw / 2, 24);
+      }
+
+      for (const f of (state.v61Fx || [])) {
+        const p = Math.min(1, f.t / Math.max(0.01, f.dur));
+        if (f.kind === 'ring') {
+          ctx.globalAlpha = 1 - p; ctx.strokeStyle = f.col; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(f.x, f.y, 12 + p * f.r, 0, Math.PI * 2); ctx.stroke();
+        } else if (f.kind === 'beam') {
+          ctx.globalAlpha = 1 - p; ctx.strokeStyle = f.col; ctx.lineWidth = f.w || 14;
+          ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+        } else if (f.kind === 'orb') {
+          ctx.globalAlpha = 1;
+          const ox = f.x1 + (f.x2 - f.x1) * p, oy = f.y1 + (f.y2 - f.y1) * p;
+          ctx.fillStyle = f.col; ctx.shadowColor = '#ff1e38'; ctx.shadowBlur = 12;
+          ctx.beginPath(); ctx.arc(ox, oy, f.r || 10, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+        } else if (f.kind === 'scythe_boomerang') {
+          ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.t * 24);
+          ctx.strokeStyle = '#ef4444'; ctx.shadowColor = '#ff1e38'; ctx.shadowBlur = 14; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 1.35); ctx.stroke();
+          ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        } else if (f.kind === 'cross_beacon') {
+          // Świecący czerwony KRZYŻ wbity w ziemię + promień wystrzeliwujący prosto w górę nieba (zdj 4!)
+          ctx.save();
+          ctx.globalAlpha = p > 0.85 ? (1 - p) / 0.15 : 1;
+          ctx.strokeStyle = '#ff1e38'; ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 20;
+          // Promień lecący w górę ekranu!
+          if (p > 0.18) {
+            ctx.lineWidth = 14;
+            ctx.beginPath(); ctx.moveTo(f.x, f.y - 24); ctx.lineTo(f.x, 0); ctx.stroke();
+            ctx.strokeStyle = '#fecaca'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(f.x, f.y - 24); ctx.lineTo(f.x, 0); ctx.stroke();
+          }
+          // Czerwony Krzyż (1:1 ze zdj 4!)
+          ctx.strokeStyle = '#ff1e38'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(f.x, f.y + 4); ctx.lineTo(f.x, f.y - 34);
+          ctx.moveTo(f.x - 14, f.y - 22); ctx.lineTo(f.x + 14, f.y - 22);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    };
+  }
+
+  // =========================================================================
+  // 5. KARTA W SHOPIE ZAMIAST MAKI S3 (TYLKO LEGENDARY ZA 2500 💎, RESZTA + 4 MOC ZA XP!)
+  // =========================================================================
+  function renderExecutorShopCard() {
+    const makiBtn = document.getElementById('v27-btn-buy-maki-s3');
+    let card = document.getElementById('v61-executor-shop-card');
+    if (!card && makiBtn) {
+      const makiCard = makiBtn.closest('.rounded-2xl') || makiBtn.parentElement;
+      if (makiCard) {
+        card = document.createElement('div');
+        card.id = 'v61-executor-shop-card';
+        card.className = 'p-4 rounded-2xl bg-gradient-to-r from-red-950/90 via-slate-950 to-zinc-950 border-2 border-red-500/85 flex flex-col justify-between space-y-3 shadow-2xl rarity-mythic-card';
+        makiCard.replaceWith(card);
+      }
+    }
+    if (!card) return;
+
+    const owned = !!execSave.unlocked || !!(multiverseSave.unlocked && multiverseSave.unlocked.st_executor_speaker);
+    const tier = getExecTier();
+    const hasS4 = hasExecSkill4();
+    const xp = Math.floor(execSave.xp || 0);
+    const nextReq = tier === 1 ? EXEC_MYTHIC_XP : tier === 2 ? EXEC_SECRET_XP : EXEC_SKILL4_XP;
+    const rarLbl = tier === 3 ? (hasS4 ? 'SECRET + ARMADA' : 'SECRET (31k DPS)') : tier === 2 ? 'MYTHIC (11k DPS)' : 'LEGENDARY (7k DPS)';
+    const pct = (tier >= 3 && hasS4) ? 100 : Math.min(100, Math.round((xp / nextReq) * 100));
+
+    let actionBtnHtml = '';
+    if (!owned) {
+      actionBtnHtml = `<button id="v61-btn-buy-exec" type="button" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 hover:brightness-110 text-white font-black text-xs uppercase shadow-lg transition active:scale-95">💎 KUP LEGENDARY EXECUTOR SPEAKER (2 500 💎)</button>`;
+    } else if (tier === 1) {
+      actionBtnHtml = `<button id="v61-btn-upg-exec" type="button" ${xp >= EXEC_MYTHIC_XP ? '' : 'disabled'} class="w-full py-2.5 px-3 rounded-xl ${xp >= EXEC_MYTHIC_XP ? 'bg-gradient-to-r from-rose-500 to-amber-400 text-slate-950 cursor-pointer' : 'bg-slate-800 text-slate-400'} font-black text-xs uppercase shadow-lg transition active:scale-95">⬆ WBIJ MYTHIC ZA XP (11k DPS • Kosa &amp; Canony) — ${xp}/${EXEC_MYTHIC_XP} XP</button>`;
+    } else if (tier === 2) {
+      actionBtnHtml = `<button id="v61-btn-upg-exec" type="button" ${xp >= EXEC_SECRET_XP ? '' : 'disabled'} class="w-full py-2.5 px-3 rounded-xl ${xp >= EXEC_SECRET_XP ? 'bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-red-500 text-slate-950 cursor-pointer' : 'bg-slate-800 text-slate-400'} font-black text-xs uppercase shadow-lg transition active:scale-95">⬆ WBIJ SECRET ZA XP (31k DPS • Red Ring) — ${xp}/${EXEC_SECRET_XP} XP</button>`;
+    } else if (!hasS4) {
+      actionBtnHtml = `<button id="v61-btn-upg-exec" type="button" ${xp >= EXEC_SKILL4_XP ? '' : 'disabled'} class="w-full py-2.5 px-3 rounded-xl ${xp >= EXEC_SKILL4_XP ? 'bg-gradient-to-r from-red-600 via-amber-400 to-rose-500 text-slate-950 cursor-pointer' : 'bg-slate-800 text-slate-400'} font-black text-xs uppercase shadow-lg transition active:scale-95">✝️ ODBLOKUJ 4. MOC ZA XP (SPEAKER ARMADA 60s • 300s CD) — ${xp}/${EXEC_SKILL4_XP} XP</button>`;
+    } else {
+      actionBtnHtml = `<button type="button" disabled class="w-full py-2.5 px-3 rounded-xl bg-emerald-950 border border-emerald-400/60 text-emerald-300 font-black text-xs uppercase">★ SECRET MAX + 4. MOC SPEAKER ARMADA ODBLOKOWANA!</button>`;
+    }
+
+    card.innerHTML = `
+      <div class="flex flex-col sm:flex-row gap-3 items-center">
+        <div class="shrink-0 flex flex-col items-center bg-slate-950 border-2 border-red-500/70 rounded-xl p-1.5">
+          <canvas id="v61-exec-shop-cv" width="110" height="115" class="w-[105px] h-[110px] rounded-lg bg-[#050507]"></canvas>
+          <span class="text-[9px] font-black text-red-300 uppercase mt-1">${rarLbl}</span>
+        </div>
+        <div class="flex-1 space-y-1.5 text-left min-w-0">
+          <div class="flex items-center justify-between flex-wrap gap-1">
+            <span class="px-2 py-0.5 rounded bg-red-950 text-red-200 border border-red-400/60 text-[10px] font-black uppercase">🔴 TYLKO LEGENDARY W SHOPIE • RESZTA ZA XP</span>
+            <span class="text-xs font-black text-fuchsia-300">2 500 💎</span>
+          </div>
+          <h4 class="font-jjk text-base font-black text-white">EXECUTOR SPEAKER (7k → 11k → 31k DPS)</h4>
+          <div class="text-[10px] text-slate-200 space-y-0.5 leading-snug">
+            <div>• <strong class="text-amber-300">Legendary (2 500 💎 • 7k DPS):</strong> Po 10 falach +10% DMG • Speaker Blast (brak stuna).</div>
+            <div>• <strong class="text-rose-400">Mythic (1 000 XP • 11k DPS):</strong> Kosa + 2 Canony • Po 5 falach +10% DMG/+5% Spd • Scream 5s • Scythe Slash (4x).</div>
+            <div>• <strong class="text-cyan-300">Secret (2 500 XP • 31k DPS):</strong> Red Ring • +10% DMG/+5% Spd/+10% Rng • Scream 10s • Scythe Throw (10x) • Canon+Ring (10x).</div>
+            <div>• <strong class="text-red-400">4. Moc (4 000 XP • 300s CD):</strong> Krzyż z Kosy → Promień w niebo → <strong>Speaker Armada na 60s!</strong></div>
+          </div>
+          ${owned && !(tier >= 3 && hasS4) ? `
+            <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-red-500/40">
+              <div class="h-full bg-gradient-to-r from-red-500 via-amber-400 to-cyan-400" style="width:${pct}%"></div>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+      ${actionBtnHtml}
+    `;
+
+    const cv = document.getElementById('v61-exec-shop-cv');
+    if (cv) {
+      const c2 = cv.getContext('2d');
+      c2.clearRect(0, 0, cv.width, cv.height);
+      c2.save(); c2.translate(cv.width / 2, cv.height * 0.60);
+      drawExecutorSpeaker2D(c2, performance.now() * 0.001, 0, null);
+      c2.restore();
+    }
+
+    document.getElementById('v61-btn-buy-exec')?.addEventListener('click', () => {
+      if ((multiverseSave.gems || 0) < 2500) {
+        showBanner('💎 Potrzebujesz 2 500 Gemów, aby kupić Legendary Executor Speakera!');
+        return;
+      }
+      multiverseSave.gems -= 2500;
+      execSave.unlocked = true;
+      execSave.tier = 1;
+      multiverseSave.unlocked.st_executor_speaker = true;
+      multiverseSave.stars.st_executor_speaker = 1;
+      saveExecSave();
+      syncExecutorHeroDef();
+      if (typeof saveMultiverseData === 'function') saveMultiverseData();
+      if (typeof buildIndexGrid === 'function') buildIndexGrid();
+      if (typeof buildShop === 'function') buildShop();
+      try { sfx.playDomain(); } catch (e) {}
+      showBanner('🔴✨ KUPIONO LEGENDARY EXECUTOR SPEAKER (7 000 DPS)! Mythic, Secret i 4. Moc wbijesz za XP!');
+      renderExecutorShopCard();
+    });
+
+    document.getElementById('v61-btn-upg-exec')?.addEventListener('click', () => {
+      if (execSave.tier === 1 && execSave.xp >= EXEC_MYTHIC_XP) {
+        execSave.xp -= EXEC_MYTHIC_XP;
+        execSave.tier = 2;
+        saveExecSave(); syncExecutorHeroDef();
+        if (typeof buildIndexGrid === 'function') buildIndexGrid();
+        if (typeof buildShop === 'function') buildShop();
+        try { sfx.playDomain(); } catch (e) {}
+        showBanner('🔴🔥 EWOLUCJA! EXECUTOR SPEAKER AWANSOWAŁ NA MYTHIC (11 000 DPS • KOSA & CANONY)!');
+        renderExecutorShopCard();
+      } else if (execSave.tier === 2 && execSave.xp >= EXEC_SECRET_XP) {
+        execSave.xp -= EXEC_SECRET_XP;
+        execSave.tier = 3;
+        saveExecSave(); syncExecutorHeroDef();
+        if (typeof buildIndexGrid === 'function') buildIndexGrid();
+        if (typeof buildShop === 'function') buildShop();
+        try { sfx.playDomain(); } catch (e) {}
+        showBanner('🔴⚡ EWOLUCJA! EXECUTOR SPEAKER AWANSOWAŁ NA SECRET (31 000 DPS • CZERWONY RING)!');
+        renderExecutorShopCard();
+      } else if (execSave.tier >= 3 && !execSave.skill4Unlocked && execSave.xp >= EXEC_SKILL4_XP) {
+        execSave.xp -= EXEC_SKILL4_XP;
+        execSave.skill4Unlocked = true;
+        saveExecSave(); syncExecutorHeroDef();
+        if (typeof buildIndexGrid === 'function') buildIndexGrid();
+        if (typeof buildShop === 'function') buildShop();
+        try { sfx.playDomain(); } catch (e) {}
+        showBanner('✝️🔴 ODBLOKOWANO 4. MOC EXECUTOR SPEAKERA: SPEAKER ARMADA (60s • 300s CD)!');
+        renderExecutorShopCard();
+      }
+    });
+  }
+
+  document.addEventListener('click', (ev) => {
+    if (ev.target && ev.target.closest && (ev.target.closest('#tab-btn-exclusive') || ev.target.closest('#overlay-btn-exclusive') || ev.target.closest('#btn-open-gems-shop'))) {
+      setTimeout(renderExecutorShopCard, 60);
+    }
+  }, true);
+  setTimeout(renderExecutorShopCard, 1200);
+
+  // =========================================================================
+  // 6. FIX CUSTOM OPEN (OTWIERANIE MAX ILE SIĘ MA + DOWOLNA WŁASNA LICZBA!)
+  // =========================================================================
+  function getCrateCostInfo(crateKind) {
+    if (crateKind === 'prison_realm') return { cost: 150, cur: 'jjkCoins', lbl: 'JJK Coinów' };
+    if (crateKind === 'fnaf1' || crateKind === 'fnaf3_phantom_crate') return { cost: 150, cur: 'fnafCoins', lbl: 'FNAF Coinów' };
+    if (crateKind === 'gd_summon') return { cost: 150, cur: 'gdCoins', lbl: 'GD Orbs' };
+    if (crateKind === 'st_summon') return { cost: 150, cur: 'stCoins', lbl: 'ST Coinów' };
+    if (crateKind === 'golden_crate') return { cost: 10, cur: 'goldGems', lbl: 'Złotych Koron' };
+    if (crateKind === 'mdt') return { cost: 10, cur: 'souls', lbl: 'Souls' };
+    if (crateKind === 'jjk') return { cost: 10, cur: 'gems', lbl: 'Gemów' };
+    if (crateKind === 'fnaf') return { cost: 15, cur: 'gems', lbl: 'Gemów' };
+    if (crateKind === 'fnaf2_withered') return { cost: 25, cur: 'gems', lbl: 'Gemów' };
+    return { cost: 20, cur: 'gems', lbl: 'Gemów' };
+  }
+
+  if (typeof openCrate === 'function') {
+    const _origOpenCrate61 = openCrate;
+    openCrate = function (crateKind, count = 1) {
+      if (count !== 'custom') {
+        return _origOpenCrate61.apply(this, arguments);
+      }
+      const info = getCrateCostInfo(crateKind);
+      const bal = Math.floor((multiverseSave && multiverseSave[info.cur]) || 0);
+      const maxAfford = Math.floor(bal / info.cost);
+      if (maxAfford < 1) {
+        showBanner(`Za mało ${info.lbl}! Koszt 1 skrzynki to ${info.cost}.`);
+        return;
+      }
+
+      let modal = document.getElementById('v61-custom-open-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'v61-custom-open-modal';
+        modal.className = 'hidden fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3';
+        modal.style.zIndex = '999999';
+        modal.innerHTML = `
+          <div class="bg-[#0b0e1d] border-2 border-cyan-400 rounded-2xl max-w-sm w-full p-4 shadow-2xl space-y-3 text-center">
+            <h3 class="font-jjk text-base font-black text-cyan-300">📦 CUSTOM OPEN</h3>
+            <p id="v61-co-info" class="text-xs text-slate-300"></p>
+            <input id="v61-co-input" type="number" min="1" class="w-full bg-slate-950 border-2 border-cyan-500/60 rounded-xl px-3 py-2 text-center text-sm font-black text-white outline-none" style="user-select:text;-webkit-user-select:text;">
+            <div class="grid grid-cols-2 gap-2">
+              <button id="v61-co-btn-num" type="button" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 font-black text-xs uppercase shadow">📦 Otwórz Liczbę</button>
+              <button id="v61-co-btn-max" type="button" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-rose-500 text-slate-950 font-black text-xs uppercase shadow">⚡ Otwórz MAX</button>
+            </div>
+            <button id="v61-co-btn-cancel" type="button" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Anuluj</button>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+        document.getElementById('v61-co-btn-cancel')?.addEventListener('click', () => modal.classList.add('hidden'));
+      }
+
+      const inp = document.getElementById('v61-co-input');
+      const infoEl = document.getElementById('v61-co-info');
+      const btnNum = document.getElementById('v61-co-btn-num');
+      const btnMax = document.getElementById('v61-co-btn-max');
+
+      infoEl.innerHTML = `Masz <strong>${bal.toLocaleString('pl-PL')}</strong> ${info.lbl} (1 szt. = ${info.cost}).<br>Możesz otworzyć maksymalnie <strong class="text-amber-300">${maxAfford.toLocaleString('pl-PL')}</strong>!`;
+      inp.max = String(maxAfford);
+      inp.value = String(Math.min(maxAfford, 25));
+      btnMax.textContent = `⚡ MAX (${maxAfford})`;
+
+      btnMax.onclick = () => {
+        modal.classList.add('hidden');
+        _origOpenCrate61(crateKind, 'custom');
+      };
+      btnNum.onclick = () => {
+        const n = Math.max(1, Math.min(maxAfford, Math.floor(Number(inp.value) || 1)));
+        modal.classList.add('hidden');
+        if (n === 1 || n === 10 || n === 100) {
+          _origOpenCrate61(crateKind, n);
+        } else {
+          // Oryginalne openCrate pobiera 1x baseCost dla niestandardowej liczby -> pobieramy różnicę (n - 1) * cost!
+          multiverseSave[info.cur] -= (n - 1) * info.cost;
+          _origOpenCrate61(crateKind, n);
+        }
+      };
+
+      modal.classList.remove('hidden');
+      setTimeout(() => { try { inp.focus(); inp.select(); } catch (e) {} }, 30);
+    };
+  }
+
+
+  // FIX v64: Zawsze synchronizuj rzadkość i wszystkie 1–4 moce Executor Speakera
+  // (przy kliknięciu w Inspektora, przy włączeniu Admin Cheat, przy stawianiu wieży oraz w Indexie/EQ!)
+  let _lastSyncedExecSig = '';
+  function ensureExecSynced() {
+    const sig = `${getExecTier()}_${hasExecSkill4() ? 1 : 0}`;
+    if (sig !== _lastSyncedExecSig) {
+      _lastSyncedExecSig = sig;
+      syncExecutorHeroDef();
+      if (typeof state !== 'undefined' && Array.isArray(state.towers)) {
+        const curTier = getExecTier();
+        for (const t of state.towers) {
+          if (t && t.type === 'st_executor_speaker') {
+            t._execTier = curTier;
+            const h = HEROES.st_executor_speaker;
+            if (h) {
+              t.name = h.name;
+              const lv = Math.max(1, Math.min(5, t.level || 1));
+              if (lv === 1) { t.damage = h.damage; t.cooldown = h.cooldown; t.range = h.range; }
+              else if (h.upgrades && h.upgrades[lv - 2]) {
+                t.damage = h.upgrades[lv - 2].dmg;
+                t.cooldown = h.upgrades[lv - 2].cd;
+                t.range = h.upgrades[lv - 2].rng;
+              }
+            }
+          }
+        }
+      }
+      renderExecutorShopCard();
+    }
+  }
+
+  if (typeof updateInspector === 'function') {
+    const _origUInsp64 = updateInspector;
+    updateInspector = function () {
+      ensureExecSynced();
+      const r = _origUInsp64.apply(this, arguments);
+      const t = typeof state !== 'undefined' ? state.selectedTower : null;
+      if (t && t.type === 'st_executor_speaker') {
+        const h = HEROES.st_executor_speaker;
+        const b2 = document.getElementById('btn-skill-2');
+        if (b2) {
+          if (h && h.skill2) { b2.classList.remove('hidden'); }
+          else { b2.classList.add('hidden'); }
+        }
+      }
+      return r;
+    };
+  }
+  setInterval(ensureExecSynced, 1000);
+
+  console.log('%c🔴✝️📺 DELTA PATCH v61.1: EXECUTOR SPEAKER 1:1 + 4. MOC ARMADA (60s) + FIX CUSTOM OPEN + LARGE TV MAN EVO!', 'color:#ef4444;font-weight:bold;');
+})();
+</script>
+<!-- EXECUTOR_SPEAKER_V61_END -->
+<!-- TCM2_REMODEL_ARMADA_V62_START -->
+<script id="tcm2-remodel-armada-v62">
+(function () {
+  // =========================================================================
+  // DELTA PATCH v62 (OD WERSJI v61.1 — ZERO DUPLIKATÓW!):
+  // 1. REMODEL 2D TITAN CAMERAMAN 2.0 (`st_titan_camera_2`) — 1:1 ZE ZDJ 1–7:
+  //    - Pełny masywny jetpack z 2 górnymi turbinami/rurami i 2 długimi skośnymi skrzydłami w dół
+  //    - 2 ciężkie kamery naramienne + głowa z niebieskim obiektywem, górną płetwą i czerwoną diodą
+  //    - Otwarty ciemny płaszcz, pancerne nagolenniki na nogach (segmentowe płyty + kolce)
+  //    - Jasnoniebieski świecący rdzeń z 3-zębnym metalowym ochraniaczem rdzenia (core protector)
+  //    - Prawa ręka: ciężka pancerna tarcza (podczas zamachu M1 pojawia się wielki młot z niebieskim silnikiem!)
+  //    - Lewa ręka: ciężkie działko plazmowe (Railgun / Arm Cannon) z niebieską lufą!
+  //    (Uwaga: gdy aktywne jest Titan Duo Injured, nadal rysuje się model Injured z v49!)
+  // 2. MOC 4 EXECUTOR SPEAKERA (1:1 ANIMACJA + PEŁNA ARMIA 10 JEDNOSTEK NA 60s!):
+  //    - Faza 1: Executor wbija kosę -> zamienia się w czerwony KRZYŻ -> wielki promień w niebo ->
+  //      rozlewa się ogromna CZERWONA CHMURA BURZOWA z błyskawicami na górze ekranu!
+  //    - Faza 2 (60s): Z czerwonej chmury przylatuje pełna 10-osobowa SPEAKER ARMADA 1:1 ze zdj 5–6:
+  //      1x Flagship Carrier, 2x Gunship Helicopters, 2x Massive Speaker Striders (4 nogi + czerwone ringi),
+  //      2x Heavy Large Speakermen (z czerwonymi toporami/halabardami) i 3x Elite Speakermen z karabinami plazmowymi!
+  //      Wszyscy aktywnie strzelają laserami, czerwonymi kulami plazmy i falami dźwiękowymi (potężny DMG)!
+  // =========================================================================
+
+  function drawLimb62(c, x, y, l1, a1, l2, a2, c1, c2, w1, w2, jointCol) {
+    const jx = x + Math.sin(a1) * l1, jy = y + Math.cos(a1) * l1;
+    const hx = jx + Math.sin(a1 + a2) * l2, hy = jy + Math.cos(a1 + a2) * l2;
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = c1; c.lineWidth = w1; c.beginPath(); c.moveTo(x, y); c.lineTo(jx, jy); c.stroke();
+    if (jointCol) { c.fillStyle = jointCol; c.beginPath(); c.arc(jx, jy, w1 * 0.44, 0, Math.PI * 2); c.fill(); }
+    c.strokeStyle = c2; c.lineWidth = w2; c.beginPath(); c.moveTo(jx, jy); c.lineTo(hx, hy); c.stroke();
+    c.restore();
+    return { jx, jy, hx, hy };
+  }
+
+  // =========================================================================
+  // 1. MODEL 2D: TITAN CAMERAMAN 2.0 (1:1 ZE ZDJĘĆ PRZÓD / TYŁ / BOK!)
+  // =========================================================================
+  function drawTitanCamera2HD_V62(c, nowSec = 0, recoil = 0, towerObj = null) {
+    const t = nowSec || 0;
+    const rec = Math.max(0, Math.min(1, recoil || 0));
+    const atkP = rec > 0.02 ? Math.sin(rec * Math.PI) : 0;
+    const bob = Math.sin(t * 3.5) * 1.7;
+    const sway = Math.sin(t * 2.0) * 0.05;
+    const legShift = Math.sin(t * 2.0) * 0.06;
+    const sc = towerObj ? 1.24 : 1.06;
+    const hammerSwing = (towerObj && (towerObj._tcm2HammerSwing || 0) > 0) ? Math.sin((towerObj._tcm2HammerSwing / 0.45) * Math.PI) : 0;
+
+    c.save();
+    c.scale(sc, sc);
+    // Cień pod Tytanem
+    c.fillStyle = 'rgba(0,0,0,0.50)';
+    c.beginPath(); c.ellipse(0, 31, 21, 5.4, 0, 0, Math.PI * 2); c.fill();
+
+    // --- A) WIELKI JETPACK Z TYŁU (1:1 ZE ZDJ 4: 2 długie skośne skrzydła w dół + 2 górne silniki z rurami/dyszami!) ---
+    c.save();
+    c.translate(0, bob * 0.8);
+    for (const side of [-1, 1]) {
+      // Długie pancerne skrzydło w dół
+      c.fillStyle = '#334155'; c.strokeStyle = '#09090b'; c.lineWidth = 1.3;
+      c.beginPath();
+      c.moveTo(side * 6, -12);
+      c.lineTo(side * 16, -13);
+      c.lineTo(side * 24, 24);
+      c.lineTo(side * 17.5, 26);
+      c.lineTo(side * 10, 4);
+      c.closePath(); c.fill(); c.stroke();
+      // Wentylacja/panele na skrzydle
+      c.strokeStyle = '#64748b'; c.lineWidth = 0.9;
+      c.beginPath(); c.moveTo(side * 16, 12); c.lineTo(side * 21.5, 11); c.moveTo(side * 17, 16); c.lineTo(side * 22.5, 15); c.stroke();
+
+      // Górna podwójna turbina/silnik odrzutowy wystający ponad barki (zdj 1, 3, 4!)
+      c.save();
+      c.translate(side * 12.5, -18.5);
+      c.rotate(side * 0.24);
+      c.fillStyle = '#3f3f46'; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-4.2, -13, 8.4, 17, 1.8); c.fill(); c.stroke();
+      // Rury / karabiny wydechowe u góry turbiny
+      c.fillStyle = '#64748b';
+      c.fillRect(-3.0, -18.5, 2.2, 6.0);
+      c.fillRect(0.8, -16.5, 2.2, 4.5);
+      // Dysza na dole turbiny + niebieskawy płomyk
+      c.fillStyle = '#18181b'; c.fillRect(-3.4, 3.5, 6.8, 3.8);
+      c.restore();
+    }
+    c.restore();
+
+    // --- B) MASYWNE NOGI + SEGMENTOWE PANCERNE NAGOLENNIKI Z KOLCAMI (1:1 ZE ZDJ 1 & 3!) ---
+    drawLimb62(c, -6.2, 9 + bob * 0.3, 10.2, -0.11 + legShift, 10.2, 0.14 - legShift * 0.5, '#18181b', '#09090b', 7.2, 6.4, '#27272a');
+    drawLimb62(c,  6.2, 9 + bob * 0.3, 10.2,  0.11 - legShift, 10.2, -0.14 + legShift * 0.5, '#18181b', '#09090b', 7.2, 6.4, '#27272a');
+    // Pancerne nagolenniki (poziome segmenty jak na zdj 3!)
+    for (const side of [-1, 1]) {
+      const gx = side * 6.8;
+      c.fillStyle = '#27272a'; c.strokeStyle = '#52525b'; c.lineWidth = 1.0;
+      c.beginPath(); c.roundRect(gx - 3.6, 16.5 + bob * 0.2, 7.2, 11.2, 1.8); c.fill(); c.stroke();
+      c.strokeStyle = '#09090b'; c.lineWidth = 0.9;
+      for (let sy = 19; sy <= 25; sy += 2.4) {
+        c.beginPath(); c.moveTo(gx - 3.3, sy + bob * 0.2); c.lineTo(gx + 3.3, sy + bob * 0.2); c.stroke();
+      }
+      // Buty
+      c.fillStyle = '#09090b';
+      c.beginPath(); c.roundRect(gx - 4.2, 27.2, 8.4, 3.2, 1.2); c.fill();
+    }
+
+    c.translate(0, bob);
+    c.rotate(sway);
+
+    // --- C) DŁUGI OTWARTY CZARNY PŁASZCZ + PANCERNY KORPUS (ZDJ 1 & 3!) ---
+    c.fillStyle = '#111114'; c.strokeStyle = '#27272a'; c.lineWidth = 1.3;
+    c.beginPath();
+    c.moveTo(-13.5, -11.5); c.lineTo(13.5, -11.5);
+    c.lineTo(15.5, 17.5); c.lineTo(8.5, 16.5); c.lineTo(5.5, 6.0);
+    c.lineTo(-5.5, 6.0); c.lineTo(-8.5, 16.5); c.lineTo(-15.5, 17.5);
+    c.closePath(); c.fill(); c.stroke();
+    // Kamizelka / przedni fartuch pancerza
+    c.fillStyle = '#1e293b'; c.strokeStyle = '#334155'; c.lineWidth = 1.0;
+    c.beginPath(); c.roundRect(-8.2, -10.5, 16.4, 19.0, 2.5); c.fill(); c.stroke();
+
+    // --- D) JASNONIEBIESKI RDZEŃ (CORE) + 3-ZĘBNY METALOWY OCHRANIACZ RDZENIA (1:1 ZE ZDJ 3!) ---
+    c.fillStyle = '#09090b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.3;
+    c.beginPath(); c.arc(0, -4.5, 7.6, 0, Math.PI * 2); c.fill(); c.stroke();
+    // Świecący jasnoniebieski/biały rdzeń
+    c.fillStyle = '#38bdf8'; c.shadowColor = '#7dd3fc'; c.shadowBlur = 18 + atkP * 8;
+    c.beginPath(); c.arc(0, -4.5, 5.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#f0f9ff'; c.beginPath(); c.arc(0, -4.5, 3.2, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+    // 3 dolne metalowe zęby / kły ochraniacza rdzenia (zdj 3!) + górny poprzeczny pręt
+    c.fillStyle = '#64748b'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.0;
+    for (const [px, py, ph] of [[-5.2, 1.2, 4.8], [0, 2.4, 5.2], [5.2, 1.2, 4.8]]) {
+      c.beginPath(); c.moveTo(px - 2.0, py - 1.5); c.lineTo(px + 2.0, py - 1.5); c.lineTo(px, py + ph); c.closePath(); c.fill(); c.stroke();
+    }
+    // Górne poziome skrzydełka osłony rdzenia
+    c.fillStyle = '#475569';
+    c.fillRect(-10.5, -8.2, 5.2, 2.2); c.fillRect(5.3, -8.2, 5.2, 2.2);
+
+    // --- E) PRAWA RĘKA (LEWA STRONA ZDJ): CIĘŻKA PANCERNA TARCZA (+ MŁOT PODCZAS ZAMACHU!) ---
+    const aL = drawLimb62(c, -13.5, -8.2, 9.6, -0.25 - sway - hammerSwing * 1.1, 8.8, 0.20, '#18181b', '#09090b', 6.4, 5.6, '#27272a');
+    if (hammerSwing > 0.05) {
+      // Wielki Młot Titan Cameramana 2.0 z niebieskim silnikiem (zdj 2!)
+      c.save(); c.translate(aL.hx - 2, aL.hy); c.rotate(-0.6 - hammerSwing * 1.3);
+      c.fillStyle = '#27272a'; c.fillRect(-1.8, -22, 3.6, 36);
+      c.fillStyle = '#18181b'; c.strokeStyle = '#38bdf8'; c.lineWidth = 1.4;
+      c.beginPath(); c.roundRect(-9, -27, 18, 10, 2); c.fill(); c.stroke();
+      c.fillStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 12;
+      c.beginPath(); c.arc(0, -22, 3.2, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+      c.restore();
+    } else {
+      // Ciężka kanciasta tarcza na prawym przedramieniu (1:1 ze zdj 1, 3, 6!)
+      c.save(); c.translate(aL.hx - 3.5, aL.hy - 3.5); c.rotate(0.18);
+      c.fillStyle = '#1f2937'; c.strokeStyle = '#64748b'; c.lineWidth = 1.3;
+      c.beginPath();
+      c.moveTo(-5.5, -10.5); c.lineTo(4.5, -9.5); c.lineTo(5.5, 9.5); c.lineTo(-2.5, 13.5); c.lineTo(-6.5, 6.5);
+      c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#09090b'; c.lineWidth = 1.1;
+      c.beginPath(); c.moveTo(-2.5, -7); c.lineTo(-2.5, 7); c.moveTo(1.2, -6); c.lineTo(1.2, 7); c.stroke();
+      c.restore();
+    }
+
+    // --- F) LEWA RĘKA (PRAWA STRONA ZDJ): CIĘŻKIE DZIAŁKO PLAZMOWE (ARM RAILGUN — 1:1 ZE ZDJ 1, 3, 7!) ---
+    const aR = drawLimb62(c, 13.5, -8.2, 9.6, 0.25 + sway - atkP * 0.35, 8.8, -0.20, '#18181b', '#09090b', 6.4, 5.6, '#27272a');
+    c.save(); c.translate(aR.hx + 3.5, aR.hy - 3.0 - atkP * 2.5); c.rotate(-0.10 - atkP * 0.15);
+    c.fillStyle = '#334155'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.3;
+    c.beginPath(); c.roundRect(-4.8, -12.5, 9.6, 22.5, 2.2); c.fill(); c.stroke();
+    // Górna chłodnica / szyna działka
+    c.fillStyle = '#18181b'; c.fillRect(-3.0, -16.5, 6.0, 5.5);
+    // Świecąca niebieska dysza u dołu działka (zdj 2!)
+    c.fillStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 12 + atkP * 10;
+    c.beginPath(); c.arc(0, 10.5, 2.8 + atkP * 1.8, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+    c.restore();
+
+    // --- G) 2 CIĘŻKIE KAMERY NARAMIENNE (LEWA I PRAWA — 1:1 ZE ZDJ 1 & 3!) ---
+    for (const side of [-1, 1]) {
+      c.save();
+      c.translate(side * 14.5, -16.5);
+      c.rotate(side * -0.22);
+      c.fillStyle = '#334155'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-6.8, -4.5, 13.6, 8.2, 1.8); c.fill(); c.stroke();
+      c.fillStyle = '#09090b'; c.fillRect(side < 0 ? -5.2 : -1.8, -2.5, 7.0, 4.4);
+      c.restore();
+    }
+
+    // --- H) SZCZEGÓŁOWA GŁOWA TITAN CAMERAMANA 2.0 (GÓRNA PŁETWA Z CZERWONĄ DIODĄ + JASNONIEBIESKI OBIEKTYW!) ---
+    c.save();
+    c.translate(0, -19.5);
+    c.rotate(Math.sin(t * 2.0) * 0.04);
+    // Górna pionowa płetwa z czerwoną diodą na szczycie (zdj 1, 2, 3!)
+    c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.1;
+    c.beginPath(); c.moveTo(-2.5, -5.5); c.lineTo(0, -14.5); c.lineTo(2.5, -5.5); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 8;
+    c.beginPath(); c.arc(0, -14.0, 1.6, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+    // Boczne krótkie sensory przy głowie
+    c.fillStyle = '#475569';
+    c.fillRect(-8.8, -8.5, 2.2, 5.5); c.fillRect(6.6, -8.5, 2.2, 5.5);
+    // Główna obudowa kamery
+    c.fillStyle = '#18181b'; c.strokeStyle = '#475569'; c.lineWidth = 1.3;
+    c.beginPath(); c.roundRect(-7.6, -6.2, 15.2, 11.4, 2.0); c.fill(); c.stroke();
+    // Jasnoniebieski obiektyw
+    c.fillStyle = '#38bdf8'; c.shadowColor = '#7dd3fc'; c.shadowBlur = 14;
+    c.beginPath(); c.arc(0, -0.5, 4.1, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#f0f9ff'; c.beginPath(); c.arc(0, -0.5, 2.1, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+    c.restore();
+
+    c.restore();
+  }
+  window.drawTitanCamera2HD_V62 = drawTitanCamera2HD_V62;
+
+  // Routing Titan Cameraman 2.0 (zostawia Titan Duo Injured w spokoju!)
+  if (typeof window.drawV33CustomFullModel === 'function') {
+    const _origV33_62 = window.drawV33CustomFullModel;
+    window.drawV33CustomFullModel = function (c, type, nowSec = 0, recoil = 0, towerObj = null) {
+      if (type === 'st_titan_camera_2' && !(towerObj && towerObj._titanDuoInjured)) {
+        // Podczas fazy 1 cutsceny Titan Duo pozwól narysować niebieską tarczę z v49, ale z naszym nowym modelem!
+        if (typeof state !== 'undefined' && state._titanDuoCutscene && state._titanDuoCutscene.t < 1.9 && towerObj === state._titanDuoCutscene.tcm) {
+          c.save(); c.translate(0, 5);
+          drawTitanCamera2HD_V62(c, nowSec, recoil, towerObj);
+          c.strokeStyle = '#38bdf8'; c.fillStyle = 'rgba(56,189,248,0.28)'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 16; c.lineWidth = 3;
+          c.beginPath(); c.arc(0, -4, 32, Math.PI * 1.05, Math.PI * 1.95); c.closePath(); c.fill(); c.stroke();
+          c.shadowBlur = 0; c.restore();
+          return;
+        }
+        drawTitanCamera2HD_V62(c, nowSec, recoil, towerObj);
+        return;
+      }
+      return _origV33_62.apply(this, arguments);
+    };
+  }
+  if (typeof drawHeroPortrait === 'function') {
+    const _origPort62 = drawHeroPortrait;
+    drawHeroPortrait = function (c, type, level, withRing) {
+      if (type === 'st_titan_camera_2') {
+        const ring = withRing === undefined ? true : withRing;
+        c.save();
+        if (ring) {
+          c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = '#38bdf8'; c.lineWidth = 2.4; c.stroke();
+        }
+        c.beginPath(); c.arc(0, 0, 19.5, 0, Math.PI * 2); c.clip();
+        c.translate(0, 10.5); c.scale(0.60, 0.60);
+        drawTitanCamera2HD_V62(c, (typeof state !== 'undefined' && state.time) ? state.time : (performance.now() * 0.001), 0, null);
+        c.restore();
+        return;
+      }
+      return _origPort62.apply(this, arguments);
+    };
+  }
+
+  // =========================================================================
+  // 2. ULEPSZENIE MOCY 4 EXECUTOR SPEAKERA (1:1 ANIMACJA KRZYŻA + BEAM + CZERWONA CHMURA + 10-OSOBOWA ARMIA!)
+  // =========================================================================
+  const v62Fx = () => (state.v62Fx || (state.v62Fx = []));
+
+  // Rysowanie 1:1 jednostek Speaker Armady ze zdj 5–6!
+  function drawSpeakerStrider62(c, x, y, t, sc) {
+    c.save(); c.translate(x, y + Math.sin(t * 3.5 + x) * 4); c.scale(sc, sc);
+    // 4 masywne pancerne nogi stridera z czerwonymi głośnikami (zdj 5!)
+    for (const [lx, ly, mx, my, fx, fy] of [
+      [-16, 4, -32, 10, -38, 28], [16, 4, 32, 10, 38, 28],
+      [-22, 0, -40, 2, -46, 20],  [22, 0, 40, 2, 46, 20]
+    ]) {
+      c.strokeStyle = '#18181b'; c.lineWidth = 6.5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(lx, ly); c.lineTo(mx, my); c.lineTo(fx, fy); c.stroke();
+      c.strokeStyle = '#ef4444'; c.lineWidth = 1.6;
+      c.beginPath(); c.arc(mx, my, 3.0, 0, Math.PI * 2); c.stroke();
+    }
+    // Skrzydlaty ciemny kadłub (zdj 5!)
+    c.fillStyle = '#111114'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(-42, -8); c.lineTo(-16, -22); c.lineTo(16, -22); c.lineTo(42, -8);
+    c.lineTo(30, 12); c.lineTo(-30, 12); c.closePath(); c.fill(); c.stroke();
+    // Boczne czerwone pierścienie głośników na skrzydłach
+    c.strokeStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 10; c.lineWidth = 2.2;
+    for (const sx of [-28, -20, 20, 28]) { c.beginPath(); c.arc(sx, -6, 4.2, 0, Math.PI * 2); c.stroke(); }
+    // Wielki centralny czerwony głośnik / rdzeń Stridera!
+    c.fillStyle = '#ef4444'; c.beginPath(); c.arc(0, -4, 7.5 + Math.sin(t * 10) * 0.6, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#ff1e38'; c.lineWidth = 2.6; c.beginPath(); c.arc(0, -4, 11.5, 0, Math.PI * 2); c.stroke();
+    // 3 dolne czerwone kule plazmowe pod brzuchem (zdj 5!)
+    for (const bx of [-10, 0, 10]) {
+      c.fillStyle = '#f87171'; c.beginPath(); c.arc(bx, 14, 3.8, 0, Math.PI * 2); c.fill();
+    }
+    c.shadowBlur = 0; c.restore();
+  }
+
+  function drawArmadaFlagship62(c, x, y, t) {
+    c.save(); c.translate(x, y + Math.sin(t * 2.5) * 3.5);
+    c.fillStyle = '#09090b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.6;
+    c.beginPath(); c.roundRect(-24, -22, 48, 40, 4); c.fill(); c.stroke();
+    // Skrzydła boczne z rzędami czerwonych świateł (zdj 6 — środek tła!)
+    c.fillRect(-52, -8, 104, 12); c.strokeRect(-52, -8, 104, 12);
+    c.fillStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 14;
+    for (const rx of [-42, -32, -22, 22, 32, 42]) { c.beginPath(); c.arc(rx, -2, 3.0, 0, Math.PI * 2); c.fill(); }
+    c.beginPath(); c.arc(0, 12, 8.5, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0; c.restore();
+  }
+
+  function drawArmadaHeli62(c, x, y, t) {
+    c.save(); c.translate(x, y + Math.sin(t * 5 + x) * 4);
+    c.fillStyle = '#18181b'; c.strokeStyle = '#ef4444'; c.lineWidth = 1.3;
+    c.beginPath(); c.roundRect(-16, -8, 32, 16, 4); c.fill(); c.stroke();
+    // 2 jarzące czerwone wirniki po bokach (zdj 6 — lewy i prawy górny róg!)
+    c.fillStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 14;
+    c.beginPath(); c.arc(-18, -10, 6.5, 0, Math.PI * 2); c.arc(18, -10, 6.5, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(0, 2, 4.5, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0; c.restore();
+  }
+
+  function drawArmadaSoldier62(c, x, y, t, isHeavy) {
+    c.save(); c.translate(x, y + Math.sin(t * 4.5 + x) * 1.5);
+    const sc = isHeavy ? 1.15 : 0.85;
+    c.scale(sc, sc);
+    c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(0, 22, 12, 3.5, 0, 0, Math.PI * 2); c.fill();
+    // Nogi + ciemno-czerwony płaszcz (zdj 6!)
+    c.fillStyle = '#18181b'; c.fillRect(-5, 6, 4, 15); c.fillRect(1, 6, 4, 15);
+    c.fillStyle = isHeavy ? '#450a0a' : '#18181b'; c.strokeStyle = '#ef4444'; c.lineWidth = 1.1;
+    c.beginPath(); c.roundRect(-9, -9, 18, 18, 3); c.fill(); c.stroke();
+    // Broń: Heavy ma czerwony topór/halabardę, Elite ma czerwony karabin plazmowy (zdj 6!)
+    if (isHeavy) {
+      c.strokeStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 10; c.lineWidth = 2.8;
+      c.beginPath(); c.moveTo(-12, -18); c.lineTo(-12, 14); c.stroke();
+      c.fillStyle = '#ef4444'; c.beginPath(); c.moveTo(-12, -18); c.lineTo(-22, -12); c.lineTo(-12, -6); c.closePath(); c.fill();
+    } else {
+      c.fillStyle = '#27272a'; c.fillRect(-10, -1, 22, 4.5);
+      c.fillStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 10; c.fillRect(9, -1, 5, 4.5);
+    }
+    // Głowa głośnika ze świecącym czerwonym rdzeniem (zdj 6!)
+    c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.1;
+    c.beginPath(); c.roundRect(-7, -19, 14, 11, 2); c.fill(); c.stroke();
+    c.fillStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 11;
+    c.beginPath(); c.arc(0, -13.5, 4.0, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0; c.restore();
+  }
+
+  // Przechwyć i ulepsz stan `state._execArmada` w updateStep oraz drawEffects!
+  if (typeof updateStep === 'function') {
+    const _origUpd62 = updateStep;
+    updateStep = function (dt) {
+      _origUpd62.apply(this, arguments);
+      if (typeof state === 'undefined' || !state.running) return;
+
+      if (state._execArmada) {
+        const arm = state._execArmada;
+        // Z inicjalizacją pełnej 10-osobowej armii i fazy wejścia (0..2.6s: Krzyż -> Beam -> Czerwona Chmura -> Przylot!)
+        if (!arm._v62Init) {
+          arm._v62Init = true;
+          arm.elapsed = 0;
+          arm.v62Tick = 0;
+          const mw = (typeof MAP_W === 'number') ? MAP_W : 960;
+          const mh = (typeof MAP_H === 'number') ? MAP_H : 540;
+          arm.units = [
+            { kind: 'flagship', x: mw * 0.50, y: 78 },
+            { kind: 'heli',     x: mw * 0.23, y: 66 },
+            { kind: 'heli',     x: mw * 0.77, y: 66 },
+            { kind: 'strider',  x: mw * 0.16, y: 158 },
+            { kind: 'strider',  x: mw * 0.84, y: 158 },
+            { kind: 'heavy',    x: mw * 0.28, y: mh - 95 },
+            { kind: 'heavy',    x: mw * 0.72, y: mh - 95 },
+            { kind: 'elite',    x: mw * 0.14, y: mh - 72 },
+            { kind: 'elite',    x: mw * 0.50, y: mh - 70 },
+            { kind: 'elite',    x: mw * 0.86, y: mh - 72 }
+          ];
+          // Zatrzymaj prosty tick z v61 (przejmujemy potężny wielojednostkowy ostrzał!)
+          arm.tick = 9999;
+        }
+        arm.elapsed += dt;
+        // Po uformowaniu czerwonej chmury (2.2s) cała 10-osobowa armia ostro atakuje wrogów!
+        if (arm.elapsed >= 2.2) {
+          arm.v62Tick -= dt;
+          if (arm.v62Tick <= 0) {
+            arm.v62Tick = 0.38;
+            const foes = (state.enemies || []).filter(e => e && e.hp > 0);
+            if (foes.length) {
+              for (let i = 0; i < arm.units.length; i++) {
+                const u = arm.units[i];
+                const e = foes[i % foes.length];
+                const mult = u.kind === 'flagship' ? 2.2 : u.kind === 'strider' ? 1.8 : u.kind === 'heavy' ? 1.5 : 1.0;
+                const hit = Math.round((arm.dmg || 2500) * mult);
+                damageEnemy(e, hit, arm.tower, { pierce: 1, critText: u.kind === 'strider' ? '🔴 STRIDER!' : undefined, critColor: '#ef4444' });
+                if (u.kind === 'strider' || u.kind === 'flagship') {
+                  v62Fx().push({ kind: 'beam', x1: u.x, y1: u.y + 8, x2: e.x, y2: e.y, col: '#ff1e38', w: u.kind === 'flagship' ? 11 : 8, t: 0, dur: 0.24 });
+                } else {
+                  v62Fx().push({ kind: 'orb', x1: u.x, y1: u.y - 4, x2: e.x, y2: e.y, col: '#ef4444', r: 6.5, t: 0, dur: 0.22 });
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const list = state.v62Fx;
+      if (list && list.length) {
+        for (let i = list.length - 1; i >= 0; i--) {
+          list[i].t += dt;
+          if (list[i].t >= list[i].dur) list.splice(i, 1);
+        }
+      }
+    };
+  }
+
+  if (typeof drawEffects === 'function') {
+    const _origDrawFx62 = drawEffects;
+    drawEffects = function () {
+      _origDrawFx62.apply(this, arguments);
+      if (typeof ctx === 'undefined') return;
+      const nowT = (typeof state !== 'undefined' && state.time) ? state.time : 0;
+      const mw = (typeof MAP_W === 'number') ? MAP_W : 960;
+      ctx.save();
+
+      if (state._execArmada && state._execArmada._v62Init) {
+        const arm = state._execArmada;
+        const el = arm.elapsed || 0;
+
+        // 1. OGROMNA CZERWONA CHMURA BURZOWA NA GÓRZE NIEBA (pojawia się gdy promień z krzyża uderza w niebo!)
+        if (el >= 0.6) {
+          const cp = Math.min(1, (el - 0.6) / 1.4);
+          const cg = ctx.createLinearGradient(0, 0, 0, 145 * cp);
+          cg.addColorStop(0, `rgba(127,29,29,${0.86 * cp})`);
+          cg.addColorStop(0.55, `rgba(185,28,28,${0.48 * cp})`);
+          cg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = cg;
+          ctx.fillRect(0, 0, mw, 150 * cp);
+          // Kłębiaste czerwone obłoki
+          ctx.fillStyle = `rgba(220,38,38,${0.32 * cp})`;
+          for (let k = 0; k < 10; k++) {
+            const cx = (k / 9) * mw + Math.sin(nowT * 1.4 + k) * 18;
+            ctx.beginPath(); ctx.arc(cx, 24 + Math.cos(nowT * 2 + k) * 8, 52 * cp, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        // 2. ZJAZD I OBECNOŚĆ CAŁEJ 10-OSOBOWEJ ARMII SPEAKERÓW (1:1 ZE ZDJ 5–6!)
+        if (el >= 1.8 && Array.isArray(arm.units)) {
+          const dropP = Math.min(1, (el - 1.8) / 0.9);
+          for (const u of arm.units) {
+            const dy = -120 * (1 - dropP);
+            if (u.kind === 'flagship') drawArmadaFlagship62(ctx, u.x, u.y + dy, nowT);
+            else if (u.kind === 'heli') drawArmadaHeli62(ctx, u.x, u.y + dy, nowT);
+            else if (u.kind === 'strider') drawSpeakerStrider62(ctx, u.x, u.y + dy, nowT, 0.95);
+            else if (u.kind === 'heavy') drawArmadaSoldier62(ctx, u.x, u.y + dy * 0.4, nowT, true);
+            else drawArmadaSoldier62(ctx, u.x, u.y + dy * 0.4, nowT, false);
+          }
+        }
+      }
+
+      // 3. Efekty ostrzału Armady (czerwone lasery i kule plazmy!)
+      for (const f of (state.v62Fx || [])) {
+        const p = Math.min(1, f.t / Math.max(0.01, f.dur));
+        if (f.kind === 'beam') {
+          ctx.globalAlpha = 1 - p; ctx.strokeStyle = f.col; ctx.lineWidth = f.w || 8;
+          ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+        } else if (f.kind === 'orb') {
+          ctx.globalAlpha = 1;
+          const ox = f.x1 + (f.x2 - f.x1) * p, oy = f.y1 + (f.y2 - f.y1) * p;
+          ctx.fillStyle = f.col; ctx.shadowColor = '#ff1e38'; ctx.shadowBlur = 10;
+          ctx.beginPath(); ctx.arc(ox, oy, f.r || 6, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+        }
+      }
+      ctx.restore();
+    };
+  }
+
+  console.log('%c🔵🔴 DELTA PATCH v62: TITAN CAMERAMAN 2.0 1:1 HD REMODEL + PEŁNA 10-OSOBOWA SPEAKER ARMADA & CZERWONA CHMURA!', 'color:#38bdf8;font-weight:bold;');
+})();
+</script>
+<!-- TCM2_REMODEL_ARMADA_V62_END -->
+<!-- SUSY_CAMERA_DROP_FIX_V63_START -->
+<script id="susy-camera-drop-fix-v63">
+(function () {
+  // =========================================================================
+  // DELTA PATCH v63 (OD WERSJI v62 — ZERO DUPLIKATÓW, NIE RUSZA EXECUTOR SPEAKERA!):
+  // FIX DROPU SUSY CAMERA (`susy_camera`):
+  // - 0.1% szansy (0.2% z Luck 2x) przy KAŻDYM losowaniu ze WSZYSTKICH
+  //   Summonów i Crate'ów (1x, 10x, 100x, Custom, AFK Present, Purple Crate, Skin Crate)!
+  // - Natychmiast odblokowuje `susy_camera` w `multiverseSave.unlocked`,
+  //   zapisuje w backupie `jjk_fnaf_v44_susy_camera`, odświeża Index/EQ/Sklep i pokazuje baner!
+  // =========================================================================
+  const V44_KEY = 'jjk_fnaf_v44_susy_camera';
+  const SUSY_DROP_CHANCE = 0.001; // 0.1% szansy!
+
+  function getSusyDropChance() {
+    const hasLuck2x = !!(typeof multiverseSave === 'object' && multiverseSave.goldUpgrades && multiverseSave.goldUpgrades.luck2x);
+    return hasLuck2x ? (SUSY_DROP_CHANCE * 2) : SUSY_DROP_CHANCE;
+  }
+
+  function unlockSusyCameraV63(sourceLabel) {
+    if (typeof multiverseSave !== 'object' || !multiverseSave.unlocked) return;
+    const isNew = !multiverseSave.unlocked.susy_camera;
+    multiverseSave.unlocked.susy_camera = true;
+    multiverseSave.stars.susy_camera = (multiverseSave.stars.susy_camera || 0) + 1;
+    try { localStorage.setItem(V44_KEY, JSON.stringify({ unlocked: true })); } catch (e) {}
+    if (typeof saveMultiverseData === 'function') saveMultiverseData();
+    if (typeof buildIndexGrid === 'function') buildIndexGrid();
+    if (typeof buildShop === 'function') buildShop();
+    if (typeof updateMultiverseUI === 'function') updateMultiverseUI();
+    try { sfx.playDomain(); } catch (e) {}
+    if (typeof showBanner === 'function') {
+      showBanner(`🦀✨ 0.1% DROP (${sourceLabel}): ${isNew ? 'ODBLOKOWANO' : 'TRAFIONO ★+1'} SUS RARITY — SUSY CAMERA!`);
+    }
+  }
+
+  // Zaktualizuj opis Susy Camera na 0.1%
+  if (typeof HEROES === 'object' && HEROES.susy_camera) {
+    HEROES.susy_camera.technique = String(HEROES.susy_camera.technique || '').replace(/0\.01%/g, '0.1%');
+    HEROES.susy_camera.desc = String(HEROES.susy_camera.desc || '').replace(/0\.01%/g, '0.1%');
+  }
+
+  // 1. Hook na rollWeighted (WSZYSTKIE Summony i Crates: JJK, FNAF 1/2/3, GD, ST, Rose, MDT, Golden, 1x/10x/100x/Custom!)
+  if (typeof rollWeighted === 'function') {
+    const _origRoll63 = rollWeighted;
+    rollWeighted = function (pool) {
+      if (Math.random() < getSusyDropChance()) {
+        unlockSusyCameraV63('Crate / Summon');
+        return { id: 'susy_camera', rarity: 'Sus', weight: 0.1 };
+      }
+      return _origRoll63.apply(this, arguments);
+    };
+  }
+
+  // 2. Dodatkowy roll 0.1% w AFK Present, Purple Crate i Skin Crate (które nie używają rollWeighted!)
+  if (typeof window.openAfkPresent === 'function') {
+    const _origAfk63 = window.openAfkPresent;
+    window.openAfkPresent = function () {
+      const res = _origAfk63.apply(this, arguments);
+      if (Math.random() < getSusyDropChance()) {
+        unlockSusyCameraV63('AFK Present');
+      }
+      return res;
+    };
+  }
+
+  document.addEventListener('click', (ev) => {
+    const purpleBtn = ev.target && ev.target.closest ? ev.target.closest('#btn-open-purple-crate') : null;
+    const skinBtn = ev.target && ev.target.closest ? ev.target.closest('#btn-open-skin-crate') : null;
+    if (purpleBtn && typeof MX === 'object' && (MX.purpleCrates || 0) > 0) {
+      if (Math.random() < getSusyDropChance()) {
+        setTimeout(() => unlockSusyCameraV63('Fioletowy Crate'), 120);
+      }
+    } else if (skinBtn && typeof multiverseSave === 'object' && (multiverseSave.gems || 0) >= 10) {
+      if (Math.random() < getSusyDropChance()) {
+        setTimeout(() => unlockSusyCameraV63('Skin Crate'), 120);
+      }
+    }
+  }, true);
+
+  console.log('%c🦀✨ DELTA PATCH v63: FIX DROPU SUSY CAMERA (0.1% ZE WSZYSTKICH CRATE & SUMMONÓW)!', 'color:#2dd4bf;font-weight:bold;');
+})();
+</script>
+<!-- SUSY_CAMERA_DROP_FIX_V63_END -->
 </body>
 </html>
