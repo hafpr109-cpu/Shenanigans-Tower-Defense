@@ -3871,7 +3871,8 @@ aside, #inspector-panel {
                 tick();
             }
             tone(freqStart, freqEnd, duration, type = 'sine', gainVal = 0.08) {
-                if (!this.enabled || !this.ctx || this.volume <= 0) return;
+                if (!this.enabled || !this.ctx || this.ctx.state !== 'running' || this.volume <= 0) return;
+                if (typeof document !== 'undefined' && document.hidden && typeof MX !== 'undefined' && MX.runInBackground === false) return;
                 const scaledGain = Math.max(0.0015, gainVal * (this.volume / 0.5));
                 const now = this.ctx.currentTime;
                 const osc = this.ctx.createOscillator();
@@ -4532,7 +4533,7 @@ aside, #inspector-panel {
         // 3. POZIOMY TRUDNOŚCI (20 FAL + SOULS + NAGRODY EASY vs MEDIUM)
         // ==========================================
         const MX_KEY = 'jjk_fnaf_mx_v1';
-        const MX = (() => { let d = {}; try { d = JSON.parse(localStorage.getItem(MX_KEY) || '{}'); } catch (e) {} return { autoSkills: d.autoSkills === undefined ? true : !!d.autoSkills, enchantPity: d.enchantPity | 0, purpleCrates: d.purpleCrates | 0, mysteryUnlocked: true, perfMode: !!d.perfMode, autoSkipVows: !!d.autoSkipVows, skinsExpanded: !!d.skinsExpanded }; })();
+        const MX = (() => { let d = {}; try { d = JSON.parse(localStorage.getItem(MX_KEY) || '{}'); } catch (e) {} return { autoSkills: d.autoSkills === undefined ? true : !!d.autoSkills, runInBackground: d.runInBackground === undefined ? true : !!d.runInBackground, enchantPity: d.enchantPity | 0, purpleCrates: d.purpleCrates | 0, mysteryUnlocked: true, perfMode: !!d.perfMode, autoSkipVows: !!d.autoSkipVows, skinsExpanded: !!d.skinsExpanded }; })();
         function saveMX() { MX.mysteryUnlocked = true; try { localStorage.setItem(MX_KEY, JSON.stringify(MX)); } catch (e) {} }
         const ENCHANT_PITY_MAX = 100;
         const RARE_ENCHANTS = ['crit', 'boss', 'fury', 'heavenly', 'overlord'];
@@ -21049,7 +21050,7 @@ aside, #inspector-panel {
         }
 
         function spawnParticles(x, y, color, count, speed, size) {
-            if (state.perfMode) return;
+            if (state.perfMode || document.hidden) return;
             if (state.particles.length >= 150) return;
             for (let i = 0; i < count; i++) {
                 const a = Math.random() * Math.PI * 2;
@@ -21060,6 +21061,7 @@ aside, #inspector-panel {
         }
 
         function spawnFloatingText(x, y, text, color, scale = 1) {
+            if (document.hidden) return;
             const maxFt = state.perfMode ? 5 : 36;
             if (state.floatingTexts.length >= maxFt) state.floatingTexts.shift();
             state.floatingTexts.push({ x, y, text, color, scale, life: state.perfMode ? 0.55 : 0.9 });
@@ -26372,8 +26374,159 @@ aside, #inspector-panel {
         let _perfFrameCount = 0;
         let _perfFpsTimer = 0;
         let _perfRenderSkip = false;
+        let _lastSimWallMs = performance.now();
+        let _lastRafWallMs = performance.now();
+        let _bgUiSyncTimer = 0;
+        let _bgWindowFocused = (typeof document.hasFocus === 'function') ? document.hasFocus() : true;
+        let _bgAudioWasPausedByFocus = false;
+        let _bgTickWorker = null;
+        let _bgFallbackInterval = null;
+
+        function isRunInBackgroundEnabled() {
+            return !(typeof MX !== 'undefined' && MX.runInBackground === false);
+        }
+
+        function isGameInBackground() {
+            if (document.hidden) return true;
+            const activeTag = document.activeElement && document.activeElement.tagName;
+            if (!_bgWindowFocused && activeTag !== 'SELECT') return true;
+            return false;
+        }
+
+        function stepSimulationWithCatchup(elapsedSec, allowCatchup) {
+            if (!(elapsedSec > 0)) return;
+            if (!allowCatchup || elapsedSec <= 0.05) {
+                update(elapsedSec);
+                return;
+            }
+            let remaining = Math.min(elapsedSec, 2.5);
+            while (remaining > 0.0005) {
+                const slice = Math.min(remaining, 0.0333);
+                remaining -= slice;
+                update(slice);
+                if (!state.running || state.paused) break;
+            }
+        }
+
+        function runBackgroundSimTick() {
+            const nowMs = performance.now();
+            if (!isRunInBackgroundEnabled()) {
+                if (isGameInBackground()) {
+                    _lastSimWallMs = nowMs;
+                    lastTime = nowMs;
+                }
+                return;
+            }
+            // Przejmij symulację tylko gdy karta/okno jest ukryte albo requestAnimationFrame stoi (>85 ms)
+            if (!document.hidden && (nowMs - _lastRafWallMs) < 85) {
+                return;
+            }
+            const elapsedSec = Math.max(0, (nowMs - _lastSimWallMs) / 1000);
+            if (elapsedSec < 0.015) return;
+            _lastSimWallMs = nowMs;
+            lastTime = nowMs;
+            stepSimulationWithCatchup(elapsedSec, true);
+            _bgUiSyncTimer += Math.min(elapsedSec, 0.25);
+            if (_bgUiSyncTimer >= 0.5) {
+                _bgUiSyncTimer = 0;
+                if (state.running) updateSynergyAndVowStrip();
+            }
+        }
+
+        function syncBackgroundTickerState() {
+            const enabled = isRunInBackgroundEnabled();
+            if (enabled) {
+                if (!_bgTickWorker && typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
+                    try {
+                        const workerCode = 'let t=null;self.onmessage=function(e){if(e.data==="start"){if(!t)t=setInterval(function(){self.postMessage(1);},33);}else if(e.data==="stop"){if(t){clearInterval(t);t=null;}}};';
+                        const blobUrl = URL.createObjectURL(new Blob([workerCode], { type: 'application/javascript' }));
+                        _bgTickWorker = new Worker(blobUrl);
+                        _bgTickWorker.onmessage = runBackgroundSimTick;
+                    } catch (e) {
+                        _bgTickWorker = null;
+                    }
+                }
+                if (_bgTickWorker) {
+                    try { _bgTickWorker.postMessage('start'); } catch (e) {}
+                }
+                if (!_bgFallbackInterval) {
+                    _bgFallbackInterval = setInterval(runBackgroundSimTick, 40);
+                }
+                if (_bgAudioWasPausedByFocus && typeof sfx !== 'undefined' && sfx.enabled && sfx.mapMusicActive && sfx.mapAudio && sfx.mapAudio.paused) {
+                    _bgAudioWasPausedByFocus = false;
+                    sfx.mapAudio.play().catch(() => {});
+                }
+            } else {
+                if (_bgTickWorker) {
+                    try { _bgTickWorker.postMessage('stop'); } catch (e) {}
+                }
+                if (_bgFallbackInterval) {
+                    clearInterval(_bgFallbackInterval);
+                    _bgFallbackInterval = null;
+                }
+            }
+        }
+
+        function handleFocusOrVisibilityChange() {
+            const nowMs = performance.now();
+            const inBg = isGameInBackground();
+            if (!isRunInBackgroundEnabled()) {
+                _lastSimWallMs = nowMs;
+                lastTime = nowMs;
+                if (inBg) {
+                    if (typeof sfx !== 'undefined' && sfx.mapAudio && !sfx.mapAudio.paused) {
+                        try { sfx.mapAudio.pause(); _bgAudioWasPausedByFocus = true; } catch (e) {}
+                    }
+                } else if (_bgAudioWasPausedByFocus) {
+                    _bgAudioWasPausedByFocus = false;
+                    if (typeof sfx !== 'undefined' && sfx.enabled && sfx.mapMusicActive && sfx.mapAudio && sfx.mapAudio.paused) {
+                        sfx.mapAudio.play().catch(() => {});
+                    }
+                }
+            } else if (!document.hidden) {
+                if (state.running) {
+                    updateUI();
+                    updateSynergyAndVowStrip();
+                }
+                render();
+            }
+        }
+
+        window.addEventListener('focus', () => {
+            _bgWindowFocused = true;
+            handleFocusOrVisibilityChange();
+        });
+        window.addEventListener('blur', () => {
+            _bgWindowFocused = false;
+            handleFocusOrVisibilityChange();
+        });
+        document.addEventListener('visibilitychange', handleFocusOrVisibilityChange);
+
+        window.setRunInBackground = function (val, silent) {
+            MX.runInBackground = !!val;
+            saveMX();
+            _lastSimWallMs = performance.now();
+            lastTime = _lastSimWallMs;
+            syncBackgroundTickerState();
+            if (!silent && typeof showBanner === 'function') {
+                showBanner(MX.runInBackground
+                    ? '🟢 Działanie gry w tle: WŁĄCZONE (fale, wieże i nagrody działają nawet po zminimalizowaniu / Alt-Tab)!'
+                    : '⏸️ Działanie gry w tle: WYŁĄCZONE (gra wstrzymuje symulację, gdy okno/karta jest w tle).');
+            }
+            return MX.runInBackground;
+        };
+
+        window.toggleRunInBackground = function () {
+            return window.setRunInBackground(!isRunInBackgroundEnabled(), false);
+        };
+
+        syncBackgroundTickerState();
+
         function gameLoop(timestamp) {
-            const dt = (timestamp - lastTime) / 1000 || 0;
+            const nowMs = performance.now();
+            _lastRafWallMs = nowMs;
+            const dt = Math.max(0, (nowMs - _lastSimWallMs) / 1000);
+            _lastSimWallMs = nowMs;
             lastTime = timestamp;
             _perfFrameCount++;
             _perfFpsTimer += dt;
@@ -26387,9 +26540,11 @@ aside, #inspector-panel {
                 }
                 if (state.running) updateSynergyAndVowStrip();
             }
-            update(dt);
+            if (isRunInBackgroundEnabled() || !isGameInBackground()) {
+                stepSimulationWithCatchup(dt, isRunInBackgroundEnabled());
+            }
             _perfRenderSkip = !_perfRenderSkip;
-            if (!state.perfMode || !_perfRenderSkip) {
+            if (!document.hidden && (!state.perfMode || !_perfRenderSkip)) {
                 render();
             }
             const tSec = timestamp / 1000;
@@ -31179,6 +31334,7 @@ aside, #inspector-panel {
         ? 'py-2 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 text-white font-black text-xs border-2 border-cyan-300 shadow'
         : 'py-2 px-3 rounded-xl bg-slate-900 text-slate-300 font-bold text-xs border border-slate-700';
     }
+    const bgOn = !(typeof MX !== 'undefined' && MX.runInBackground === false);
     const perfOn = (typeof MX !== 'undefined' && !!MX.perfMode);
     const autoSk = (typeof MX !== 'undefined' && !!MX.autoSkills);
     const autoVw = (typeof MX !== 'undefined' && !!MX.autoSkipVows);
@@ -31188,9 +31344,10 @@ aside, #inspector-panel {
       if (!el) return;
       el.textContent = on ? onTxt : offTxt;
       el.className = on
-        ? 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-black text-xs shadow'
-        : 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs border border-slate-600';
+        ? 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-black text-xs shadow shrink-0'
+        : 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs border border-slate-600 shrink-0';
     };
+    setBtn('v3-set-bg-mode', bgOn, 'WŁ. (ON)', 'WYŁ. (OFF)');
     setBtn('v3-set-perf', perfOn, 'ON (Wysokie FPS)', 'OFF');
     setBtn('v3-set-skills', autoSk, 'AUTO', 'RĘCZNE');
     setBtn('v3-set-autowave', autoWv, 'ON', 'OFF');
@@ -31202,7 +31359,7 @@ aside, #inspector-panel {
       const anchor = document.getElementById('btn-menu');
       const btn = document.createElement('button');
       btn.id = 'btn-open-v3-settings';
-      btn.title = 'Ustawienia (Motyw Świąteczny/Klasyczny, Performance, Moce, Auto-Fale)';
+      btn.title = 'Ustawienia Gry (Działanie w tle, Motyw, Performance, Moce, Auto-Fale)';
       btn.className = 'px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-slate-800 to-indigo-900 hover:brightness-115 border border-amber-400/60 text-xs font-extrabold text-amber-200 transition active:scale-95 flex items-center gap-1';
       btn.innerHTML = '<i class="fa-solid fa-gear"></i><span>Settings</span>';
       if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(btn, anchor);
@@ -31213,7 +31370,7 @@ aside, #inspector-panel {
       m.id = 'v3-settings-modal';
       m.className = 'hidden fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 z-50';
       m.innerHTML = `
-        <div class="bg-[#0b0e1e] border-2 border-amber-400/75 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+        <div class="bg-[#0b0e1e] border-2 border-amber-400/75 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 shadow-2xl space-y-4">
           <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
             <h3 class="font-jjk text-lg font-black text-amber-200"><i class="fa-solid fa-gear mr-2 text-cyan-300"></i>SETTINGS / USTAWIENIA</h3>
             <button id="v3-set-close" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-xl"></i></button>
@@ -31226,19 +31383,23 @@ aside, #inspector-panel {
                 <button id="v3-set-theme-classic" type="button">🌌 Klasyczny</button>
               </div>
             </div>
-            <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-between">
+            <div class="p-3 rounded-xl bg-slate-950/90 border border-cyan-500/50 flex items-center justify-between gap-2">
+              <div><div class="font-black text-cyan-200"><i class="fa-solid fa-window-restore mr-1.5 text-emerald-400"></i>Działanie w Tle (AFK)</div><div class="text-[10px] text-slate-400">Gra działa dalej po zminimalizowaniu lub zmianie karty / okna</div></div>
+              <button id="v3-set-bg-mode" type="button">WŁ. (ON)</button>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-between gap-2">
               <div><div class="font-black text-white">Performance Mode</div><div class="text-[10px] text-slate-400">Wyłącza ciężkie efekty i śnieg (więcej FPS)</div></div>
               <button id="v3-set-perf" type="button">OFF</button>
             </div>
-            <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-between">
+            <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-between gap-2">
               <div><div class="font-black text-white">Moce Postaci</div><div class="text-[10px] text-slate-400">Automatyczne lub ręczne odpalanie skilli</div></div>
               <button id="v3-set-skills" type="button">AUTO</button>
             </div>
-            <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-between">
+            <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-between gap-2">
               <div><div class="font-black text-white">Automatyczne Fale</div><div class="text-[10px] text-slate-400">Samoczynny start kolejnej fali</div></div>
               <button id="v3-set-autowave" type="button">OFF</button>
             </div>
-            <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-between">
+            <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-between gap-2">
               <div><div class="font-black text-white">Binding Vows (co 10 fal)</div><div class="text-[10px] text-slate-400">Auto-Skip do gry AFK</div></div>
               <button id="v3-set-vows" type="button">ON</button>
             </div>
@@ -31250,6 +31411,15 @@ aside, #inspector-panel {
       document.getElementById('v3-set-close')?.addEventListener('click', () => m.classList.add('hidden'));
       document.getElementById('v3-set-theme-xmas')?.addEventListener('click', () => applyMenuTheme('christmas', true));
       document.getElementById('v3-set-theme-classic')?.addEventListener('click', () => applyMenuTheme('classic', true));
+      document.getElementById('v3-set-bg-mode')?.addEventListener('click', () => {
+        if (typeof window.toggleRunInBackground === 'function') {
+          window.toggleRunInBackground();
+        } else if (typeof MX !== 'undefined') {
+          MX.runInBackground = !MX.runInBackground;
+          saveMX();
+        }
+        syncSettingsModal();
+      });
       document.getElementById('v3-set-perf')?.addEventListener('click', () => { document.getElementById('btn-perf-mode')?.click(); syncSettingsModal(); });
       document.getElementById('v3-set-skills')?.addEventListener('click', () => { document.getElementById('btn-auto-skills')?.click(); syncSettingsModal(); });
       document.getElementById('v3-set-autowave')?.addEventListener('click', () => { document.getElementById('btn-auto')?.click(); syncSettingsModal(); });
@@ -50030,5 +50200,1974 @@ aside, #inspector-panel {
 })();
 </script>
 <!-- TV_WOMAN_REMODEL_V48_END -->
+
+<!-- TITAN_DUO_SETTINGS_V49_START -->
+<script id="titan-duo-settings-v49">
+(function () {
+  // =========================================================================
+  // DELTA PATCH v49 (OD WERSJI v48 — ZERO DUPLIKATÓW!):
+  // 1. SETTINGS: "TURN OFF SOUNDS (SFX ONLY)" — wyłącza wyłącznie efekty dźwiękowe, zostawia muzykę!
+  // 2. TITAN DUO BUFF (TITAN SPEAKERMAN 2.0 + TITAN CAMERAMAN 2.0 OBOK SIEBIE):
+  //    - Epicka cutscena: 4 kamikaze toilety-samoloty (zdj 4) -> wybuch -> przemiana w Injured (zdj 1 & 2)
+  //      -> włącza się titanduo.mp3 -> wlatuje Buzzsaw Toilet (zdj 5) -> Titan Camera wyrywa piłę,
+  //      przyczepia ją (zdj 3) i zabija Buzzsaw Toileta!
+  //    - +15% do wszystkich statystyk (DMG, Speed, Range) + nowe moce dla obu:
+  //      * Titan Camera Injured: Passive (TTVM obok ładuje laserem -> M3 zmienia się na Core Blast!),
+  //        M1 Saw Rush (5s piła), M2 Turret Blast (1 kula), M3 Kick / Core Blast!
+  //      * Titan Speaker Injured: Passive (+5% Speed w range), M1 Canon Blast, M2 Core Blast (czerwony promień), M3 Knife Blast!
+  // 3. REWORK TITAN CAMERA 2.5 (EP 73): po ulepszeniu ręki na Acid Cannon (_tcmArmStage >= 2)
+  //    dostaje 2 nowe niebieskie turrety (zdj 6), które zastępują Moc 1 (40% DMG + niebieskie kule)!
+  // =========================================================================
+
+  // =========================================================================
+  // 0. OPIS TITAN DUO W INDEXIE + NOWA POSTAĆ MYTHIC: PLUNGER CAMERAMAN (0.1% Z DUO!)
+  // =========================================================================
+  const V49_PLUNGER_KEY = 'jjk_fnaf_v49_plunger_save';
+  function loadPlungerBackup() {
+    try {
+      const raw = localStorage.getItem(V49_PLUNGER_KEY);
+      if (raw && typeof multiverseSave === 'object' && multiverseSave.unlocked) {
+        const p = JSON.parse(raw);
+        if (p.unlocked) {
+          multiverseSave.unlocked.st_plunger_cameraman = true;
+          if (!multiverseSave.stars.st_plunger_cameraman) multiverseSave.stars.st_plunger_cameraman = 1;
+        }
+      }
+    } catch (e) {}
+    if (typeof multiverseSave === 'object' && multiverseSave.unlocked && multiverseSave.unlocked.st_plunger_cameraman === undefined) {
+      multiverseSave.unlocked.st_plunger_cameraman = false;
+    }
+  }
+  loadPlungerBackup();
+
+  if (typeof HEROES === 'object') {
+    // Czysty opis Titan Duo — główny kafel Duo Buff wyświetla się osobno NAD zmianą tańca w Indexie/EQ!
+
+    // NOWA POSTAĆ MYTHIC: PLUNGER CAMERAMAN (300 CE • 6500 DPS MAX • 0.1% Z TITAN DUO!)
+    HEROES.st_plunger_cameraman = {
+      id: 'st_plunger_cameraman', universe: 'st', rarity: 'Mythic', limited: false,
+      name: 'Plunger Cameraman', cost: 300, maxLevel: 5, maxPlace: 2,
+      color: '#1e293b', accent: '#38bdf8',
+      damage: 320, cooldown: 0.30, range: 220, armorPierce: 1.0,
+      technique: 'MYTHIC (0.1% Z TITAN DUO • 300 CE • 6 500 DPS MAX) • Passive: Obok Speakera daje sobie i Speakerowi +20% DMG! • Plunger Attack • Plunger Toss',
+      desc: 'MYTHIC (Sekretny drop 0.1% po zrobieniu Titan Duo: Titan Camera 2.0 + Titan Speaker 2.0 • 300 CE • 6 500 DPS MAX): Legendarny Plunger Cameraman z 2 przepychaczkami na plecach! Passive: postawiony obok Speakera daje sobie i Speakerowi +20% DMG!',
+      skill1: { name: '1. Plunger Attack (Potężny Cios Przepychaczkami)', cd: 10, unlockLvl: 1, desc: 'Błyskawiczny atak obiema przepychaczkami zadający ogromny DMG obszarowy i ogłuszający wrogów!' },
+      skill2: { name: '2. Plunger Toss (Rzut Przepychaczkami)', cd: 16, unlockLvl: 2, desc: 'Rzuca serią 4 przepychaczek w przeciwników, zadając wysoki DMG i spowalniając ich!' },
+      upgrades: [
+        { cost: 480,  dmg: 540,  cd: 0.27, rng: 235, text: 'LVL 2: 540 DMG / 0.27s (2 000 DPS) — Odblokowuje Plunger Toss!' },
+        { cost: 820,  dmg: 800,  cd: 0.24, rng: 250, text: 'LVL 3: 800 DMG / 0.24s (3 333 DPS)' },
+        { cost: 1350, dmg: 1050, cd: 0.22, rng: 268, text: 'LVL 4: 1 050 DMG / 0.22s (4 773 DPS)' },
+        { cost: 2100, dmg: 1300, cd: 0.20, rng: 290, text: 'LVL 5 MAX: 1 300 DMG / 0.20s (6 500 DPS!) — PLUNGER CAMERAMAN!' }
+      ]
+    };
+  }
+
+  // MODEL 2D: PLUNGER CAMERAMAN (1:1 ZE ZDJ 1: długi czarny płaszcz, szary garnitur, 2 przepychaczki wystające zza pleców, ciemna kamera z niebieskim obiektywem!)
+  function drawPlungerCameraman2D(c, nowSec = 0, recoil = 0, towerObj = null) {
+    const t = nowSec || 0;
+    const bob = Math.sin(t * 4.4) * 1.4;
+    const sw = Math.sin(t * 3.2) * 0.12;
+    c.save();
+    c.fillStyle = 'rgba(0,0,0,0.42)'; c.beginPath(); c.ellipse(0, 26, 13, 4.0, 0, 0, Math.PI * 2); c.fill();
+
+    // 2 PRZEPYCHACZKI (PLUNGERS) WYSTAJĄCE ZZA PLECÓW PO OBU STRONACH (1:1 ZE ZDJ 1!)
+    for (const side of [-1, 1]) {
+      c.save();
+      c.translate(side * 10, -11 + bob);
+      c.rotate(side * 0.52);
+      // Drewniany trzonek
+      c.fillStyle = '#78350f'; c.strokeStyle = '#1c1917'; c.lineWidth = 1.0;
+      c.fillRect(-1.4, -2, 2.8, 13); c.strokeRect(-1.4, -2, 2.8, 13);
+      // Czerwono-brązowa guma przepychaczki u góry!
+      c.fillStyle = '#7f1d1d'; c.strokeStyle = '#292524'; c.lineWidth = 1.1;
+      c.beginPath(); c.arc(0, -4.5, 5.2, Math.PI, 0); c.lineTo(5.8, -1.5); c.lineTo(-5.8, -1.5); c.closePath(); c.fill(); c.stroke();
+      c.restore();
+    }
+
+    // Długie tylne poły czarnego płaszcza
+    c.fillStyle = '#09090b'; c.strokeStyle = '#27272a'; c.lineWidth = 1.1;
+    c.beginPath(); c.moveTo(-9, 2 + bob * 0.4); c.lineTo(-12, 18 + bob * 0.3); c.lineTo(12, 18 + bob * 0.3); c.lineTo(9, 2 + bob * 0.4); c.closePath(); c.fill(); c.stroke();
+
+    // Ruchome nogi (ciemnoszare spodnie + czarne buty)
+    drawLimb49(c, -4.2, 8 + bob * 0.3, 8.5, -0.08 + sw * 0.6, 8.5, 0.08, '#27272a', '#09090b', 5.0, 4.6);
+    drawLimb49(c,  4.2, 8 + bob * 0.3, 8.5,  0.08 - sw * 0.6, 8.5, -0.08, '#27272a', '#09090b', 5.0, 4.6);
+
+    c.translate(0, bob);
+    // Długi czarny płaszcz + ciemnoszara marynarka i czarny krawat (zdj 1!)
+    c.fillStyle = '#18181b'; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+    c.beginPath(); c.roundRect(-9.5, -9.5, 19, 20, 3); c.fill(); c.stroke();
+    c.fillStyle = '#3f3f46'; c.fillRect(-4.0, -8.5, 8.0, 14);
+    c.fillStyle = '#09090b'; c.fillRect(-1.2, -8.0, 2.4, 11);
+
+    // Ruchome ręce z czarnymi rękawiczkami (zaciśnięte pięści jak na zdj 1!)
+    const aL = drawLimb49(c, -9.5, -6.5, 7.8, -0.22 - sw, 7.5, 0.18, '#18181b', '#09090b', 4.6, 4.2);
+    const aR = drawLimb49(c,  9.5, -6.5, 7.8,  0.22 + sw, 7.5, -0.18, '#18181b', '#09090b', 4.6, 4.2);
+    c.fillStyle = '#09090b';
+    c.beginPath(); c.arc(aL.hx, aL.hy, 2.5, 0, Math.PI * 2); c.arc(aR.hx, aR.hy, 2.5, 0, Math.PI * 2); c.fill();
+
+    // Ciemna głowa kamery CCTV z jasnoniebieskim świecącym obiektywem (zdj 1!)
+    c.save(); c.translate(0, -15.5);
+    c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.3;
+    c.beginPath(); c.roundRect(-6.8, -5.8, 13.6, 9.8, 2); c.fill(); c.stroke();
+    c.fillStyle = '#09090b'; c.fillRect(-4.6, -4.2, 9.2, 5.2);
+    c.fillStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 11;
+    c.beginPath(); c.arc(0, 3.2, 3.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#e0f2fe'; c.beginPath(); c.arc(0, 3.2, 1.5, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+    c.restore();
+    c.restore();
+  }
+  window.drawPlungerCameraman2D = drawPlungerCameraman2D;
+
+  // Routing modelu Plunger Cameramana (Mapa, Tańce, Index, EQ, Portret!)
+  const _origShould49 = window.shouldUseFullCustomModel;
+  window.shouldUseFullCustomModel = function (heroId) {
+    if (heroId === 'st_plunger_cameraman') return true;
+    return typeof _origShould49 === 'function' ? _origShould49(heroId) : false;
+  };
+  const _origNonStick49 = window.isNonStickmanModel;
+  window.isNonStickmanModel = function (heroId) {
+    if (heroId === 'st_plunger_cameraman') return true;
+    return typeof _origNonStick49 === 'function' ? _origNonStick49(heroId) : false;
+  };
+  if (typeof drawHeroPortrait === 'function') {
+    const _origPort49 = drawHeroPortrait;
+    drawHeroPortrait = function (c, type, level, withRing) {
+      if (type === 'st_plunger_cameraman') {
+        const ring = withRing === undefined ? true : withRing;
+        c.save();
+        if (ring) {
+          c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = '#f43f5e'; c.lineWidth = 2.4; c.stroke();
+        }
+        c.beginPath(); c.arc(0, 0, 19.5, 0, Math.PI * 2); c.clip();
+        c.translate(0, 8.5); c.scale(0.75, 0.75);
+        drawPlungerCameraman2D(c, (typeof state !== 'undefined' && state.time) ? state.time : (performance.now() * 0.001), 0, null);
+        c.restore();
+        return;
+      }
+      return _origPort49.apply(this, arguments);
+    };
+  }
+
+  const SFX_OFF_KEY = 'jjk_fnaf_v49_sfx_off';
+  let sfxMutedOnly = false;
+  try { sfxMutedOnly = localStorage.getItem(SFX_OFF_KEY) === '1'; } catch (e) {}
+
+  // 1. HOOK NA SFX.TONE (WYŁĄCZA TYLKO EFEKTY DŹWIĘKOWE, NIE PIOSENKI!)
+  if (typeof sfx === 'object' && typeof sfx.tone === 'function') {
+    const _origTone49 = sfx.tone.bind(sfx);
+    sfx.tone = function () {
+      if (sfxMutedOnly) return;
+      return _origTone49.apply(this, arguments);
+    };
+  }
+
+  function injectSfxToggleInSettings() {
+    const vowsBtn = document.getElementById('v3-set-vows');
+    if (!vowsBtn || document.getElementById('v49-set-sfx')) return;
+    const row = vowsBtn.parentElement;
+    if (!row || !row.parentElement) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'flex items-center justify-between bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2';
+    wrap.innerHTML = `
+      <div>
+        <div class="text-xs font-extrabold text-cyan-200"><i class="fa-solid fa-volume-xmark mr-1.5 text-amber-300"></i>Turn Off Sounds (SFX Only)</div>
+        <div class="text-[10px] text-slate-400">Wyłącza dźwięki ataków i kliknięć — muzyka / piosenki grają dalej!</div>
+      </div>
+      <button id="v49-set-sfx" type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-black transition"></button>
+    `;
+    row.after(wrap);
+    const syncSfxBtn = () => {
+      const b = document.getElementById('v49-set-sfx');
+      if (!b) return;
+      b.textContent = sfxMutedOnly ? 'SOUNDS: OFF (MUZYKA ON)' : 'SOUNDS: ON';
+      b.className = sfxMutedOnly
+        ? 'px-3 py-1.5 rounded-lg text-[11px] font-black bg-rose-600 text-white shadow'
+        : 'px-3 py-1.5 rounded-lg text-[11px] font-black bg-emerald-600 text-slate-950 shadow';
+    };
+    document.getElementById('v49-set-sfx')?.addEventListener('click', () => {
+      sfxMutedOnly = !sfxMutedOnly;
+      try { localStorage.setItem(SFX_OFF_KEY, sfxMutedOnly ? '1' : '0'); } catch (e) {}
+      syncSfxBtn();
+      showBanner(sfxMutedOnly ? '🔇 Wyłączono efekty dźwiękowe (muzyka gra dalej!)' : '🔊 Włączono efekty dźwiękowe (SFX)!');
+    });
+    syncSfxBtn();
+  }
+  document.addEventListener('click', (ev) => {
+    if (ev.target && ev.target.closest && ev.target.closest('#btn-open-v3-settings')) {
+      setTimeout(injectSfxToggleInSettings, 40);
+    }
+  }, true);
+  setTimeout(injectSfxToggleInSettings, 900);
+
+  // =========================================================================
+  // 2. MODELE 2D: TITAN SPEAKER INJURED (ZDJ 1), TITAN CAMERA INJURED (ZDJ 2 & 3),
+  //    KAMIKAZE PLANE TOILET (ZDJ 4), BUZZSAW TOILET (ZDJ 5), EP73 BLUE TURRETS (ZDJ 6)
+  // =========================================================================
+  const v49Fx = () => (state.v49Fx || (state.v49Fx = []));
+
+  function drawLimb49(c, x, y, l1, a1, l2, a2, c1, c2, w1, w2) {
+    const jx = x + Math.sin(a1) * l1, jy = y + Math.cos(a1) * l1;
+    const hx = jx + Math.sin(a1 + a2) * l2, hy = jy + Math.cos(a1 + a2) * l2;
+    c.save(); c.lineCap = 'round';
+    c.strokeStyle = c1; c.lineWidth = w1; c.beginPath(); c.moveTo(x, y); c.lineTo(jx, jy); c.stroke();
+    c.strokeStyle = c2; c.lineWidth = w2; c.beginPath(); c.moveTo(jx, jy); c.lineTo(hx, hy); c.stroke();
+    c.restore();
+    return { jx, jy, hx, hy };
+  }
+
+  // ZDJ 1: Titan Speaker Injured (PEŁNE DETALE: 2 wielkie głośniki z tyłu, pełna wieloczłonowa głowa z bocznymi głośnikami i pałąkiem, 2 głośniki przy rdzeniu!)
+  function drawTitanSpeakerInjured2D(c, nowSec = 0, recoil = 0, towerObj = null) {
+    const t = nowSec || 0;
+    const bob = Math.sin(t * 4.5) * 1.8;
+    const sw = Math.sin(t * 3.2) * 0.14;
+    c.save();
+    c.fillStyle = 'rgba(0,0,0,0.42)'; c.beginPath(); c.ellipse(0, 27, 16, 4.5, 0, 0, Math.PI * 2); c.fill();
+    // Płomień z uszkodzonego jetpacka po prawej (zdj 1!)
+    const fl = 9 + Math.sin(t * 24) * 3;
+    c.fillStyle = '#f97316'; c.shadowColor = '#ea580c'; c.shadowBlur = 12;
+    c.beginPath(); c.moveTo(11, 8 + bob); c.lineTo(17, 18 + fl); c.lineTo(8, 16 + fl * 0.7); c.closePath(); c.fill();
+    c.shadowBlur = 0;
+
+    // Ruchome nogi
+    drawLimb49(c, -5.5, 9 + bob * 0.3, 9, -0.1 + sw * 0.7, 9, 0.1, '#27272a', '#09090b', 6.2, 5.5);
+    drawLimb49(c,  5.5, 9 + bob * 0.3, 9,  0.1 - sw * 0.7, 9, -0.1, '#27272a', '#09090b', 6.2, 5.5);
+    c.translate(0, bob);
+
+    // 2 WIELKIE GŁOŚNIKI Z TYŁU (LEWY I PRAWY BARK — ZDJ 1!)
+    for (const side of [-1, 1]) {
+      c.save();
+      c.translate(side * 16.5, -16.5);
+      c.rotate(side * 0.16);
+      // Pancerz / obudowa tylnego głośnika
+      c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.3;
+      c.beginPath(); c.roundRect(-5.5, -10.5, 11, 20, 2.2); c.fill(); c.stroke();
+      // Czerwony pierścień i membrana tylnego głośnika
+      c.fillStyle = '#7f1d1d'; c.beginPath(); c.arc(0, -1, 4.2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#dc2626'; c.shadowColor = '#ef4444'; c.shadowBlur = 6;
+      c.beginPath(); c.arc(0, -1, 2.6, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+      c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, -1, 1.1, 0, Math.PI * 2); c.fill();
+      // Boczne żebra pancerza
+      c.strokeStyle = '#52525b'; c.lineWidth = 1.0;
+      c.beginPath(); c.moveTo(side * 5.5, -6); c.lineTo(side * 8.5, -4); c.moveTo(side * 5.5, 2); c.lineTo(side * 8.5, 4); c.stroke();
+      c.restore();
+    }
+
+    // Czerwona uszkodzona koszula + czarny segmentowy pancerz na brzuchu + rdzeń z 2 mini-głośnikami po bokach (zdj 1!)
+    c.fillStyle = '#7f1d1d'; c.strokeStyle = '#450a0a'; c.lineWidth = 1.3;
+    c.beginPath(); c.roundRect(-11.5, -10, 23, 21, 3.5); c.fill(); c.stroke();
+    // Segmentowy czarny pancerz brzucha
+    c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 0.9;
+    c.fillRect(-5.2, -0.5, 10.4, 9.5);
+    c.beginPath(); c.moveTo(-5.2, 2.7); c.lineTo(5.2, 2.7); c.moveTo(-5.2, 5.9); c.lineTo(5.2, 5.9); c.stroke();
+    // 2 małe czarne głośniki po bokach rdzenia (zdj 1!)
+    c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 0.9;
+    c.fillRect(-9.2, -7.8, 4.4, 6.4); c.strokeRect(-9.2, -7.8, 4.4, 6.4);
+    c.fillRect(4.8, -7.8, 4.4, 6.4);  c.strokeRect(4.8, -7.8, 4.4, 6.4);
+    c.fillStyle = '#991b1b';
+    c.beginPath(); c.arc(-7.0, -4.6, 1.4, 0, Math.PI * 2); c.arc(7.0, -4.6, 1.4, 0, Math.PI * 2); c.fill();
+    // Świecący rdzeń
+    c.fillStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 14;
+    c.beginPath(); c.arc(0, -4.5, 4.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fde047'; c.beginPath(); c.arc(0, -4.5, 1.8, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+
+    // Prawa ręka WYCIĄGNIĘTA W BOK z pięścią i działkiem plazmowym na ramieniu (1:1 ze zdj 1 Titan Speakera!)
+    const armAim = Math.sin(t * 2.8) * 0.06;
+    const aL = drawLimb49(c, -11.0, -7.2, 10.5, -1.42 + armAim, 9.5, 0.14, '#7f1d1d', '#7f1d1d', 5.8, 5.0);
+    // Czarna pięść na końcu wyciągniętej ręki
+    c.fillStyle = '#18181b'; c.strokeStyle = '#09090b'; c.lineWidth = 1.1;
+    c.beginPath(); c.arc(aL.hx, aL.hy, 3.2, 0, Math.PI * 2); c.fill(); c.stroke();
+    // Działko plazmowe zamontowane nad/za wyciągniętym przedramieniem
+    c.save();
+    c.translate(aL.jx - 2, aL.jy - 4.5);
+    c.rotate(-0.12 + armAim);
+    c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+    c.beginPath(); c.roundRect(-14, -4.2, 15, 7.8, 2); c.fill(); c.stroke();
+    c.fillStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 13;
+    c.beginPath(); c.arc(-14.5, -0.3, 3.6, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fecaca'; c.beginPath(); c.arc(-14.5, -0.3, 1.5, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+    c.restore();
+    // Lewa ręka opuszczona przy boku (uszkodzona, bez działka)
+    const aR = drawLimb49(c, 11.2, -7.0, 8.8, 0.30 + sw, 8.4, -0.18, '#7f1d1d', '#7f1d1d', 5.5, 4.8);
+    c.fillStyle = '#18181b'; c.beginPath(); c.arc(aR.hx, aR.hy, 2.8, 0, Math.PI * 2); c.fill();
+
+    // PEŁNA GŁOWA TITAN SPEAKERMANA (1:1 ZE ZDJ 1: górny uchwyt/pałąk, boczne pionowe głośniki z 2 czerwonymi membranami każdy, centralna wieża, dolny podwójny głośnik!)
+    c.save(); c.translate(0, -19.0);
+    // Górny metalowy pałąk/uchwyt nad głową
+    c.strokeStyle = '#3f3f46'; c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(-4.2, -10.5); c.lineTo(0, -14.0); c.lineTo(4.2, -10.5); c.stroke();
+    // Boczne pionowe głośniki przy głowie (po 2 czerwone membrany na stronę!)
+    for (const side of [-1, 1]) {
+      c.save();
+      c.translate(side * 8.6, -4.5);
+      c.rotate(side * -0.14);
+      c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.1;
+      c.beginPath(); c.roundRect(-3.4, -7.2, 6.8, 13.8, 1.5); c.fill(); c.stroke();
+      c.fillStyle = '#dc2626';
+      c.beginPath(); c.arc(0, -3.4, 2.0, 0, Math.PI * 2); c.arc(0, 2.6, 2.0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#09090b';
+      c.beginPath(); c.arc(0, -3.4, 0.8, 0, Math.PI * 2); c.arc(0, 2.6, 0.8, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+    // Centralny główny głośnik głowy + daszek
+    c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.2;
+    c.beginPath(); c.roundRect(-5.6, -10.8, 11.2, 11.8, 1.8); c.fill(); c.stroke();
+    c.fillStyle = '#27272a'; c.fillRect(-6.2, -11.4, 12.4, 2.4);
+    c.fillStyle = '#ef4444'; c.shadowColor = '#ff1e38'; c.shadowBlur = 12;
+    c.beginPath(); c.arc(0, -4.6, 3.3, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fde047'; c.beginPath(); c.arc(0, -4.6, 1.2, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+    // Dolny poziomy podwójny głośnik (podbródek głowy)
+    c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.2;
+    c.beginPath(); c.roundRect(-9.2, 0.6, 18.4, 6.0, 1.5); c.fill(); c.stroke();
+    c.fillStyle = '#ef4444';
+    c.beginPath(); c.arc(-4.4, 3.6, 2.1, 0, Math.PI * 2); c.arc(4.4, 3.6, 2.1, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#450a0a';
+    c.beginPath(); c.arc(-4.4, 3.6, 0.8, 0, Math.PI * 2); c.arc(4.4, 3.6, 0.8, 0, Math.PI * 2); c.fill();
+    c.restore();
+    c.restore();
+  }
+
+  // ZDJ 2 (bez ręki z kablami) & ZDJ 3 (z przyczepioną piłą tarczową + niebieska energia!)
+  function drawTitanCameraInjured2D(c, nowSec = 0, recoil = 0, towerObj = null, hasSaw = true) {
+    const t = nowSec || 0;
+    const bob = Math.sin(t * 4.0) * 1.5;
+    const sw = Math.sin(t * 3.0) * 0.11;
+    const isSawRush = !!(towerObj && (towerObj._tcmSawRushTimer || 0) > 0);
+    const isCharged = !!(towerObj && towerObj._tcmInjCharged);
+
+    c.save();
+    c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(0, 27, 17, 4.8, 0, 0, Math.PI * 2); c.fill();
+    // PEŁNY JETPACK Z TYŁU TITAN CAMERY (1:1 ZE ZDJ 1: 2 górne silniki rakietowe z dyszami + 2 długie skośne skrzydła w dół + boczne stabilizatory!)
+    c.save();
+    c.translate(0, bob * 0.85);
+    for (const side of [-1, 1]) {
+      c.save();
+      // Długie pancerne skrzydło rozchodzące się w dół (V-wing jak na zdj 1!)
+      c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.3;
+      c.beginPath();
+      c.moveTo(side * 5, -10);
+      c.lineTo(side * 15, -12);
+      c.lineTo(side * 24, 21);
+      c.lineTo(side * 18, 23);
+      c.lineTo(side * 9, 4);
+      c.closePath();
+      c.fill(); c.stroke();
+      // Paski wentylacyjne na dole skrzydła
+      c.strokeStyle = '#52525b'; c.lineWidth = 1.0;
+      c.beginPath();
+      c.moveTo(side * 16, 11); c.lineTo(side * 21, 9.5);
+      c.moveTo(side * 17.5, 14.5); c.lineTo(side * 22.5, 13);
+      c.stroke();
+      // Mała boczna lotka przy barku
+      c.save(); c.translate(side * 16, -8); c.rotate(side * 0.45);
+      c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.1;
+      c.fillRect(-2.5, -7, 5, 13); c.strokeRect(-2.5, -7, 5, 13);
+      c.restore();
+      // Górny pionowy moduł silnika / turbiny jetpacka (lekko rozchylony jak na zdj 1!)
+      c.save();
+      c.translate(side * 10.5, -17);
+      c.rotate(side * 0.22);
+      c.fillStyle = '#3f3f46'; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-4.2, -13, 8.4, 17, 1.8); c.fill(); c.stroke();
+      // Rury / lufy wydechowe u góry silnika
+      c.fillStyle = '#52525b';
+      c.fillRect(-3.0, -17.5, 2.2, 5.5);
+      c.fillRect(0.8, -16.0, 2.2, 4.5);
+      // Żebra chłodzące
+      c.strokeStyle = '#18181b'; c.lineWidth = 0.9;
+      for (let r = -10; r <= -2; r += 2.6) { c.beginPath(); c.moveTo(-3.6, r); c.lineTo(3.6, r); c.stroke(); }
+      // Dolna dysza silnika
+      c.fillStyle = '#18181b'; c.fillRect(-3.2, 4, 6.4, 3.5);
+      c.restore();
+      c.restore();
+    }
+    c.restore();
+
+    drawLimb49(c, -6, 9 + bob * 0.3, 9, -0.12 + sw * 0.6, 9, 0.12, '#18181b', '#09090b', 6.8, 6.2);
+    drawLimb49(c,  6, 9 + bob * 0.3, 9,  0.12 - sw * 0.6, 9, -0.12, '#18181b', '#09090b', 6.8, 6.2);
+    c.translate(0, bob);
+
+    // Ciężki uszkodzony czarny płaszcz + świecący rdzeń + PANCERNA OSŁONA RDZENIA (CORE PROTECTOR — ZDJ 2 & 3!)
+    c.fillStyle = '#18181b'; c.strokeStyle = '#27272a'; c.lineWidth = 1.4;
+    c.beginPath(); c.roundRect(-13, -11, 26, 22, 4); c.fill(); c.stroke();
+    // Zewnętrzna metalowa obudowa rdzenia
+    c.fillStyle = '#09090b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.3;
+    c.beginPath(); c.arc(0, -3.5, 7.6, 0, Math.PI * 2); c.fill(); c.stroke();
+    // Świecący rdzeń (fioletowy po naładowaniu TTVM, niebieski normalnie)
+    c.fillStyle = isCharged ? '#a855f7' : '#38bdf8';
+    c.shadowColor = isCharged ? '#c084fc' : '#0ea5e9'; c.shadowBlur = isCharged ? 18 : 14;
+    c.beginPath(); c.arc(0, -3.5, 5.2, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#e0f2fe'; c.beginPath(); c.arc(0, -3.5, 2.4, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+    // PANCERNA OSŁONA NA CORE (górny i dolny kanciasty pancerz + boczne klamry + poprzeczny pręt ochronny!)
+    c.strokeStyle = '#71717a'; c.fillStyle = '#27272a'; c.lineWidth = 1.3;
+    // Górny kaptur osłony
+    c.beginPath(); c.arc(0, -3.5, 7.2, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
+    // Dolna zakrzywiona tarcza pod rdzeniem
+    c.beginPath();
+    c.moveTo(-6.8, -1.5); c.quadraticCurveTo(0, 5.8, 6.8, -1.5);
+    c.lineTo(5.6, 2.4); c.quadraticCurveTo(0, 7.2, -5.6, 2.4);
+    c.closePath(); c.fill(); c.stroke();
+    // Boczne klamry osłony rdzenia (lewa i prawa)
+    c.fillRect(-8.8, -6.8, 2.8, 6.6); c.strokeRect(-8.8, -6.8, 2.8, 6.6);
+    c.fillRect(6.0, -6.8, 2.8, 6.6);  c.strokeRect(6.0, -6.8, 2.8, 6.6);
+    // Ukośny pręt/pęknięcie na osłonie (jak na zdj 2!)
+    c.strokeStyle = '#18181b'; c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(-6.5, -3.5); c.lineTo(-1.2, -2.5); c.stroke();
+
+    // Lewa ręka normalna
+    drawLimb49(c, 13, -7, 9, 0.25 + sw, 8.5, -0.25, '#18181b', '#09090b', 6.2, 5.5);
+
+    // PRAWA RĘKA: albo urwana z kablami (zdj 2), albo z PRZYCZEPIONĄ PIŁĄ TARCZOWĄ + niebieskie iskry (zdj 3!)
+    const aL = drawLimb49(c, -13, -7, 8.5, -0.35 - (isSawRush ? Math.sin(t * 24) * 0.45 : sw), 4, 0.1, '#18181b', '#27272a', 6.2, 5.2);
+    if (!hasSaw) {
+      // Wiszące kable z urwanej ręki (zdj 2!)
+      c.strokeStyle = '#52525b'; c.lineWidth = 1.2;
+      for (let k = -2; k <= 2; k++) {
+        c.beginPath(); c.moveTo(aL.hx + k * 1.5, aL.hy); c.lineTo(aL.hx + k * 2.5 + Math.sin(t * 8 + k) * 2, aL.hy + 9); c.stroke();
+      }
+    } else {
+      // Niebieska energia + wirująca PIŁA TARCZOWA Buzzsawa (zdj 3!)
+      c.strokeStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 12; c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(aL.hx, aL.hy); c.lineTo(aL.hx - 9, aL.hy - 3); c.stroke();
+      c.shadowBlur = 0;
+      c.save(); c.translate(aL.hx - 14, aL.hy - 5); c.rotate(t * (isSawRush ? 32 : 14));
+      c.fillStyle = '#71717a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.3;
+      c.beginPath(); c.arc(0, 0, 8.5, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.strokeStyle = '#e2e8f0'; c.lineWidth = 1.2;
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        c.beginPath(); c.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); c.lineTo(Math.cos(a) * 10.5, Math.sin(a) * 10.5); c.stroke();
+      }
+      c.restore();
+    }
+
+    // Głowa Titan Cameramana z małą czerwoną diodą na górnym czubku + świecące niebieskie oko (zdj 2 & 3!)
+    c.save(); c.translate(0, -18.5);
+    c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.3;
+    c.beginPath(); c.roundRect(-8, -6.5, 16, 11.5, 2); c.fill(); c.stroke();
+    c.fillStyle = '#ef4444'; c.beginPath(); c.arc(1, -10.5, 1.8, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 12;
+    c.beginPath(); c.arc(-2, -0.8, 3.8, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#e0f2fe'; c.beginPath(); c.arc(-2, -0.8, 1.7, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+    c.restore();
+
+    // ELEKTRYCZNE EFEKTY / BŁYSKAWICE WOKÓŁ TITAN CAMERY (rdzeń, ramię z piłą, barki!)
+    c.save();
+    c.strokeStyle = isCharged ? '#d8b4fe' : '#7dd3fc';
+    c.shadowColor = isCharged ? '#a855f7' : '#38bdf8';
+    c.shadowBlur = 10;
+    c.lineWidth = 1.4;
+    const seed = Math.floor(t * 16);
+    for (let b = 0; b < 4; b++) {
+      const ang = (b * 1.57) + ((seed * 37 + b * 19) % 100) * 0.02;
+      const sx = (b === 0 ? -16 : 0) + Math.cos(ang) * 6;
+      const sy = (b === 0 ? -2 : -4) + Math.sin(ang) * 6;
+      c.beginPath();
+      c.moveTo(sx, sy);
+      const mx = sx + Math.cos(ang + 0.4) * 9 + Math.sin(seed + b * 7) * 4;
+      const my = sy + Math.sin(ang + 0.4) * 9 + Math.cos(seed + b * 5) * 4;
+      const ex = mx + Math.cos(ang - 0.35) * 8;
+      const ey = my + Math.sin(ang - 0.35) * 8;
+      c.lineTo(mx, my);
+      c.lineTo(ex, ey);
+      c.stroke();
+    }
+    c.shadowBlur = 0;
+    c.restore();
+
+    c.restore();
+  }
+
+  // ZDJ 4: SZCZEGÓŁOWY KAMIKAZE AIRPLANE TOILET (nos samolotu z kokpitem, podwozie, skrzydła, 2 czerwone beczki wybuchowe z obręczami, płonąca spłuczka + dym, szalona twarz!)
+  function drawKamikazePlaneToilet2D(c, x, y, rot, nowSec) {
+    const t = nowSec || 0;
+    c.save(); c.translate(x, y); c.rotate(rot);
+    // Dym i ogień za spłuczką
+    c.fillStyle = 'rgba(30,41,59,0.55)';
+    c.beginPath(); c.arc(-4, -27 - Math.sin(t * 20) * 3, 7, 0, Math.PI * 2); c.arc(3, -32, 5.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#f97316'; c.shadowColor = '#ef4444'; c.shadowBlur = 14;
+    c.beginPath(); c.arc(0, -21, 7.5 + Math.sin(t * 32) * 2.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fde047'; c.beginPath(); c.arc(0, -20, 3.8, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+
+    // Skrzydła samolotu (białe z szarym cieniowaniem)
+    c.fillStyle = '#e2e8f0'; c.strokeStyle = '#475569'; c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(-32, 2); c.lineTo(-10, -6); c.lineTo(10, -6); c.lineTo(32, 2);
+    c.lineTo(30, 7); c.lineTo(-30, 7); c.closePath();
+    c.fill(); c.stroke();
+
+    // 2 wielkie czerwone beczki wybuchowe na skrzydłach z metalowymi obręczami (zdj 4!)
+    for (const side of [-1, 1]) {
+      c.save(); c.translate(side * 19, -1);
+      c.fillStyle = '#7f1d1d'; c.strokeStyle = '#18181b'; c.lineWidth = 1.3;
+      c.beginPath(); c.ellipse(0, 0, 9.2, 8.2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.strokeStyle = '#dc2626'; c.lineWidth = 1.6;
+      c.beginPath(); c.arc(0, 0, 6.2, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#450a0a'; c.beginPath(); c.arc(0, 0, 3.2, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+
+    // Spłuczka i klapa kibla z tyłu (białe ze śrubami)
+    c.fillStyle = '#f1f5f9'; c.strokeStyle = '#64748b'; c.lineWidth = 1.2;
+    c.beginPath(); c.roundRect(-11, -18, 22, 14, 3); c.fill(); c.stroke();
+    c.fillStyle = '#e2e8f0'; c.beginPath(); c.ellipse(0, -11, 9, 10, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+
+    // Muszla kibla + wystający biały nos samolotu z oknami kokpitu i kółkami podwozia (1:1 ze zdj 4!)
+    c.fillStyle = '#f8fafc'; c.strokeStyle = '#475569'; c.lineWidth = 1.3;
+    c.beginPath(); c.roundRect(-11, -6, 22, 15, 5); c.fill(); c.stroke();
+    // Nos samolotu
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.moveTo(-7, 6); c.quadraticCurveTo(0, 23, 7, 6); c.closePath(); c.fill(); c.stroke();
+    // Ciemne okna kokpitu na nosie samolotu
+    c.fillStyle = '#1e293b';
+    c.fillRect(-4.5, 9, 3.5, 3.0); c.fillRect(1.0, 9, 3.5, 3.0);
+    // Kółka podwozia pod nosem
+    c.fillStyle = '#09090b';
+    c.beginPath(); c.arc(-2.2, 18.5, 2.0, 0, Math.PI * 2); c.arc(2.2, 18.5, 2.0, 0, Math.PI * 2); c.fill();
+
+    // Szalona głowa Skibidi w kiblu z pękniętą maską i zębami
+    c.fillStyle = '#d9a07e'; c.strokeStyle = '#451a03'; c.lineWidth = 1.1;
+    c.beginPath(); c.ellipse(0, -6, 6.2, 8.2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#18181b'; c.fillRect(-5.5, -13.5, 11, 3.5); // włosy
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(-2.4, -7.5, 1.7, 0, Math.PI * 2); c.arc(2.4, -7.5, 1.7, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#09090b'; c.beginPath(); c.arc(-2.4, -7.5, 0.7, 0, Math.PI * 2); c.arc(2.4, -7.5, 0.7, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#7f1d1d'; c.fillRect(-3.8, -3.5, 7.6, 3.2);
+    c.fillStyle = '#ffffff'; c.fillRect(-3.2, -3.2, 6.4, 1.4);
+    c.restore();
+  }
+
+  // ZDJ 5: SZCZEGÓŁOWY BUZZSAW TOILET (ciężki stalowy kibel, maska spawalnicza z szybą, wyszczerzone zęby, 2 mechaniczne ramiona z tłokami, 3 ząbkowane piły tarczowe + iskry!)
+  function drawBuzzsawToilet2D(c, x, y, nowSec, missingRightSaw) {
+    const t = nowSec || 0;
+    c.save(); c.translate(x, y + Math.sin(t * 6) * 2.2);
+
+    const drawSawBlade = (bx, by, r, dir) => {
+      c.save(); c.translate(bx, by); c.rotate(t * 18 * dir);
+      c.fillStyle = '#52525b'; c.strokeStyle = '#18181b'; c.lineWidth = 1.4;
+      c.beginPath();
+      const teeth = 14;
+      for (let i = 0; i < teeth; i++) {
+        const a1 = (i / teeth) * Math.PI * 2;
+        const a2 = ((i + 0.45) / teeth) * Math.PI * 2;
+        const x1 = Math.cos(a1) * r, y1 = Math.sin(a1) * r;
+        const x2 = Math.cos(a2) * (r + 3.2), y2 = Math.sin(a2) * (r + 3.2);
+        if (i === 0) c.moveTo(x1, y1); else c.lineTo(x1, y1);
+        c.lineTo(x2, y2);
+      }
+      c.closePath(); c.fill(); c.stroke();
+      // Środek tarczy + otwory wentylacyjne
+      c.fillStyle = '#27272a'; c.beginPath(); c.arc(0, 0, r * 0.42, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#a1a1aa'; c.beginPath(); c.arc(0, 0, r * 0.18, 0, Math.PI * 2); c.fill();
+      c.restore();
+    };
+
+    // Spłuczka z tyłu kibla (ciemna stal)
+    c.fillStyle = '#292524'; c.strokeStyle = '#09090b'; c.lineWidth = 1.5;
+    c.beginPath(); c.roundRect(10, -14, 15, 28, 3); c.fill(); c.stroke();
+
+    // Mechaniczne ramiona z tłokami hydraulicznymi i osłonami pił!
+    // Lewe ramię (prawa strona obrazka — zawsze obecne)
+    c.strokeStyle = '#3f3f46'; c.lineWidth = 5.5; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(15, 4); c.lineTo(26, -2); c.lineTo(35, -14); c.stroke();
+    c.strokeStyle = '#71717a'; c.lineWidth = 2.0;
+    c.beginPath(); c.moveTo(17, 2); c.lineTo(27, -4); c.stroke();
+    // Osłona piły + piła lewa
+    drawSawBlade(39, -18, 12.5, 1);
+    c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+    c.beginPath(); c.roundRect(27, -15, 10, 5, 1.5); c.fill(); c.stroke();
+
+    // Prawe ramię (lewa strona obrazka — dopóki Titan Camera nie wyrwie piły!)
+    c.strokeStyle = '#3f3f46'; c.lineWidth = 5.5;
+    c.beginPath(); c.moveTo(-15, 4); c.lineTo(-27, -4); c.lineTo(-36, -15); c.stroke();
+    if (!missingRightSaw) {
+      drawSawBlade(-40, -19, 12.5, -1);
+      c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-37, -16, 10, 5, 1.5); c.fill(); c.stroke();
+    } else {
+      // Iskry z urwanego ramienia po wyrwaniu piły!
+      c.strokeStyle = '#facc15'; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(-36, -15); c.lineTo(-42, -21); c.moveTo(-36, -15); c.lineTo(-44, -12); c.stroke();
+    }
+
+    // Ciężki pancerny kibel z metalicznym rantem
+    const bg = c.createLinearGradient(-20, 0, 20, 26);
+    bg.addColorStop(0, '#57534e'); bg.addColorStop(0.5, '#292524'); bg.addColorStop(1, '#1c1917');
+    c.fillStyle = bg; c.strokeStyle = '#09090b'; c.lineWidth = 1.6;
+    c.beginPath(); c.roundRect(-21, 1, 42, 24, 6); c.fill(); c.stroke();
+    c.strokeStyle = '#a8a29e'; c.lineWidth = 2.0;
+    c.beginPath(); c.moveTo(-19, 4); c.lineTo(19, 4); c.stroke();
+
+    // 3. Dolna przednia piła zamontowana z przodu kibla (1:1 ze zdj 5!)
+    c.fillStyle = '#27272a'; c.fillRect(-16, 15, 22, 6);
+    drawSawBlade(-20, 18, 8.5, 1);
+
+    // Szyja z żylastym cieniowaniem + szeroki szyderczy uśmiech z zębami (zdj 5!)
+    c.fillStyle = '#a67c52'; c.strokeStyle = '#451a03'; c.lineWidth = 1.2;
+    c.beginPath(); c.roundRect(-7.5, -18, 15, 21, 3); c.fill(); c.stroke();
+    // Usta i zęby pod maską spawalniczą
+    c.fillStyle = '#450a0a'; c.fillRect(-6.5, -14.5, 13, 5.5);
+    c.fillStyle = '#f8fafc'; c.fillRect(-5.8, -14.0, 11.6, 2.4);
+    c.fillStyle = '#e2e8f0'; c.fillRect(-5.2, -11.2, 10.4, 1.8);
+
+    // Maska spawalnicza z bocznymi zawiasami i ciemną szybą (1:1 ze zdj 5!)
+    c.fillStyle = '#292524'; c.strokeStyle = '#09090b'; c.lineWidth = 1.5;
+    c.beginPath(); c.roundRect(-12.5, -34, 25, 20.5, 3); c.fill(); c.stroke();
+    c.fillStyle = '#18181b'; c.strokeStyle = '#57534e'; c.lineWidth = 1.1;
+    c.fillRect(-9.5, -29, 19, 9); c.strokeRect(-9.5, -29, 19, 9);
+    // Boczne zawiasy maski
+    c.fillStyle = '#52525b'; c.fillRect(-14, -27, 2.5, 6); c.fillRect(11.5, -27, 2.5, 6);
+
+    c.restore();
+  }
+
+  // Routing modeli: Injured Duo + ZDJ 6 Nowe Niebieskie Turrety dla ep73_titan_camera (gdy _tcmArmStage >= 2)!
+  if (typeof window.drawV33CustomFullModel === 'function') {
+    const _origV33_49 = window.drawV33CustomFullModel;
+    window.drawV33CustomFullModel = function (c, type, nowSec = 0, recoil = 0, towerObj = null) {
+      if (type === 'st_plunger_cameraman') { drawPlungerCameraman2D(c, nowSec, recoil, towerObj); return; }
+      // Podczas lotu bomb-toiletów (faza 1 cutsceny): Titan Camera kryje się pod tarczą, a Titan Speaker próbuje odlecieć!
+      if (typeof state !== 'undefined' && state._titanDuoCutscene && state._titanDuoCutscene.t < 1.9 && towerObj) {
+        const cs = state._titanDuoCutscene;
+        if (towerObj === cs.tsm) {
+          const flyH = Math.sin((cs.t / 1.85) * Math.PI) * 34;
+          c.save(); c.translate(0, -flyH);
+          const r = _origV33_49.apply(this, arguments);
+          // Ogień z jetpacka przy próbie ucieczki!
+          c.fillStyle = '#f97316'; c.shadowColor = '#ef4444'; c.shadowBlur = 14;
+          c.beginPath(); c.moveTo(-8, 18); c.lineTo(0, 34 + Math.sin(nowSec * 30) * 5); c.lineTo(8, 18); c.closePath(); c.fill();
+          c.shadowBlur = 0; c.restore();
+          return r;
+        }
+        if (towerObj === cs.tcm) {
+          c.save(); c.translate(0, 5); // lekko kuca kryjąc się pod tarczą!
+          const r = _origV33_49.apply(this, arguments);
+          // Wielka niebieska tarcza ochronna nad/przed Titan Camerą!
+          c.strokeStyle = '#38bdf8'; c.fillStyle = 'rgba(56,189,248,0.28)'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 16; c.lineWidth = 3;
+          c.beginPath(); c.arc(0, -4, 30, Math.PI * 1.05, Math.PI * 1.95); c.closePath(); c.fill(); c.stroke();
+          c.shadowBlur = 0; c.restore();
+          return r;
+        }
+      }
+      if (towerObj && towerObj._titanDuoInjured) {
+        if (type === 'st_titan_speaker_2') { drawTitanSpeakerInjured2D(c, nowSec, recoil, towerObj); }
+        else if (type === 'st_titan_camera_2') { drawTitanCameraInjured2D(c, nowSec, recoil, towerObj, !!towerObj._tcmInjHasSaw); }
+        else { return _origV33_49.apply(this, arguments); }
+        // Ognie na obu Tytanach po wybuchu — gasną stopniowo co kilka sekund i znikają po 30s!
+        if ((towerObj._duoFireTimer || 0) > 0) {
+          const rem = towerObj._duoFireTimer;
+          const flameCount = rem > 22 ? 4 : rem > 15 ? 3 : rem > 7.5 ? 2 : 1;
+          const pts = [[-11, -12], [11, -9], [-6, 6], [8, 4]];
+          c.save();
+          for (let f = 0; f < flameCount; f++) {
+            const [fx, fy] = pts[f];
+            const fh = 7 + Math.sin(nowSec * 22 + f * 2.1) * 2.5;
+            c.fillStyle = '#f97316'; c.shadowColor = '#ef4444'; c.shadowBlur = 9;
+            c.beginPath(); c.moveTo(fx - 3.5, fy); c.quadraticCurveTo(fx, fy - fh * 1.5, fx + 3.5, fy); c.closePath(); c.fill();
+            c.fillStyle = '#fde047';
+            c.beginPath(); c.moveTo(fx - 1.8, fy); c.quadraticCurveTo(fx, fy - fh * 0.85, fx + 1.8, fy); c.closePath(); c.fill();
+          }
+          c.shadowBlur = 0; c.restore();
+        }
+        return;
+      }
+      const r = _origV33_49.apply(this, arguments);
+      // ZDJ 6: Nowe 2 niebieskie turrety naramienne dla Titan Camera 2.5 (Ep 73) po ulepszeniu na Acid Cannon!
+      if (type === 'ep73_titan_camera' && towerObj && (towerObj._tcmArmStage || 0) >= 2) {
+        const bob = Math.sin((nowSec || 0) * 4.0) * 1.4;
+        c.save();
+        for (const side of [-1, 1]) {
+          c.save(); c.translate(side * 15, -21 + bob);
+          c.fillStyle = '#18181b'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.3;
+          c.beginPath(); c.roundRect(-5.5, -6, 11, 12, 2.5); c.fill(); c.stroke();
+          c.fillStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 14;
+          c.beginPath(); c.arc(0, -1, 4.2, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#e0f2fe'; c.beginPath(); c.arc(0, -1, 2.0, 0, Math.PI * 2); c.fill();
+          c.shadowBlur = 0;
+          c.restore();
+        }
+        c.restore();
+      }
+      return r;
+    };
+  }
+
+  // =========================================================================
+  // 3. STATYSTYKI (+15% ALL DLA DUO + +5% SPEED OD TITAN SPEAKER INJURED!)
+  // =========================================================================
+  const _origGed49 = getEffectiveDamage;
+  getEffectiveDamage = function (t) {
+    let v = _origGed49.apply(this, arguments);
+    if (!t) return v;
+    if (t._titanDuoInjured) v = Math.round(v * 1.15);
+    // Passive Plunger Cameraman: obok Speakera daje sobie i Speakerowi +20% DMG!
+    if (typeof state !== 'undefined' && Array.isArray(state.towers)) {
+      if (t.type === 'st_plunger_cameraman') {
+        if (state.towers.some(o => o && o !== t && String(o.type || '').includes('speaker') && Math.hypot(o.x - t.x, o.y - t.y) <= 200)) {
+          v = Math.round(v * 1.20);
+        }
+      } else if (String(t.type || '').includes('speaker')) {
+        if (state.towers.some(o => o && o.type === 'st_plunger_cameraman' && Math.hypot(o.x - t.x, o.y - t.y) <= 200)) {
+          v = Math.round(v * 1.20);
+        }
+      }
+    }
+    return v;
+  };
+  const _origGec49 = getEffectiveCooldown;
+  getEffectiveCooldown = function (t) {
+    let v = _origGec49.apply(this, arguments);
+    if (!t) return v;
+    if (t._titanDuoInjured) v *= 0.85;
+    if (typeof state !== 'undefined' && Array.isArray(state.towers)) {
+      const hasSpkAura = state.towers.some(o => o && o.type === 'st_titan_speaker_2' && o._titanDuoInjured && Math.hypot(o.x - t.x, o.y - t.y) <= (o.range || 290));
+      if (hasSpkAura) v *= 0.95; // +5% speed boosta w range Titan Speaker Injured!
+    }
+    return Math.max(0.05, v);
+  };
+  const _origGer49 = getEffectiveRange;
+  getEffectiveRange = function (t) {
+    let v = _origGer49.apply(this, arguments);
+    if (t && t._titanDuoInjured) v = Math.round(v * 1.15);
+    return v;
+  };
+
+  // Dynamiczne nazwy w Inspektorze dla Titan Camera Injured, Titan Speaker Injured & Ep 73 Upgraded Turrets!
+  if (typeof updateInspector === 'function') {
+    const _origUInsp49 = updateInspector;
+    updateInspector = function () {
+      const r = _origUInsp49.apply(this, arguments);
+      const t = state.selectedTower;
+      if (!t) return r;
+      if (t._titanDuoInjured && t.type === 'st_titan_camera_2') {
+        const nm = document.getElementById('insp-name'); if (nm) nm.textContent = 'Titan Camera Injured';
+        const s1 = document.getElementById('skill1-name'); if (s1) s1.textContent = '1. Saw Rush (5s Atak Piłą)';
+        const s2 = document.getElementById('skill2-name'); if (s2) s2.textContent = '2. Turret Blast (1 Kula)';
+        const s3 = document.getElementById('skill3-name'); if (s3) s3.textContent = t._tcmInjCharged ? '3. CORE BLAST (Naładowany TTVM!)' : '3. Kick (Mocny Kopniak)';
+      } else if (t._titanDuoInjured && t.type === 'st_titan_speaker_2') {
+        const nm = document.getElementById('insp-name'); if (nm) nm.textContent = 'Titan Speaker Injured';
+        const s1 = document.getElementById('skill1-name'); if (s1) s1.textContent = '1. Canon Blast';
+        const s2 = document.getElementById('skill2-name'); if (s2) s2.textContent = '2. Core Blast (Czerwony Promień)';
+        const s3 = document.getElementById('skill3-name'); if (s3) s3.textContent = '3. Knife Blast (Nóż na Głośniku)';
+      } else if (t.type === 'ep73_titan_camera' && (t._tcmArmStage || 0) >= 2) {
+        const s1 = document.getElementById('skill1-name'); if (s1) s1.textContent = '1. Upgraded Blue Turrets (40% DMG • Niebieskie Kule)';
+      }
+      return r;
+    };
+  }
+
+  // =========================================================================
+  // 4. OBSŁUGA NOWYCH MOCY (INJURED DUO + EP 73 BLUE TURRETS!)
+  // =========================================================================
+  const _origAct49 = activateHeroSkill;
+  activateHeroSkill = function (tower, slot) {
+    const aliveE = (e) => e && e.hp > 0;
+    const enemies = (typeof state !== 'undefined' && state.enemies) ? state.enemies.filter(aliveE) : [];
+
+    // A) EP 73 TITAN CAMERA — NOWE NIEBIESKIE TURRETY ZASTĘPUJĄ MOC 1 (40% DMG + NIEBIESKA KULKA!)
+    if (tower && tower.type === 'ep73_titan_camera' && (tower._tcmArmStage || 0) >= 2 && slot === 1) {
+      if ((tower.skill1Cd || 0) > 0 || !enemies.length) return;
+      const tgt = enemies.find(e => Math.hypot(e.x - tower.x, e.y - tower.y) <= getEffectiveRange(tower) + 120) || enemies[0];
+      const dmg = getEffectiveDamage(tower);
+      const hitDmg = Math.max(Math.round(dmg * 5.2), Math.round((tgt.maxHp || 2000) * 0.08));
+      for (const e of enemies) {
+        if (Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 135) {
+          damageEnemy(e, hitDmg, tower, { pierce: 1, critText: '🔵 BLUE TURRETS (40%)!', critColor: '#38bdf8' });
+        }
+      }
+      v49Fx().push({ kind: 'orb', x1: tower.x - 15, y1: tower.y - 21, x2: tgt.x, y2: tgt.y, col: '#38bdf8', r: 14, t: 0, dur: 0.35 });
+      v49Fx().push({ kind: 'orb', x1: tower.x + 15, y1: tower.y - 21, x2: tgt.x, y2: tgt.y, col: '#38bdf8', r: 14, t: 0, dur: 0.35 });
+      v49Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 135, col: '#38bdf8', t: 0, dur: 0.45 });
+      tower.skill1Cd = 11.0;
+      try { sfx.playUpgrade(); } catch (e) {}
+      if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+      return;
+    }
+
+    // B) TITAN CAMERA INJURED (3 NOWE MOCE!)
+    if (tower && tower.type === 'st_titan_camera_2' && tower._titanDuoInjured) {
+      const cdKey = 'skill' + slot + 'Cd';
+      if ((tower[cdKey] || 0) > 0 || !enemies.length) return;
+      const dmg = getEffectiveDamage(tower);
+      const tgt = enemies.find(e => Math.hypot(e.x - tower.x, e.y - tower.y) <= getEffectiveRange(tower) + 120) || enemies[0];
+      if (slot === 1) {
+        // Saw Rush (5s piłą!)
+        tower._tcmSawRushTimer = 5.0;
+        tower._tcmSawRushTick = 0;
+        spawnFloatingText(tower.x, tower.y - 46, '⚙️ SAW RUSH (5s PIŁA)!', '#38bdf8', 1.45);
+        tower[cdKey] = 16.0;
+      } else if (slot === 2) {
+        // Turret Blast (1 kula z turreta!)
+        for (const e of enemies) if (Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 130) damageEnemy(e, Math.round(dmg * 6.5), tower, { pierce: 1, critText: '🔵 TURRET BLAST!', critColor: '#38bdf8' });
+        v49Fx().push({ kind: 'orb', x1: tower.x - 14, y1: tower.y - 22, x2: tgt.x, y2: tgt.y, col: '#38bdf8', r: 16, t: 0, dur: 0.36 });
+        tower[cdKey] = 14.0;
+      } else if (slot === 3) {
+        if (tower._tcmInjCharged) {
+          // Naładowany przez Titan TV Mana -> CORE BLAST!
+          for (const e of enemies) if (Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 190) damageEnemy(e, Math.round(dmg * 11.5), tower, { pierce: 1, critText: '⚡ CORE BLAST!', critColor: '#38bdf8' });
+          v49Fx().push({ kind: 'beam', x1: tower.x, y1: tower.y - 4, x2: tgt.x, y2: tgt.y, col: '#38bdf8', w: 22, t: 0, dur: 0.7 });
+          v49Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 190, col: '#a855f7', t: 0, dur: 0.55 });
+        } else {
+          // Kick (mocny kopniak + odepchnięcie!)
+          for (const e of enemies) if (Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 130) {
+            damageEnemy(e, Math.round(dmg * 7.0), tower, { pierce: 1, critText: '🦵 TITAN KICK!', critColor: '#60a5fa' });
+            if (typeof e.wpIndex === 'number' && e.wpIndex > 1) e.wpIndex = Math.max(1, e.wpIndex - 2);
+          }
+          v49Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 130, col: '#60a5fa', t: 0, dur: 0.45 });
+        }
+        tower[cdKey] = 24.0;
+      }
+      try { sfx.playDomain(); } catch (e) {}
+      if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+      return;
+    }
+
+    // C) TITAN SPEAKER INJURED (3 NOWE MOCE!)
+    if (tower && tower.type === 'st_titan_speaker_2' && tower._titanDuoInjured) {
+      const cdKey = 'skill' + slot + 'Cd';
+      if ((tower[cdKey] || 0) > 0 || !enemies.length) return;
+      const dmg = getEffectiveDamage(tower);
+      const tgt = enemies.find(e => Math.hypot(e.x - tower.x, e.y - tower.y) <= getEffectiveRange(tower) + 120) || enemies[0];
+      if (slot === 1) {
+        // Canon Blast
+        for (const e of enemies) if (Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 130) damageEnemy(e, Math.round(dmg * 6.0), tower, { pierce: 1, critText: '🔴 CANON BLAST!', critColor: '#ef4444' });
+        v49Fx().push({ kind: 'orb', x1: tower.x - 16, y1: tower.y, x2: tgt.x, y2: tgt.y, col: '#ef4444', r: 16, t: 0, dur: 0.35 });
+        tower[cdKey] = 12.0;
+      } else if (slot === 2) {
+        // Core Blast (czerwony promień!)
+        for (const e of enemies) if (Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 165) damageEnemy(e, Math.round(dmg * 8.5), tower, { pierce: 1, critText: '🔴 CORE BLAST!', critColor: '#ff1e38' });
+        v49Fx().push({ kind: 'beam', x1: tower.x, y1: tower.y - 4, x2: tgt.x, y2: tgt.y, col: '#ff1e38', w: 18, t: 0, dur: 0.65 });
+        tower[cdKey] = 20.0;
+      } else if (slot === 3) {
+        // Knife Blast (kładzie nóż na głośniku i wystrzeliwuje falą dźwiękową!)
+        for (const e of enemies) if (Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 145) {
+          damageEnemy(e, Math.round(dmg * 9.5), tower, { pierce: 1, critText: '🔪 KNIFE BLAST!', critColor: '#fb7185' });
+          e.stunTimer = Math.max(e.stunTimer || 0, 2.5);
+        }
+        v49Fx().push({ kind: 'ring', x: tower.x, y: tower.y, r: 95, col: '#ef4444', t: 0, dur: 0.35 });
+        v49Fx().push({ kind: 'knife', x1: tower.x, y1: tower.y - 14, x2: tgt.x, y2: tgt.y, t: 0, dur: 0.38 });
+        tower[cdKey] = 22.0;
+      }
+      try { sfx.playDomain(); } catch (e) {}
+      if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+      return;
+    }
+
+    // D) PLUNGER CAMERAMAN (MOC 1: PLUNGER ATTACK, MOC 2: PLUNGER TOSS!)
+    if (tower && tower.type === 'st_plunger_cameraman' && (slot === 1 || slot === 2)) {
+      const sk = HEROES.st_plunger_cameraman && HEROES.st_plunger_cameraman['skill' + slot];
+      const cdKey = 'skill' + slot + 'Cd';
+      if (!sk || (tower.level || 1) < (sk.unlockLvl || 1) || (tower[cdKey] || 0) > 0 || !enemies.length) return;
+      const dmg = getEffectiveDamage(tower);
+      const tgt = enemies.find(e => Math.hypot(e.x - tower.x, e.y - tower.y) <= getEffectiveRange(tower) + 120) || enemies[0];
+      if (slot === 1) {
+        // Plunger Attack
+        for (const e of enemies) {
+          if (Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 130) {
+            damageEnemy(e, Math.round(dmg * 6.5), tower, { pierce: 1, critText: '🪠 PLUNGER ATTACK!', critColor: '#38bdf8' });
+            e.stunTimer = Math.max(e.stunTimer || 0, 2.0);
+          }
+        }
+        v49Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 130, col: '#38bdf8', t: 0, dur: 0.45 });
+        tower[cdKey] = sk.cd;
+      } else {
+        // Plunger Toss (rzuca 4 przepychaczkami!)
+        for (let k = 0; k < 4; k++) {
+          setTimeout(() => {
+            if (!state.running) return;
+            const cur = (state.enemies || []).filter(aliveE)[k % Math.max(1, (state.enemies || []).filter(aliveE).length)];
+            if (cur) {
+              damageEnemy(cur, Math.round(dmg * 3.8), tower, { pierce: 1, critText: '🪠 TOSS!', critColor: '#f43f5e' });
+              cur.slowTimer = Math.max(cur.slowTimer || 0, 4.0);
+              cur.slowFactor = Math.min(cur.slowFactor || 1, 0.70);
+              v49Fx().push({ kind: 'plunger', x1: tower.x, y1: tower.y - 10, x2: cur.x, y2: cur.y, t: 0, dur: 0.36 });
+            }
+          }, k * 140);
+        }
+        tower[cdKey] = sk.cd;
+      }
+      try { sfx.playUpgrade(); } catch (e) {}
+      if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+      return;
+    }
+
+    return _origAct49.apply(this, arguments);
+  };
+
+  // =========================================================================
+  // 5. DETEKCJA TITAN DUO + CUTSCENA + PASSIVE TTVM LASER + SAW RUSH!
+  // =========================================================================
+  const TTVM_IDS = new Set(['st_titan_tv_1', 'st_titan_tv_25', 'ep73_titan_tv_20', 'xmas_titan_tv_man']);
+
+  const _origUpd49 = updateStep;
+  updateStep = function (dt) {
+    _origUpd49.apply(this, arguments);
+    if (!state.running) return;
+    const aliveE = (e) => e && e.hp > 0;
+    const towers = state.towers || [];
+
+    // 0. Bezpiecznik: jeśli cutscena została z poprzedniej gry lub sprzedano wieżę -> zresetuj ją!
+    if (state._titanDuoCutscene) {
+      const cs0 = state._titanDuoCutscene;
+      if (!towers.includes(cs0.tcm) || !towers.includes(cs0.tsm)) {
+        state._titanDuoCutscene = null;
+      }
+    }
+
+    // 1. Wykryj postawienie Titan Camera 2.0 i Titan Speaker 2.0 obok siebie -> odpal cutscenę (lub dołącz nowego Tytana do już aktywnego Duo)!
+    if (!state._titanDuoCutscene) {
+      const allTcm = towers.filter(t => t && t.type === 'st_titan_camera_2');
+      const allTsm = towers.filter(t => t && t.type === 'st_titan_speaker_2');
+      let foundPair = null;
+      for (const c of allTcm) {
+        for (const s of allTsm) {
+          if (Math.hypot(c.x - s.x, c.y - s.y) <= 240 && (!c._titanDuoInjured || !s._titanDuoInjured)) {
+            foundPair = { tcm: c, tsm: s };
+            break;
+          }
+        }
+        if (foundPair) break;
+      }
+      if (foundPair) {
+        state._titanDuoCutscene = {
+          t: 0, dur: 6.8, tcm: foundPair.tcm, tsm: foundPair.tsm,
+          midX: (foundPair.tcm.x + foundPair.tsm.x) / 2, midY: (foundPair.tcm.y + foundPair.tsm.y) / 2,
+          exploded: false, musicStarted: false, sawRipped: false, buzzKilled: false
+        };
+      }
+    }
+
+    // 2. Aktualizacja cutsceny Titan Duo!
+    if (state._titanDuoCutscene) {
+      const cs = state._titanDuoCutscene;
+      cs.t += dt;
+      if (cs.t >= 1.85 && !cs.exploded) {
+        cs.exploded = true;
+        cs.tcm._titanDuoInjured = true;
+        cs.tcm._tcmInjHasSaw = false; // najpierw urwana ręka z kablami (zdj 2!)
+        cs.tcm._duoFireTimer = 30.0;  // ognie gasnące przez 30s!
+        cs.tcm.name = 'Titan Camera Injured';
+        cs.tsm._titanDuoInjured = true;
+        cs.tsm._duoFireTimer = 30.0;  // ognie gasnące przez 30s!
+        cs.tsm.name = 'Titan Speaker Injured';
+        v49Fx().push({ kind: 'ring', x: cs.midX, y: cs.midY, r: 220, col: '#f97316', t: 0, dur: 0.9 });
+        v49Fx().push({ kind: 'ring', x: cs.midX, y: cs.midY, r: 160, col: '#facc15', t: 0, dur: 0.7 });
+      }
+      if (cs.t >= 2.0 && !cs.musicStarted) {
+        cs.musicStarted = true;
+        try {
+          if (typeof sfx !== 'undefined' && typeof sfx.playSpecificTrack === 'function') {
+            sfx.playSpecificTrack('titanduo.mp3');
+          }
+        } catch (e) {}
+      }
+      if (cs.t >= 4.4 && !cs.sawRipped) {
+        cs.sawRipped = true;
+        cs.tcm._tcmInjHasSaw = true; // przyczepia wyrwaną piłę tarczową (zdj 3!)
+        v49Fx().push({ kind: 'ring', x: cs.tcm.x - 14, y: cs.tcm.y, r: 65, col: '#38bdf8', t: 0, dur: 0.45 });
+      }
+      if (cs.t >= 5.5 && !cs.buzzKilled) {
+        cs.buzzKilled = true;
+        v49Fx().push({ kind: 'ring', x: cs.tcm.x - 58, y: cs.tcm.y - 6, r: 110, col: '#ef4444', t: 0, dur: 0.65 });
+      }
+      if (cs.t >= cs.dur) {
+        state._titanDuoCutscene = null;
+        showBanner('🔥 TITAN DUO INJURED AKTYWNY (+15% DO WSZYSTKICH STATÓW & NOWE MOCE)! 🎵 titanduo.mp3');
+        // 0.1% szansy na zdobycie MYTHIC Plunger Cameramana ze zrobienia Titan Duo!
+        const mode = (window.MINIGAMES_V20 && window.MINIGAMES_V20.mode) || null;
+        if (mode !== 'sandbox' && Math.random() < 0.001 && typeof multiverseSave === 'object' && multiverseSave.unlocked) {
+          const isNew = !multiverseSave.unlocked.st_plunger_cameraman;
+          multiverseSave.unlocked.st_plunger_cameraman = true;
+          multiverseSave.stars.st_plunger_cameraman = (multiverseSave.stars.st_plunger_cameraman || 0) + 1;
+          try { localStorage.setItem(V49_PLUNGER_KEY, JSON.stringify({ unlocked: true })); } catch (e) {}
+          if (typeof saveMultiverseData === 'function') saveMultiverseData();
+          if (typeof buildIndexGrid === 'function') buildIndexGrid();
+          if (typeof buildShop === 'function') buildShop();
+          setTimeout(() => showBanner(`🪠✨ 0.1% TITAN DUO DROP: ${isNew ? 'ODBLOKOWANO' : 'TRAFIONO ★+1'} MYTHIC PLUNGER CAMERAMAN!`), 500);
+        }
+        if (typeof updateInspector === 'function') updateInspector();
+      }
+    }
+
+    // 3. Passive Titan Camera Injured (TTVM obok wysyła fioletowy laser -> ładuje M3 na Core Blast!) + Saw Rush 5s!
+    for (const t of towers) {
+      if (t && (t._duoFireTimer || 0) > 0) t._duoFireTimer = Math.max(0, t._duoFireTimer - dt);
+      if (!t || t.type !== 'st_titan_camera_2' || !t._titanDuoInjured) continue;
+      if (!t._tcmInjCharged) {
+        const ttvm = towers.find(o => o && TTVM_IDS.has(o.type) && Math.hypot(o.x - t.x, o.y - t.y) <= 230);
+        if (ttvm) {
+          t._tcmInjCharged = true;
+          v49Fx().push({ kind: 'beam', x1: ttvm.x, y1: ttvm.y - 4, x2: t.x, y2: t.y - 4, col: '#a855f7', w: 14, t: 0, dur: 1.1 });
+          spawnFloatingText(t.x, t.y - 50, '💜 NAŁADOWANO PRZEZ TITAN TV MANA → M3: CORE BLAST!', '#c084fc', 1.5);
+          if (state.selectedTower === t && typeof updateInspector === 'function') updateInspector();
+        }
+      }
+      if ((t._tcmSawRushTimer || 0) > 0) {
+        t._tcmSawRushTimer = Math.max(0, t._tcmSawRushTimer - dt);
+        t._tcmSawRushTick = (t._tcmSawRushTick || 0) - dt;
+        if (t._tcmSawRushTick <= 0) {
+          t._tcmSawRushTick = 0.28;
+          const tgt = (state.enemies || []).find(aliveE);
+          if (tgt) {
+            damageEnemy(tgt, Math.round(getEffectiveDamage(t) * 2.2), t, { pierce: 1, critText: '⚙️ SAW!', critColor: '#38bdf8' });
+            v49Fx().push({ kind: 'beam', x1: t.x - 16, y1: t.y, x2: tgt.x, y2: tgt.y, col: '#38bdf8', w: 6, t: 0, dur: 0.2 });
+          }
+        }
+      }
+    }
+
+    const list = state.v49Fx;
+    if (list && list.length) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        list[i].t += dt;
+        if (list[i].t >= list[i].dur) list.splice(i, 1);
+      }
+    }
+  };
+
+  if (typeof drawEffects === 'function') {
+    const _origDrawFx49 = drawEffects;
+    drawEffects = function () {
+      _origDrawFx49.apply(this, arguments);
+      if (typeof ctx === 'undefined') return;
+      const nowT = (typeof state !== 'undefined' && state.time) ? state.time : 0;
+      const mw = (typeof MAP_W === 'number') ? MAP_W : 960;
+      const mh = (typeof MAP_H === 'number') ? MAP_H : 540;
+      ctx.save();
+
+      // 1. Renderowanie epickiej cutsceny Titan Duo!
+      if (state._titanDuoCutscene) {
+        const cs = state._titanDuoCutscene;
+        // Kinowe czarne pasy góra/dół
+        ctx.fillStyle = 'rgba(0,0,0,0.82)';
+        ctx.fillRect(0, 0, mw, 44);
+        ctx.fillRect(0, mh - 48, mw, 48);
+
+        // Faza 1: 4 Kamikaze Plane Toilety (zdj 4) spadają z góry!
+        if (cs.t < 1.9) {
+          const p = Math.min(1, cs.t / 1.85);
+          for (let k = 0; k < 4; k++) {
+            const sx = cs.midX - 150 + k * 100;
+            const px = sx + (cs.midX - sx) * p * 0.65;
+            const py = -40 + (cs.midY + 40) * p;
+            drawKamikazePlaneToilet2D(ctx, px, py, Math.PI * 0.08 * (k - 1.5), nowT);
+          }
+        }
+        // Faza 2: Błysk wybuchu
+        if (cs.t >= 1.8 && cs.t < 2.6) {
+          const ep = (cs.t - 1.8) / 0.8;
+          ctx.fillStyle = `rgba(251, 146, 60, ${0.75 * (1 - ep)})`;
+          ctx.beginPath(); ctx.arc(cs.midX, cs.midY, 40 + ep * 210, 0, Math.PI * 2); ctx.fill();
+        }
+        // Faza 3 & 4: Buzzsaw Toilet (zdj 5) wlatuje, traci piłę i ginie!
+        if (cs.t >= 2.7 && cs.t < 5.7) {
+          const bp = Math.min(1, (cs.t - 2.7) / 1.2);
+          const bx = -40 + (cs.tcm.x - 58 + 40) * bp;
+          const by = cs.tcm.y - 6;
+          drawBuzzsawToilet2D(ctx, bx, by, nowT, cs.sawRipped);
+          if (cs.t >= 4.0 && cs.t < 4.6) {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(cs.tcm.x - 14, cs.tcm.y); ctx.lineTo(bx - 18, by - 6); ctx.stroke();
+          }
+        }
+
+        const caption = cs.t < 1.85
+          ? '✈️ 4x KAMIKAZE TOILETS ATAKUJĄ TITAN DUO!'
+          : cs.t < 2.8
+            ? '💥 POTĘŻNY WYBUCH! TITAN DUO INJURED! 🎵 titanduo.mp3'
+            : cs.t < 4.4
+              ? '⚙️ BUZZSAW TOILET ATAKUJE — TITAN CAMERA WYRYWA PIŁĘ!'
+              : cs.t < 5.6
+                ? '🔵 TITAN CAMERA PRZYCZEPIA PIŁĘ I ROZCINA BUZZSAW TOILETA!'
+                : '🔥 TITAN DUO INJURED GOTOWY DO WALKI (+15% ALL STATS)!';
+        ctx.fillStyle = '#fde047'; ctx.font = '900 14px Cinzel, serif'; ctx.textAlign = 'center';
+        ctx.fillText(caption, mw / 2, mh - 18);
+      }
+
+      // 2. Efekty v49 (kule, lasery, nóż z Knife Blast)
+      for (const f of (state.v49Fx || [])) {
+        const p = Math.min(1, f.t / Math.max(0.01, f.dur));
+        const inv = 1 - p;
+        ctx.globalAlpha = inv;
+        if (f.kind === 'beam') {
+          ctx.strokeStyle = f.col; ctx.lineWidth = f.w || 10;
+          ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+        } else if (f.kind === 'ring') {
+          ctx.strokeStyle = f.col; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(f.x, f.y, 12 + p * f.r, 0, Math.PI * 2); ctx.stroke();
+        } else if (f.kind === 'orb') {
+          const ox = f.x1 + (f.x2 - f.x1) * p, oy = f.y1 + (f.y2 - f.y1) * p;
+          ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(ox, oy, f.r || 12, 0, Math.PI * 2); ctx.fill();
+        } else if (f.kind === 'knife') {
+          const kx = f.x1 + (f.x2 - f.x1) * p, ky = f.y1 + (f.y2 - f.y1) * p;
+          ctx.globalAlpha = 1; ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.fillText('🔪', kx, ky);
+        } else if (f.kind === 'plunger') {
+          const px = f.x1 + (f.x2 - f.x1) * p, py = f.y1 + (f.y2 - f.y1) * p - Math.sin(p * Math.PI) * 28;
+          ctx.globalAlpha = 1; ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.fillText('🪠', px, py);
+        }
+      }
+      ctx.restore();
+    };
+  }
+
+  console.log('%c🔇🔥 DELTA PATCH v49.3: TURN OFF SOUNDS (SFX ONLY), TITAN DUO INJURED CUTSCENA + titanduo.mp3 & EP 73 BLUE TURRETS!', 'color:#38bdf8;font-weight:bold;');
+})();
+</script>
+<!-- TITAN_DUO_SETTINGS_V49_END -->
+<!-- PLUNGER_LEVELS_V50_START -->
+<script id="plunger-levels-v50">
+(function () {
+  // =========================================================================
+  // DELTA PATCH v50 (OD WERSJI v49.3 — ZERO DUPLIKATÓW!):
+  // 1. PLUNGER CAMERAMAN: ANIMACJE ATAKU + WIĘKSZY MODEL W INDEXIE/EQ!
+  // 2. SYSTEM POZIOMÓW (CHAR LVL 1–3) W EQ I INDEXIE (INTEGRACJA Z CHAR XP v47!):
+  //    - LVL 1: Klasyczny Plunger Cameraman (+20% DMG obok Speakera • 6 500 DPS)
+  //    - LVL 2 (ZDJ 1 & 2): Słuchawki, camera lens, poszarpane ubrania, jetpack, przepychaczka z kolcami,
+  //      ręka z kolcami i Hacking Device! (+25% DMG obok Speakera • 9 500 DPS)
+  //      M1: Plunger Toss (kolce) • M2: Spike Punch • M3: Hacking Device (20s -> Hacking Disease -5% HP/5s)
+  //    - LVL 3 MAX (ZDJ 3 — GLITCH PLUNGER OP!): W Glitch Toiletcie z 4 pajęczymi nogami, pancerzem i 4 przepychaczkami!
+  //      Passive: +30% DMG sobie i Speakerowi + co 60s mega szybki przelot z bazy (piercing DMG) i spokojny powrót!
+  //      M1: Glitch Shoot (10 przepychaczek) • M2: Glitch Rush (10x ciosów z każdej strony) • M3: Glitch Charge (80% HP zwykłym / 80% DMG bossom!)
+  // =========================================================================
+  const V47_KEY = 'jjk_fnaf_v47_char_levels';
+  const PLUNGER_REQS = [0, 450, 2400]; // LVL 1, LVL 2, LVL 3 MAX
+
+  let _plungerMemSelLvl = null;
+  function readV47Store() {
+    let data = { xp: {}, selLvl: {} };
+    try {
+      const raw = localStorage.getItem(V47_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        data = { xp: p.xp || {}, selLvl: p.selLvl || {} };
+      }
+    } catch (e) {}
+    if (_plungerMemSelLvl !== null) data.selLvl.st_plunger_cameraman = _plungerMemSelLvl;
+    return data;
+  }
+  function writeV47Store(data) {
+    if (data && data.selLvl && typeof data.selLvl.st_plunger_cameraman === 'number') {
+      _plungerMemSelLvl = data.selLvl.st_plunger_cameraman;
+    }
+    try { localStorage.setItem(V47_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+
+  function getPlungerUnlockedLvl() {
+    if (window.__adminCheatActiveV31) return 3;
+    const st = readV47Store();
+    const xp = Math.max(0, Math.floor(st.xp.st_plunger_cameraman || 0));
+    if (xp >= PLUNGER_REQS[2]) return 3;
+    if (xp >= PLUNGER_REQS[1]) return 2;
+    return 1;
+  }
+  function getPlungerActiveLvl() {
+    const maxUnl = getPlungerUnlockedLvl();
+    const st = readV47Store();
+    const sel = st.selLvl.st_plunger_cameraman;
+    if (typeof sel === 'number' && sel >= 1 && sel <= maxUnl) return sel;
+    return maxUnl;
+  }
+  function addPlungerXp(amt) {
+    if (amt <= 0) return;
+    const prev = getPlungerUnlockedLvl();
+    const st = readV47Store();
+    st.xp.st_plunger_cameraman = Math.min(99999, Math.floor(st.xp.st_plunger_cameraman || 0) + amt);
+    writeV47Store(st);
+    const nowLv = getPlungerUnlockedLvl();
+    if (nowLv > prev) {
+      st.selLvl.st_plunger_cameraman = nowLv;
+      writeV47Store(st);
+      showBanner(`⬆️ LEVEL UP! Plunger Cameraman awansował na CHAR LVL ${nowLv}/3 (${nowLv === 3 ? 'GLITCH PLUNGER OP!' : 'SPIKED + HACKING!'})`);
+      try { sfx.playDomain(); } catch (e) {}
+    }
+    syncPlungerHeroDef();
+  }
+
+  function syncPlungerHeroDef() {
+    if (typeof HEROES !== 'object' || !HEROES.st_plunger_cameraman) return;
+    const h = HEROES.st_plunger_cameraman;
+    const lv = getPlungerActiveLvl();
+    if (lv === 1) {
+      h.name = 'Plunger Cameraman';
+      h.technique = 'CHAR LVL 1/3 • Passive: Obok Speakera +20% DMG (sobie i jemu) • Plunger Attack • Plunger Toss';
+      h.skill1 = { name: '1. Plunger Attack', cd: 10, unlockLvl: 1, desc: 'Atak obiema przepychaczkami (AoE + stun)!' };
+      h.skill2 = { name: '2. Plunger Toss', cd: 16, unlockLvl: 2, desc: 'Rzuca 4 przepychaczkami!' };
+      delete h.skill3;
+    } else if (lv === 2) {
+      h.name = 'Plunger Cameraman (Spiked LVL 2)';
+      h.technique = 'CHAR LVL 2/3 • Passive: Obok Speakera +25% DMG • Plunger Toss (Kolce) • Spike Punch • Hacking Device (5s • -5% HP)';
+      h.skill1 = { name: '1. Plunger Toss (Przepychaczka z Kolcami)', cd: 11, unlockLvl: 1, desc: 'Rzuca przepychaczką z kolcami zadając krwawiący DMG!' };
+      h.skill2 = { name: '2. Spike Punch (Pięść z Kolcami)', cd: 14, unlockLvl: 2, desc: 'Potężny cios pięścią z kolcami!' };
+      h.skill3 = { name: '3. Hacking Device (5s • -5% HP)', cd: 30, unlockLvl: 3, desc: 'Używa Hacking Device przez 5s — nakłada Hacking Disease (-5% HP przez 5s)!' };
+    } else {
+      h.name = 'Glitch Plunger (LVL 3 OP)';
+      h.technique = 'CHAR LVL 3/3 MAX (OP) • Passive: +30% DMG (sobie & Speaker) + Co 60s mega szybki przelot z bazy (Piercing DMG)! • Glitch Shoot (10x) • Glitch Rush (10x) • Glitch Charge (80% HP / 80% DMG Boss)';
+      h.skill1 = { name: '1. Glitch Shoot (10 Przepychaczek)', cd: 12, unlockLvl: 1, desc: 'Wystrzeliwuje salwę 10 glitched przepychaczek!' };
+      h.skill2 = { name: '2. Glitch Rush (10x Szarża ze Wszystkich Stron)', cd: 18, unlockLvl: 2, desc: 'Szarżuje z prędkością glitcha, uderzając wrogów 10 razy z każdej strony!' };
+      h.skill3 = { name: '3. Glitch Charge (80% HP / 80% DMG Boss)', cd: 35, unlockLvl: 3, desc: 'Ładuje glitch-energię: zabiera 80% HP zwykłym wrogom, a bossom zadaje 80% DMG!' };
+    }
+  }
+  syncPlungerHeroDef();
+
+  const v50Fx = () => (state.v50Fx || (state.v50Fx = []));
+
+  function drawLimb50(c, x, y, l1, a1, l2, a2, c1, c2, w1, w2) {
+    const jx = x + Math.sin(a1) * l1, jy = y + Math.cos(a1) * l1;
+    const hx = jx + Math.sin(a1 + a2) * l2, hy = jy + Math.cos(a1 + a2) * l2;
+    c.save(); c.lineCap = 'round';
+    c.strokeStyle = c1; c.lineWidth = w1; c.beginPath(); c.moveTo(x, y); c.lineTo(jx, jy); c.stroke();
+    c.strokeStyle = c2; c.lineWidth = w2; c.beginPath(); c.moveTo(jx, jy); c.lineTo(hx, hy); c.stroke();
+    c.restore();
+    return { jx, jy, hx, hy };
+  }
+
+  // =========================================================================
+  // 1. MODELE 2D PLUNGER CAMERAMAN LVL 1 / LVL 2 (ZDJ 1 & 2) / LVL 3 GLITCH (ZDJ 3)
+  //    + ANIMACJE ATAKU (SWING PRZEPYCHACZEK, SPIKE PUNCH, GLITCH VIBRATION!)
+  // =========================================================================
+  function getTowerPlungerLvl(towerObj) {
+    if (towerObj && typeof towerObj._lockedCharLvl === 'number') return towerObj._lockedCharLvl;
+    return getPlungerActiveLvl();
+  }
+
+  function drawPlungerLeveled2D(c, nowSec = 0, recoil = 0, towerObj = null) {
+    const t = nowSec || 0;
+    const rec = recoil || 0;
+    const lv = getTowerPlungerLvl(towerObj);
+    const atkSwing = rec > 0.05 ? Math.sin(rec * Math.PI) * 1.15 : 0;
+    const bob = Math.sin(t * 4.6) * 1.5;
+    const sw = Math.sin(t * 3.2) * 0.12;
+    // Powiększenie w Indexie/EQ (gdy towerObj == null), żeby był wyraźnie większy!
+    const previewBoost = towerObj ? 1.0 : 1.24;
+
+    c.save();
+    c.scale(previewBoost, previewBoost);
+
+    // --- LVL 3 MAX: GLITCH PLUNGER (ZDJ 3: W GLITCH TOILETCIE Z 4 PAJĘCZYMI NOGAMI, PANCERZEM I 4 PRZEPYCHACZKAMI!) ---
+    if (lv === 3) {
+      const gx = (Math.sin(t * 45) > 0.7 ? (Math.random() - 0.5) * 3.5 : 0);
+      const gy = (Math.cos(t * 38) > 0.75 ? (Math.random() - 0.5) * 2.5 : 0);
+      c.translate(gx, gy + bob * 0.8);
+      // Poświata glitcha
+      c.fillStyle = 'rgba(56,189,248,0.18)';
+      c.beginPath(); c.ellipse(0, 18, 22, 7, 0, 0, Math.PI * 2); c.fill();
+
+      // 4 mechaniczne pajęcze nogi wystające z Glitch Toileta (zdj 3!)
+      c.strokeStyle = '#52525b'; c.lineWidth = 3.2; c.lineCap = 'round';
+      const legW = Math.sin(t * 10) * 2.5;
+      [[-12, 4, -24, 14, -27, 24 + legW], [12, 4, 24, 14, 27, 24 - legW],
+       [-8, 8, -16, 17, -14, 26 - legW], [8, 8, 16, 17, 14, 26 + legW]].forEach(([x1, y1, x2, y2, x3, y3]) => {
+        c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x3, y3); c.stroke();
+      });
+
+      // 2 czerwone przepychaczki u góry na spłuczce (zdj 3!)
+      for (const sx of [-5.5, 5.5]) {
+        c.fillStyle = '#7f1d1d'; c.strokeStyle = '#18181b'; c.lineWidth = 1.0;
+        c.beginPath(); c.arc(sx, -18, 4.4, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
+      }
+      // Szaro-niebieska spłuczka z kratką wentylacyjną z tyłu (zdj 3!)
+      c.fillStyle = '#475569'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.3;
+      c.beginPath(); c.roundRect(-12, -17, 24, 16, 2.5); c.fill(); c.stroke();
+      c.fillStyle = '#1e293b'; c.fillRect(-9, -14, 18, 6);
+
+      // 2 wielkie przepychaczki po bokach na ramionach (zdj 3 — ruszają się przy ataku!)
+      for (const side of [-1, 1]) {
+        c.save(); c.translate(side * 16, -6 - atkSwing * 5); c.rotate(side * (0.25 - atkSwing * 0.35));
+        c.fillStyle = '#27272a'; c.fillRect(-2, -2, side * 8, 4);
+        c.fillStyle = '#7f1d1d'; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+        c.beginPath(); c.arc(side * 7, 0, 6.2, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#450a0a'; c.beginPath(); c.arc(side * 7, 0, 3.0, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
+
+      // Muszla Glitch Toileta + 3 ciemne płyty pancerne z przodu (zdj 3!)
+      c.fillStyle = '#334155'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.4;
+      c.beginPath(); c.ellipse(0, 4, 14, 8, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#18181b'; c.strokeStyle = '#52525b'; c.lineWidth = 1.1;
+      c.fillRect(-13, 4, 7, 16); c.strokeRect(-13, 4, 7, 16);
+      c.fillRect(-4, 6, 8, 17);  c.strokeRect(-4, 6, 8, 17);
+      c.fillRect(6, 4, 7, 16);   c.strokeRect(6, 4, 7, 16);
+
+      // Plunger Cameraman siedzący w Glitch Toiletcie (czarny garnitur + głowa kamery z niebieskim obiektywem!)
+      c.fillStyle = '#18181b'; c.beginPath(); c.roundRect(-8, -7, 16, 11, 2.5); c.fill();
+      c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-6.5, -14.5, 13, 9, 2); c.fill(); c.stroke();
+      c.fillStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 12;
+      c.beginPath(); c.arc(0, -8.5, 3.3, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#e0f2fe'; c.beginPath(); c.arc(0, -8.5, 1.5, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+
+      // Linie glitcha wokół Glitch Plungera
+      c.strokeStyle = '#38bdf8'; c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(-22, -10 + Math.sin(t * 25) * 8); c.lineTo(-14, -10 + Math.sin(t * 25) * 8);
+      c.moveTo(15, 2 + Math.cos(t * 22) * 8); c.lineTo(24, 2 + Math.cos(t * 22) * 8); c.stroke();
+      c.restore();
+      return;
+    }
+
+    // --- LVL 1 & LVL 2 (ZDJ 1 & 2: słuchawki, camera lens, poszarpane ubrania, jetpack, przepychaczka z kolcami + ręka z kolcami + hacking device!) ---
+    c.fillStyle = 'rgba(0,0,0,0.42)'; c.beginPath(); c.ellipse(0, 26, 13, 4.0, 0, 0, Math.PI * 2); c.fill();
+
+    if (lv === 2) {
+      // Jetpack na plecach (LVL 2!)
+      c.fillStyle = '#3f3f46'; c.strokeStyle = '#09090b'; c.lineWidth = 1.1;
+      c.fillRect(-12, -11 + bob, 4.5, 14); c.strokeRect(-12, -11 + bob, 4.5, 14);
+      c.fillRect(7.5, -11 + bob, 4.5, 14); c.strokeRect(7.5, -11 + bob, 4.5, 14);
+    } else {
+      // 2 przepychaczki zza pleców (LVL 1)
+      for (const side of [-1, 1]) {
+        c.save(); c.translate(side * 10, -11 + bob); c.rotate(side * 0.52);
+        c.fillStyle = '#78350f'; c.fillRect(-1.4, -2, 2.8, 13);
+        c.fillStyle = '#7f1d1d'; c.beginPath(); c.arc(0, -4.5, 5.2, Math.PI, 0); c.closePath(); c.fill();
+        c.restore();
+      }
+    }
+
+    // Poły płaszcza (na LVL 2 poszarpane z zębami jak na zdj 1 & 2!)
+    c.fillStyle = '#09090b'; c.strokeStyle = '#27272a'; c.lineWidth = 1.1;
+    c.beginPath();
+    c.moveTo(-9, 2 + bob * 0.4);
+    if (lv === 2) {
+      c.lineTo(-13, 18 + bob * 0.3); c.lineTo(-7, 13 + bob * 0.3); c.lineTo(-2, 19 + bob * 0.3);
+      c.lineTo(4, 13 + bob * 0.3); c.lineTo(12, 18 + bob * 0.3);
+    } else {
+      c.lineTo(-12, 18 + bob * 0.3); c.lineTo(12, 18 + bob * 0.3);
+    }
+    c.lineTo(9, 2 + bob * 0.4); c.closePath(); c.fill(); c.stroke();
+
+    // Ruchome nogi (na LVL 2 z rozdarciem na kolanie jak na zdj 2!)
+    drawLimb50(c, -4.2, 8 + bob * 0.3, 8.5, -0.08 + sw * 0.6, 8.5, 0.08, '#27272a', '#09090b', 5.0, 4.6);
+    drawLimb50(c,  4.2, 8 + bob * 0.3, 8.5,  0.08 - sw * 0.6, 8.5, -0.08, '#27272a', '#09090b', 5.0, 4.6);
+
+    c.translate(0, bob);
+    // Korpus + poszarpana marynarka
+    c.fillStyle = '#18181b'; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+    c.beginPath(); c.roundRect(-9.5, -9.5, 19, 20, 3); c.fill(); c.stroke();
+    c.fillStyle = '#3f3f46'; c.fillRect(-4.0, -8.5, 8.0, 14);
+    c.fillStyle = '#09090b'; c.fillRect(-1.2, -8.0, 2.4, 11);
+
+    // ANIMOWANE RĘCE PODCZAS ATAKU!
+    const aL = drawLimb50(c, -9.5, -6.5, 7.8, -0.28 - sw - atkSwing * 0.9, 7.5, 0.25 - atkSwing * 0.5, '#18181b', '#09090b', 4.6, 4.2);
+    const aR = drawLimb50(c,  9.5, -6.5, 7.8,  0.28 + sw + atkSwing * 0.9, 7.5, -0.25 + atkSwing * 0.5, '#18181b', '#09090b', 4.6, 4.2);
+
+    if (lv === 2) {
+      // RĘKA Z KOLCAMI (lewa pięść z kolcami!)
+      c.fillStyle = '#18181b'; c.beginPath(); c.arc(aL.hx, aL.hy, 3.0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#e2e8f0';
+      c.beginPath(); c.moveTo(aL.hx - 3, aL.hy - 1); c.lineTo(aL.hx - 7, aL.hy - 3); c.lineTo(aL.hx - 2, aL.hy + 2); c.closePath(); c.fill();
+      // PRZEPYCHACZKA Z KOLCAMI W PRAWEJ RĘCE (machająca przy ataku — zdj 2!)
+      c.save(); c.translate(aR.hx, aR.hy); c.rotate(-0.6 - atkSwing * 1.1);
+      c.fillStyle = '#78350f'; c.fillRect(-1.6, -12, 3.2, 20);
+      c.fillStyle = '#7f1d1d'; c.strokeStyle = '#18181b'; c.lineWidth = 1.0;
+      c.beginPath(); c.arc(0, -14, 5.2, 0, Math.PI * 2); c.fill(); c.stroke();
+      // Kolce na przepychaczce!
+      c.fillStyle = '#e2e8f0';
+      for (const ang of [-2.4, -1.57, -0.7]) {
+        c.beginPath(); c.moveTo(Math.cos(ang) * 4.5, -14 + Math.sin(ang) * 4.5);
+        c.lineTo(Math.cos(ang) * 8.5, -14 + Math.sin(ang) * 8.5);
+        c.lineTo(Math.cos(ang + 0.35) * 4.5, -14 + Math.sin(ang + 0.35) * 4.5); c.closePath(); c.fill();
+      }
+      c.restore();
+      // Hacking Device przy pasku (świeci na zielono gdy aktywne!)
+      const hackOn = !!(towerObj && (towerObj._plungerHackTimer || 0) > 0);
+      c.fillStyle = hackOn ? '#22c55e' : '#1e293b';
+      if (hackOn) { c.shadowColor = '#22c55e'; c.shadowBlur = 10; }
+      c.fillRect(-6, 4, 5.5, 4); c.shadowBlur = 0;
+    } else {
+      // LVL 1: animowane przepychaczki w dłoniach podczas ataku!
+      if (atkSwing > 0.08) {
+        c.save(); c.translate(aR.hx, aR.hy); c.rotate(-0.5 - atkSwing);
+        c.fillStyle = '#78350f'; c.fillRect(-1.5, -10, 3, 14);
+        c.fillStyle = '#7f1d1d'; c.beginPath(); c.arc(0, -11, 4.5, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
+      c.fillStyle = '#09090b'; c.beginPath(); c.arc(aL.hx, aL.hy, 2.5, 0, Math.PI * 2); c.arc(aR.hx, aR.hy, 2.5, 0, Math.PI * 2); c.fill();
+    }
+
+    // Głowa kamery CCTV + SŁUCHAWKI i CAMERA LENS na LVL 2 (zdj 1!)
+    c.save(); c.translate(0, -15.5);
+    if (lv === 2) {
+      c.strokeStyle = '#18181b'; c.lineWidth = 2.3; c.beginPath(); c.arc(0, -1, 8.6, Math.PI, 0); c.stroke();
+      c.fillStyle = '#27272a'; c.fillRect(-10, -4, 3.2, 6.8); c.fillRect(6.8, -4, 3.2, 6.8);
+    }
+    c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.3;
+    c.beginPath(); c.roundRect(-6.8, -5.8, 13.6, 9.8, 2); c.fill(); c.stroke();
+    c.fillStyle = '#09090b'; c.fillRect(-4.6, -4.2, 9.2, 5.2);
+    c.fillStyle = '#38bdf8'; c.shadowColor = '#0ea5e9'; c.shadowBlur = 11;
+    c.beginPath(); c.arc(0, 3.2, 3.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#e0f2fe'; c.beginPath(); c.arc(0, 3.2, 1.5, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+    c.restore();
+    c.restore();
+  }
+  window.drawPlungerCameraman2D = drawPlungerLeveled2D;
+
+  // Podmiana w drawV33CustomFullModel & drawHeroPortrait (większy w Indexie!)
+  if (typeof window.drawV33CustomFullModel === 'function') {
+    const _origV33_50 = window.drawV33CustomFullModel;
+    window.drawV33CustomFullModel = function (c, type, nowSec = 0, recoil = 0, towerObj = null) {
+      if (type === 'st_plunger_cameraman') { drawPlungerLeveled2D(c, nowSec, recoil, towerObj); return; }
+      return _origV33_50.apply(this, arguments);
+    };
+  }
+  if (typeof drawHeroPortrait === 'function') {
+    const _origPort50 = drawHeroPortrait;
+    drawHeroPortrait = function (c, type, level, withRing) {
+      if (type === 'st_plunger_cameraman') {
+        const ring = withRing === undefined ? true : withRing;
+        c.save();
+        if (ring) {
+          c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = getPlungerActiveLvl() === 3 ? '#38bdf8' : '#f43f5e'; c.lineWidth = 2.4; c.stroke();
+        }
+        c.beginPath(); c.arc(0, 0, 19.5, 0, Math.PI * 2); c.clip();
+        c.translate(0, 7.5); c.scale(0.84, 0.84);
+        drawPlungerLeveled2D(c, (typeof state !== 'undefined' && state.time) ? state.time : (performance.now() * 0.001), 0, {});
+        c.restore();
+        return;
+      }
+      return _origPort50.apply(this, arguments);
+    };
+  }
+
+  // =========================================================================
+  // 2. STATYSTYKI (LVL 2 +25% DMG, LVL 3 +30% DMG SOBIE I SPEAKEROWI + OP DPS!)
+  // =========================================================================
+  const _origGed50 = getEffectiveDamage;
+  getEffectiveDamage = function (t) {
+    let v = _origGed50.apply(this, arguments);
+    if (!t) return v;
+    const lv = getTowerPlungerLvl(t);
+    if (t.type === 'st_plunger_cameraman') {
+      if (lv === 2) v = Math.round(v * 1.45);
+      else if (lv === 3) v = Math.round(v * 2.40);
+      if (typeof state !== 'undefined' && Array.isArray(state.towers) && state.towers.some(o => o && o !== t && String(o.type || '').includes('speaker') && Math.hypot(o.x - t.x, o.y - t.y) <= 210)) {
+        // v49 dało już 1.20x -> dociągamy do 1.25x (LVL 2) lub 1.30x (LVL 3)!
+        if (lv === 2) v = Math.round(v * (1.25 / 1.20));
+        else if (lv === 3) v = Math.round(v * (1.30 / 1.20));
+      }
+    } else if (String(t.type || '').includes('speaker') && lv >= 2 && typeof state !== 'undefined' && Array.isArray(state.towers)) {
+      if (state.towers.some(o => o && o.type === 'st_plunger_cameraman' && Math.hypot(o.x - t.x, o.y - t.y) <= 210)) {
+        if (lv === 2) v = Math.round(v * (1.25 / 1.20));
+        else if (lv === 3) v = Math.round(v * (1.30 / 1.20));
+      }
+    }
+    return v;
+  };
+
+  // =========================================================================
+  // 3. OBSŁUGA MOCY PLUNGER CAMERAMAN LVL 2 & LVL 3 (GLITCH PLUNGER!)
+  // =========================================================================
+  const _origAct50 = activateHeroSkill;
+  activateHeroSkill = function (tower, slot) {
+    if (tower && tower.type === 'st_plunger_cameraman') {
+      const lv = getTowerPlungerLvl(tower);
+      if (lv === 1) return _origAct50.apply(this, arguments);
+      const sk = HEROES.st_plunger_cameraman && HEROES.st_plunger_cameraman['skill' + slot];
+      const cdKey = 'skill' + slot + 'Cd';
+      if (!sk || (tower.level || 1) < (sk.unlockLvl || 1) || (tower[cdKey] || 0) > 0) return;
+
+      const aliveE = (e) => e && e.hp > 0;
+      const enemies = (state.enemies || []).filter(aliveE);
+      if (!enemies.length) return;
+      const dmg = getEffectiveDamage(tower);
+      const tgt = enemies.find(e => Math.hypot(e.x - tower.x, e.y - tower.y) <= getEffectiveRange(tower) + 140) || enemies[0];
+
+      if (lv === 2) {
+        if (slot === 1) {
+          // 1. Plunger Toss (1 przepychaczka z kolcami!)
+          damageEnemy(tgt, Math.round(dmg * 7.5), tower, { pierce: 1, critText: '🪠 SPIKED TOSS!', critColor: '#f43f5e' });
+          v50Fx().push({ kind: 'plunger', x1: tower.x, y1: tower.y - 8, x2: tgt.x, y2: tgt.y, t: 0, dur: 0.35 });
+        } else if (slot === 2) {
+          // 2. Spike Punch (pięść z kolcami!)
+          for (const e of enemies) if (Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 135) {
+            damageEnemy(e, Math.round(dmg * 8.5), tower, { pierce: 1, critText: '🥊 SPIKE PUNCH!', critColor: '#38bdf8' });
+            e.stunTimer = Math.max(e.stunTimer || 0, 2.2);
+          }
+          v50Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 135, col: '#38bdf8', t: 0, dur: 0.45 });
+        } else if (slot === 3) {
+          // 3. Hacking Device (20s używania -> nakłada Hacking Disease: -5% HP przez 5s!)
+          tower._plungerHackTimer = 5.0;
+          tower._plungerHackTick = 0;
+          spawnFloatingText(tower.x, tower.y - 46, '💻 HACKING DEVICE (5s • -5% HP)!', '#22c55e', 1.45);
+        }
+      } else if (lv === 3) {
+        if (slot === 1) {
+          // 1. Glitch Shoot (10 przepychaczek!)
+          for (let k = 0; k < 10; k++) {
+            setTimeout(() => {
+              if (!state.running) return;
+              const curList = (state.enemies || []).filter(aliveE);
+              const cur = curList[k % Math.max(1, curList.length)];
+              if (cur) {
+                damageEnemy(cur, Math.round(dmg * 4.2), tower, { pierce: 1, critText: '🪠⚡', critColor: '#38bdf8' });
+                v50Fx().push({ kind: 'plunger', x1: tower.x, y1: tower.y - 10, x2: cur.x, y2: cur.y, t: 0, dur: 0.26 });
+              }
+            }, k * 90);
+          }
+        } else if (slot === 2) {
+          // 2. Glitch Rush: SAMA POSTAĆ GLITCH PLUNGERA rushuje przez wrogów 10x z każdej strony i wraca na miejsce!
+          if (!tower._glitchRushOrig) tower._glitchRushOrig = { x: tower.x, y: tower.y };
+          tower._glitchRush = { hitsLeft: 10, tick: 0, dmg, idx: 0 };
+          spawnFloatingText(tower.x, tower.y - 48, '⚡ GLITCH RUSH (10x SZARŻA POSTACI)!', '#38bdf8', 1.5);
+        } else if (slot === 3) {
+          // 3. Glitch Charge: 80% HP zwykłym wrogom, a bossom 80% DMG (nie ich HP)!
+          spawnFloatingText(tower.x, tower.y - 52, '⚡ GLITCH CHARGE (80% HP / 80% DMG BOSS)!', '#a855f7', 1.55);
+          for (const e of enemies) {
+            const isBoss = !!e.isBoss || String(e.type || '').includes('boss');
+            const hit = isBoss ? Math.round(dmg * 14.0 * 0.80) : Math.round((e.maxHp || e.hp) * 0.80);
+            damageEnemy(e, hit, tower, { pierce: 1, critText: isBoss ? '⚡ BOSS 80% DMG!' : '⚡ -80% HP!', critColor: '#c084fc' });
+          }
+          v50Fx().push({ kind: 'ring', x: tower.x, y: tower.y, r: 460, col: '#a855f7', t: 0, dur: 0.7 });
+        }
+      }
+
+      tower[cdKey] = sk.cd;
+      try { sfx.playDomain(); } catch (e) {}
+      if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+      return;
+    }
+    return _origAct50.apply(this, arguments);
+  };
+
+  // =========================================================================
+  // 4. UPDATE LOOP: HACKING DEVICE (20s) + HACKING DISEASE (-5% HP/5s) + LVL 3 PRZELOT CO 60s + CHAR XP!
+  // =========================================================================
+  const _origUpd50 = updateStep;
+  updateStep = function (dt) {
+    const prevWave = (typeof state !== 'undefined' && state) ? (state.wave || 0) : 0;
+    const prevActive = (typeof state !== 'undefined' && state) ? !!state.waveActive : false;
+    _origUpd50.apply(this, arguments);
+    if (!state.running) return;
+    const aliveE = (e) => e && e.hp > 0;
+
+    // XP za Endless co 5 fal dla Plunger Cameramana (+15 XP)
+    const isEndless = state.diff && state.diff.id === 'endless';
+    if (isEndless && prevActive && !state.waveActive && prevWave > 0 && prevWave % 5 === 0 && state._v50LastXpW !== prevWave) {
+      state._v50LastXpW = prevWave;
+      const used = (multiverseSave.equipped || []).includes('st_plunger_cameraman') || (state.towers || []).some(t => t && t.type === 'st_plunger_cameraman');
+      if (used) addPlungerXp(15);
+    }
+
+    // Hacking Disease na wrogach (-5% HP przez 5s = 1% maxHP co 1s!)
+    for (const e of (state.enemies || [])) {
+      if (!aliveE(e) || !((e._hackDiseaseTimer || 0) > 0)) continue;
+      e._hackDiseaseTimer = Math.max(0, e._hackDiseaseTimer - dt);
+      e._hackDiseaseTick = (e._hackDiseaseTick || 0) - dt;
+      if (e._hackDiseaseTick <= 0) {
+        e._hackDiseaseTick = 1.0;
+        const pctDmg = Math.max(100, Math.round((e.maxHp || 1000) * 0.01));
+        damageEnemy(e, pctDmg, e._hackDiseaseTower, { pierce: 1 });
+      }
+    }
+
+    for (const t of (state.towers || [])) {
+      if (!t) continue;
+      // Zablokuj Char LVL postawionej wieży przy jej postawieniu (zmiana LVL w EQ/Indexie w trakcie rundy NIE zmienia już postawionych wież!)
+      if (t._lockedCharLvl === undefined) {
+        if (t.type === 'st_plunger_cameraman') t._lockedCharLvl = getPlungerActiveLvl();
+        else if (typeof window.getActiveCharLevelV47 === 'function') t._lockedCharLvl = window.getActiveCharLevelV47(t.type);
+      }
+      if (t.type !== 'st_plunger_cameraman') continue;
+      const lv = getTowerPlungerLvl(t);
+
+      // Fizyczna szarża postaci Glitch Plungera (Moc 2: Glitch Rush 10x ze wszystkich stron!)
+      if (t._glitchRush) {
+        const gr = t._glitchRush;
+        gr.tick -= dt;
+        if (gr.tick <= 0) {
+          gr.tick = 0.11;
+          const curList = (state.enemies || []).filter(aliveE);
+          if (gr.hitsLeft > 0 && curList.length > 0) {
+            const cur = curList[gr.idx % curList.length];
+            const ang = (gr.idx / 10) * Math.PI * 2;
+            const prevX = t.x, prevY = t.y;
+            t.x = cur.x + Math.cos(ang) * 34;
+            t.y = cur.y + Math.sin(ang) * 34;
+            v50Fx().push({ kind: 'beam', x1: prevX, y1: prevY, x2: t.x, y2: t.y, col: '#38bdf8', w: 9, t: 0, dur: 0.22 });
+            damageEnemy(cur, Math.round(gr.dmg * 5.0), t, { pierce: 1, critText: '⚡ GLITCH RUSH!', critColor: '#c084fc' });
+            gr.hitsLeft--;
+            gr.idx++;
+          } else {
+            // Powrót postaci na oryginalne miejsce po zakończeniu 10 uderzeń!
+            if (t._glitchRushOrig) {
+              v50Fx().push({ kind: 'beam', x1: t.x, y1: t.y, x2: t._glitchRushOrig.x, y2: t._glitchRushOrig.y, col: '#a855f7', w: 6, t: 0, dur: 0.25 });
+              t.x = t._glitchRushOrig.x;
+              t.y = t._glitchRushOrig.y;
+              t._glitchRushOrig = null;
+            }
+            t._glitchRush = null;
+          }
+        }
+      }
+      // LVL 2 Hacking Device (20s aktywne -> nakłada Hacking Disease na wrogów w zasięgu!)
+      if ((t._plungerHackTimer || 0) > 0) {
+        t._plungerHackTimer = Math.max(0, t._plungerHackTimer - dt);
+        t._plungerHackTick = (t._plungerHackTick || 0) - dt;
+        if (t._plungerHackTick <= 0) {
+          t._plungerHackTick = 0.8;
+          const rng = getEffectiveRange(t) + 80;
+          for (const e of (state.enemies || [])) {
+            if (aliveE(e) && Math.hypot(e.x - t.x, e.y - t.y) <= rng) {
+              e._hackDiseaseTimer = 5.0;
+              e._hackDiseaseTower = t;
+            }
+          }
+        }
+      }
+      // LVL 3 Passive: co 60s wylatuje mega szybko z bazy (piercing damage) i spokojnie wraca na miejsce!
+      if (lv === 3 && (state.enemies || []).some(aliveE)) {
+        t._glitchFlyCd = (t._glitchFlyCd === undefined ? 60.0 : t._glitchFlyCd) - dt;
+        if (t._glitchFlyCd <= 0) {
+          t._glitchFlyCd = 60.0;
+          const d = Math.round(getEffectiveDamage(t) * 9.0);
+          for (const e of (state.enemies || [])) {
+            if (aliveE(e)) damageEnemy(e, d, t, { pierce: 1, critText: '⚡ GLITCH PIERCE!', critColor: '#38bdf8' });
+          }
+          v50Fx().push({ kind: 'glitch_fly', x: t.x, y: t.y, t: 0, dur: 2.2 });
+          spawnFloatingText(t.x, t.y - 48, '⚡ GLITCH PLUNGER: MEGA PRZELOT Z BAZY!', '#38bdf8', 1.45);
+        }
+      }
+    }
+
+    const list = state.v50Fx;
+    if (list && list.length) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        list[i].t += dt;
+        if (list[i].t >= list[i].dur) list.splice(i, 1);
+      }
+    }
+  };
+
+  if (typeof endGame === 'function') {
+    const _origEnd50 = endGame;
+    endGame = function (isVictory) {
+      if (isVictory && typeof state !== 'undefined' && state.hp > 0) {
+        const used = (multiverseSave.equipped || []).includes('st_plunger_cameraman') || (state.towers || []).some(t => t && t.type === 'st_plunger_cameraman');
+        if (used) addPlungerXp(25);
+      }
+      return _origEnd50.apply(this, arguments);
+    };
+  }
+
+  if (typeof drawEffects === 'function') {
+    const _origDrawFx50 = drawEffects;
+    drawEffects = function () {
+      _origDrawFx50.apply(this, arguments);
+      if (typeof ctx === 'undefined') return;
+      ctx.save();
+      for (const e of (state.enemies || [])) {
+        if (e && e.hp > 0 && (e._hackDiseaseTimer || 0) > 0) {
+          ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(e.x, e.y, (e.radius || 16) + 5, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+      for (const f of (state.v50Fx || [])) {
+        const p = Math.min(1, f.t / Math.max(0.01, f.dur));
+        const inv = 1 - p;
+        ctx.globalAlpha = inv;
+        if (f.kind === 'beam') {
+          ctx.strokeStyle = f.col; ctx.lineWidth = f.w || 7;
+          ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+        } else if (f.kind === 'ring') {
+          ctx.strokeStyle = f.col; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(f.x, f.y, 12 + p * f.r, 0, Math.PI * 2); ctx.stroke();
+        } else if (f.kind === 'plunger') {
+          const px = f.x1 + (f.x2 - f.x1) * p, py = f.y1 + (f.y2 - f.y1) * p - Math.sin(p * Math.PI) * 24;
+          ctx.globalAlpha = 1; ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.fillText('🪠', px, py);
+        } else if (f.kind === 'glitch_fly') {
+          // Faza 1 (0..0.35): błyskawiczny przelot od prawej do lewej; Faza 2 (0.35..1): spokojny powrót do miejsca!
+          ctx.globalAlpha = 1;
+          const fx = p < 0.35 ? (940 - (p / 0.35) * 900) : (40 + ((p - 0.35) / 0.65) * (f.x - 40));
+          const fy = p < 0.35 ? (270 + Math.sin(p * 40) * 40) : (270 + ((p - 0.35) / 0.65) * (f.y - 270));
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = p < 0.35 ? 12 : 4;
+          ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + (p < 0.35 ? 60 : -25), fy); ctx.stroke();
+          ctx.fillStyle = '#e0f2fe'; ctx.beginPath(); ctx.arc(fx, fy, 9, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    };
+  }
+
+  // =========================================================================
+  // 5. WIDGET CHAR LVL 1–3 DLA PLUNGER CAMERAMANA W EQ I INDEXIE!
+  // =========================================================================
+  function buildPlungerLvlHtml() {
+    const maxUnl = getPlungerUnlockedLvl();
+    const curLv = getPlungerActiveLvl();
+    const st = readV47Store();
+    const xp = Math.floor(st.xp.st_plunger_cameraman || 0);
+    const req = maxUnl >= 3 ? PLUNGER_REQS[2] : PLUNGER_REQS[maxUnl];
+    const pct = maxUnl >= 3 ? 100 : Math.min(100, Math.round((xp / Math.max(1, req)) * 100));
+    return `
+      <div class="w-full p-1.5 rounded-lg bg-slate-950/95 border border-cyan-400/70 space-y-1 text-center">
+        <div class="flex items-center justify-between text-[9px] font-black">
+          <span class="text-cyan-300">LVL ${curLv}/3</span>
+          <div class="flex items-center gap-0.5">
+            <button data-v50-plunger-prev="1" type="button" ${curLv <= 1 ? 'disabled' : ''} class="px-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-white">◀</button>
+            <button data-v50-plunger-next="1" type="button" ${curLv >= maxUnl ? 'disabled' : ''} class="px-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-white">▶</button>
+          </div>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-r from-cyan-400 to-fuchsia-400" style="width:${pct}%"></div></div>
+        <div class="text-[8px] font-bold text-slate-300">${maxUnl >= 3 ? '★ GLITCH MAX' : `${xp} / ${req} XP`}</div>
+      </div>
+    `;
+  }
+
+  function renderPlungerLvlWidgets() {
+    const skinRow = document.getElementById('idx-skin-label')?.parentElement;
+    if (skinRow) {
+      let idxBox = document.getElementById('v50-plunger-idx-lvl-box');
+      if (!idxBox) {
+        idxBox = document.createElement('div');
+        idxBox.id = 'v50-plunger-idx-lvl-box';
+        idxBox.className = 'w-full mt-1';
+        skinRow.before(idxBox);
+      }
+      const isP = (typeof inspectedIndexHeroId !== 'undefined' && inspectedIndexHeroId === 'st_plunger_cameraman');
+      idxBox.innerHTML = isP ? buildPlungerLvlHtml() : '';
+      idxBox.style.display = isP ? 'block' : 'none';
+    }
+    const eqBtn = document.getElementById('btn-eq-toggle-equip');
+    if (eqBtn) {
+      let eqBox = document.getElementById('v50-plunger-eq-lvl-box');
+      if (!eqBox) {
+        eqBox = document.createElement('div');
+        eqBox.id = 'v50-plunger-eq-lvl-box';
+        eqBox.className = 'w-full mt-1';
+        eqBtn.before(eqBox);
+      }
+      const isPEq = (typeof inspectedEqHeroId !== 'undefined' && inspectedEqHeroId === 'st_plunger_cameraman');
+      eqBox.innerHTML = isPEq ? buildPlungerLvlHtml() : '';
+      eqBox.style.display = isPEq ? 'block' : 'none';
+    }
+  }
+
+  document.addEventListener('click', (ev) => {
+    const pB = ev.target && ev.target.closest ? ev.target.closest('[data-v50-plunger-prev]') : null;
+    const nB = ev.target && ev.target.closest ? ev.target.closest('[data-v50-plunger-next]') : null;
+    if (pB || nB) {
+      ev.stopImmediatePropagation();
+      ev.preventDefault();
+      const maxUnl = getPlungerUnlockedLvl();
+      const cur = getPlungerActiveLvl();
+      const nextLv = pB ? Math.max(1, cur - 1) : Math.min(maxUnl, cur + 1);
+      _plungerMemSelLvl = nextLv;
+      const st = readV47Store();
+      st.selLvl.st_plunger_cameraman = nextLv;
+      writeV47Store(st);
+      syncPlungerHeroDef();
+      renderPlungerLvlWidgets();
+      if (typeof inspectHeroInIndex === 'function' && typeof inspectedIndexHeroId !== 'undefined' && inspectedIndexHeroId === 'st_plunger_cameraman') inspectHeroInIndex('st_plunger_cameraman');
+      if (typeof inspectHeroInEq === 'function' && typeof inspectedEqHeroId !== 'undefined' && inspectedEqHeroId === 'st_plunger_cameraman') inspectHeroInEq('st_plunger_cameraman');
+      if (typeof updateInspector === 'function') updateInspector();
+      return;
+    }
+    setTimeout(renderPlungerLvlWidgets, 50);
+  }, true);
+
+  setTimeout(() => {
+    syncPlungerHeroDef();
+    renderPlungerLvlWidgets();
+  }, 1150);
+
+
+  // =========================================================================
+  // 6. KAFELEK OPISU DUO BUFF NAD ZMIANĄ TAŃCA (W INDEXIE I W EQ!)
+  // =========================================================================
+  function getDuoBuffHtml(heroId) {
+    if (heroId === 'st_titan_camera_2' || heroId === 'st_titan_speaker_2') {
+      return `
+        <div class="w-full p-1.5 rounded-lg bg-gradient-to-r from-red-950/90 via-slate-950 to-sky-950/90 border border-amber-400/80 text-center space-y-0.5">
+          <div class="text-[9px] font-black text-amber-300 uppercase">🔥 TITAN DUO BUFF</div>
+          <div class="text-[8px] text-slate-200 leading-tight">Obok 2. Tytana 2.0: <strong>Injured +15% All Stats</strong>, nowe moce &amp; <strong>0.1% Plunger</strong>!</div>
+        </div>
+      `;
+    }
+    if (heroId === 'st_plunger_cameraman') {
+      const lv = getPlungerActiveLvl();
+      const pct = lv === 3 ? '30%' : lv === 2 ? '25%' : '20%';
+      return `
+        <div class="w-full p-1.5 rounded-lg bg-gradient-to-r from-sky-950/90 via-slate-950 to-rose-950/90 border border-cyan-400/80 text-center space-y-0.5">
+          <div class="text-[9px] font-black text-cyan-300 uppercase">🪠 SPEAKER DUO BUFF</div>
+          <div class="text-[8px] text-slate-200 leading-tight">Obok Speakera: <strong>+${pct} DMG</strong> dla siebie i Speakera!</div>
+        </div>
+      `;
+    }
+    return '';
+  }
+
+  function renderDuoBuffBoxes() {
+    // W INDEXIE: dokładnie NAD zmianą tańca (#idx-dance-label's parent row)!
+    const danceRow = document.getElementById('idx-dance-label')?.parentElement;
+    if (danceRow) {
+      let box = document.getElementById('v50-idx-duo-buff-box');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'v50-idx-duo-buff-box';
+        box.className = 'w-full mt-1';
+        danceRow.before(box);
+      }
+      const hid = (typeof inspectedIndexHeroId !== 'undefined') ? inspectedIndexHeroId : null;
+      const html = hid ? getDuoBuffHtml(hid) : '';
+      box.innerHTML = html;
+      box.style.display = html ? 'block' : 'none';
+    }
+    // W EQ: nad przyciskiem Załóż / Char LVL
+    const eqLvlBox = document.getElementById('v50-plunger-eq-lvl-box') || document.getElementById('v47-eq-char-lvl-box') || document.getElementById('btn-eq-toggle-equip');
+    if (eqLvlBox) {
+      let ebox = document.getElementById('v50-eq-duo-buff-box');
+      if (!ebox) {
+        ebox = document.createElement('div');
+        ebox.id = 'v50-eq-duo-buff-box';
+        ebox.className = 'w-full mt-1';
+        eqLvlBox.before(ebox);
+      }
+      const ehid = (typeof inspectedEqHeroId !== 'undefined') ? inspectedEqHeroId : null;
+      const ehtml = ehid ? getDuoBuffHtml(ehid) : '';
+      ebox.innerHTML = ehtml;
+      ebox.style.display = ehtml ? 'block' : 'none';
+    }
+  }
+  document.addEventListener('click', () => setTimeout(renderDuoBuffBoxes, 60), true);
+  setTimeout(renderDuoBuffBoxes, 1200);
+
+  console.log('%c🪠⚡ DELTA PATCH v50.3: PLUNGER CAMERAMAN LVL 1–3 (SPIKED + HACKING + GLITCH PLUNGER OP) + ANIMACJE ATAKU!', 'color:#38bdf8;font-weight:bold;');
+})();
+</script>
+<!-- PLUNGER_LEVELS_V50_END -->
+
+<!-- TSM2_DROPS_V51_START -->
+<script id="tsm2-drops-v51">
+(function () {
+  // =========================================================================
+  // DELTA PATCH v51 (OD WERSJI v50.3 — ZERO DUPLIKATÓW!):
+  // BUFF SZANSY NA DROP TITAN SPEAKERMAN 2.0 (`st_titan_speaker_2`):
+  // - 5% szansy po zabiciu Infected Titan Speakera!
+  // - 1% szansy co 5 fal w Endless!
+  // - 1% szansy co 10 fal w Boss Rush!
+  // - 5% szansy za pokonanie Watchman of Doom!
+  // =========================================================================
+  const V51_TSM2_KEY = 'jjk_fnaf_v51_tsm2_drop_backup';
+
+  function loadTsm2Backup() {
+    try {
+      const raw = localStorage.getItem(V51_TSM2_KEY);
+      if (raw && typeof multiverseSave === 'object' && multiverseSave.unlocked) {
+        const p = JSON.parse(raw);
+        if (p.unlocked) {
+          multiverseSave.unlocked.st_titan_speaker_2 = true;
+          if (!multiverseSave.stars.st_titan_speaker_2) multiverseSave.stars.st_titan_speaker_2 = 1;
+        }
+      }
+    } catch (e) {}
+  }
+  loadTsm2Backup();
+
+  function grantTsm2DropV51(sourceLabel) {
+    if (typeof multiverseSave !== 'object' || !multiverseSave.unlocked) return;
+    const isNew = !multiverseSave.unlocked.st_titan_speaker_2;
+    multiverseSave.unlocked.st_titan_speaker_2 = true;
+    multiverseSave.stars.st_titan_speaker_2 = (multiverseSave.stars.st_titan_speaker_2 || 0) + 1;
+    try { localStorage.setItem(V51_TSM2_KEY, JSON.stringify({ unlocked: true })); } catch (e) {}
+    if (typeof saveMultiverseData === 'function') saveMultiverseData();
+    if (typeof buildIndexGrid === 'function') buildIndexGrid();
+    if (typeof buildShop === 'function') buildShop();
+    try { sfx.playDomain(); } catch (e) {}
+    showBanner(`🔴✨ DROP (${sourceLabel}): ${isNew ? 'ODBLOKOWANO' : 'TRAFIONO ★+1'} TITAN SPEAKERMAN 2.0!`);
+  }
+
+  function isSandboxMode() {
+    return !!(window.MINIGAMES_V20 && window.MINIGAMES_V20.mode === 'sandbox');
+  }
+
+  // 1. 5% SZANSY PO ZABICIU INFECTED TITAN SPEAKERA (ORAZ WATCHMAN OF DOOM BOSSA)!
+  if (typeof damageEnemy === 'function') {
+    const _origDmg51 = damageEnemy;
+    damageEnemy = function (enemy) {
+      const wasAlive = !!(enemy && enemy.hp > 0);
+      const res = _origDmg51.apply(this, arguments);
+      if (wasAlive && enemy && enemy.hp <= 0 && !enemy._v51Tsm2Checked && !isSandboxMode()) {
+        enemy._v51Tsm2Checked = true;
+        const tStr = (String(enemy.type || '') + ' ' + String(enemy.name || '')).toLowerCase();
+        if (tStr.includes('infected') && tStr.includes('speaker')) {
+          if (Math.random() < 0.05) {
+            grantTsm2DropV51('5% • Infected Titan Speaker');
+          }
+        } else if (tStr.includes('watchman') && tStr.includes('doom')) {
+          if (Math.random() < 0.05) {
+            grantTsm2DropV51('5% • Watchman of Doom');
+          }
+        }
+      }
+      return res;
+    };
+  }
+
+  // 2. 1% SZANSY CO 5 FAL W ENDLESS ORAZ 1% CO 10 FAL W BOSS RUSH!
+  if (typeof updateStep === 'function') {
+    const _origUpd51 = updateStep;
+    updateStep = function (dt) {
+      const prevWave = (typeof state !== 'undefined' && state) ? (state.wave || 0) : 0;
+      const prevActive = (typeof state !== 'undefined' && state) ? !!state.waveActive : false;
+      _origUpd51.apply(this, arguments);
+      if (typeof state === 'undefined' || !state.running || state.hp <= 0 || isSandboxMode()) return;
+
+      const waveDone = (prevActive && !state.waveActive && prevWave > 0 && state._v51LastTsm2Wave !== prevWave)
+        || (state.wave > prevWave && prevWave > 0 && state._v51LastTsm2Wave !== prevWave);
+
+      if (waveDone) {
+        state._v51LastTsm2Wave = prevWave;
+        const diffId = state.diff && state.diff.id;
+        if (diffId === 'endless' && prevWave % 5 === 0) {
+          if (Math.random() < 0.01) {
+            grantTsm2DropV51(`1% • Endless Fala ${prevWave}`);
+          }
+        } else if (diffId === 'boss_rush' && prevWave % 10 === 0) {
+          if (Math.random() < 0.01) {
+            grantTsm2DropV51(`1% • Boss Rush Fala ${prevWave}`);
+          }
+        }
+      }
+    };
+  }
+
+  // 3. 5% SZANSY ZA WYGRANĄ WATCHMAN OF DOOM (jeśli boss nie odpalił już wcześniej w damageEnemy)
+  if (typeof endGame === 'function') {
+    const _origEnd51 = endGame;
+    endGame = function (isVictory) {
+      if (isVictory && !isSandboxMode() && typeof state !== 'undefined' && state.hp > 0) {
+        const diffId = state.diff && state.diff.id;
+        const mapId = state.map && state.map.id;
+        if ((diffId === 'watchman_doom' || mapId === 'watchman_doom_arena') && !state._v51WatchmanRolled) {
+          state._v51WatchmanRolled = true;
+          if (Math.random() < 0.05) {
+            setTimeout(() => grantTsm2DropV51('5% • Watchman of Doom'), 350);
+          }
+        }
+      }
+      return _origEnd51.apply(this, arguments);
+    };
+  }
+
+  // 4. Dopisz info o dropie do opisu Titan Speakerman 2.0 w HEROES
+  if (typeof HEROES === 'object' && HEROES.st_titan_speaker_2) {
+    const dropTxt = ' • Drop: 5% Infected Titan Speaker, 5% Watchman of Doom, 1% Endless (co 5 fal) & Boss Rush (co 10 fal)!';
+    if (!String(HEROES.st_titan_speaker_2.desc || '').includes('5% Infected Titan Speaker')) {
+      HEROES.st_titan_speaker_2.desc = (HEROES.st_titan_speaker_2.desc || '') + dropTxt;
+    }
+  }
+
+  console.log('%c🔴✨ DELTA PATCH v51: BUFF DROPU TITAN SPEAKERMAN 2.0 (5% Infected TSM / 5% Watchman / 1% Endless & Boss Rush)!', 'color:#ef4444;font-weight:bold;');
+})();
+</script>
+<!-- TSM2_DROPS_V51_END -->
 </body>
 </html>
