@@ -73408,5 +73408,2200 @@ aside, #inspector-panel {
 })();
 </script>
 <!-- DOORS_V77_REMOVE_ENTITY_ENEMIES_END -->
+
+<!-- TITAN_DRILL_DOM_STUDIO_V78_START -->
+<script id="titan-drill-dom-studio-v78">
+(function () {
+  'use strict';
+  if (window.__v78TitanDrillDomApplied) return;
+  window.__v78TitanDrillDomApplied = true;
+
+  // =========================================================================
+  // 1) ZASTĄPIENIE TITAN DRILL MANA 1.0 (le_titan_drill_1) LEPSZĄ WERSJĄ
+  //    POMARAŃCZOWO-ZŁOTĄ 1:1 JAK DOM STUDIO + PEŁNE ANIMACJE WSZYSTKICH 6 MOCY!
+  // =========================================================================
+  const DRILL_IDS = new Set(['le_titan_drill_1', 'st_titan_drill_1']);
+
+  if (typeof HEROES === 'object' && HEROES) {
+    // Jeśli w pliku było stare st_titan_drill_1 (duplikat z v65) -> migruj odblokowanie na le_titan_drill_1 i usuń duplikat
+    if (typeof multiverseSave === 'object' && multiverseSave && multiverseSave.unlocked && multiverseSave.unlocked.st_titan_drill_1) {
+      multiverseSave.unlocked.le_titan_drill_1 = true;
+      multiverseSave.stars.le_titan_drill_1 = Math.max(multiverseSave.stars.le_titan_drill_1 || 1, multiverseSave.stars.st_titan_drill_1 || 1);
+      if (multiverseSave.enchants && multiverseSave.enchants.st_titan_drill_1 && !multiverseSave.enchants.le_titan_drill_1) {
+        multiverseSave.enchants.le_titan_drill_1 = multiverseSave.enchants.st_titan_drill_1;
+      }
+      if (Array.isArray(multiverseSave.equipped)) {
+        multiverseSave.equipped = multiverseSave.equipped.map(id => id === 'st_titan_drill_1' ? 'le_titan_drill_1' : id);
+      }
+      delete multiverseSave.unlocked.st_titan_drill_1;
+    }
+    if (HEROES.st_titan_drill_1) delete HEROES.st_titan_drill_1;
+
+    HEROES.le_titan_drill_1 = {
+      id: 'le_titan_drill_1', universe: 'st', rarity: 'Calamity', limited: true, limitedOnly: true,
+      name: 'Titan Drill Man 1.0', cost: 2500, maxLevel: 5, maxPlace: 1,
+      color: '#f97316', accent: '#facc15',
+      damage: 2600, cooldown: 0.28, range: 290, armorPierce: 1.0,
+      technique: 'CALAMITY LIMITED (DOM STUDIO 1:1 • 2 500 CE • 42 000 DPS MAX) • Passive (30s): Wierci się w ziemię → +20% ALL BOOST (15s)! • 5 Aktywnych Mocy (w tym 2x NUKE 2.5M!)',
+      desc: 'CALAMITY LIMITED (1:1 DOM Studio • 2 500 CE • Limit 1 • 42 000 DPS MAX): Pomarańczowo-złoty Tytan z wielkimi stalowymi wiertłami! Passive: co 30s wierci się w ziemię (+20% ALL na 15s). 5 Mocy z pełnymi animacjami (Moc 5: jednorazowa cutscena 2x NUKE 2 500 000 DMG)!',
+      skill1: { name: '1. Drill Barrage (Złożone Wiertła)', cd: 12, unlockLvl: 1, desc: 'Składa obie ręce-wiertła obok siebie z przodu i przecina nimi wrogów!' },
+      skill2: { name: '2. Drill Chain (Ręka na Łańcuchu)', cd: 16, unlockLvl: 2, desc: 'Ręka-wiertło leci na łańcuchu do wroga, przyciąga go, wierci i oddaje na drogę!' },
+      skill3: { name: '3. Laser Core (Strzał z Rdzenia)', cd: 20, unlockLvl: 3, desc: 'Zgina ręce w pozie do strzału i wypala przebijający laser z rdzenia!' },
+      skill4: { name: '4. Drill Earthquake (5 Fal na Całą Mapę!)', cd: 26, unlockLvl: 4, desc: 'Schyla się, wwierca obie ręce w ziemię i wypuszcza 5 potężnych fal trzęsienia na CAŁĄ MAPĘ!' },
+      skill5: { name: '5. NUKE (Cutscena • 2x Nuke 2.5M DMG • Brak Auto)', cd: 999, unlockLvl: 5, noAuto: true, noAutoCast: true, desc: 'JEDNORAZOWY: Wiertło spada na ziemię, głowa odlatuje w górę, a ciało wypuszcza 2 rakiety Nuke w niebo, które wracają i wybuchają (2 500 000 DMG na całą mapę + stun 4s)!' },
+      upgrades: [
+        { cost: 3200, dmg: 4000, cd: 0.26, rng: 310, text: 'LVL 2: 4 000 DMG / 0.26s (15 385 DPS) — Odblokowuje Drill Chain!' },
+        { cost: 4800, dmg: 5500, cd: 0.24, rng: 330, text: 'LVL 3: 5 500 DMG / 0.24s (22 917 DPS) — Odblokowuje Laser Core!' },
+        { cost: 6800, dmg: 7000, cd: 0.22, rng: 350, text: 'LVL 4: 7 000 DMG / 0.22s (31 818 DPS) — Odblokowuje Drill Earthquake!' },
+        { cost: 9500, dmg: 8400, cd: 0.20, rng: 375, text: 'LVL 5 MAX: 8 400 DMG / 0.20s (42 000 DPS!) — Odblokowuje NUKE (2.5M DMG)!' }
+      ]
+    };
+  }
+
+  // Zabezpieczenie ręcznego kliknięcia Mocy 5 (Nuke NIGDY nie odpala się sam na Auto!)
+  document.addEventListener('click', (ev) => {
+    if (ev.isTrusted && ev.target && ev.target.closest && ev.target.closest('#btn-skill-5')) {
+      window.__v78ManualSkill5Ts = performance.now();
+    }
+  }, true);
+
+  function getV78Fx() {
+    if (typeof state !== 'object' || !state) return [];
+    return state._v78DrillFx || (state._v78DrillFx = []);
+  }
+
+  // =========================================================================
+  // 2) MODEL 1:1 DOM STUDIO TITAN DRILL MAN (POMARAŃCZOWO-ZŁOTY + ANIMACJE 6 MOCY!)
+  // =========================================================================
+  function drawLimb78(c, x, y, l1, a1, l2, a2, c1, c2, w1, w2, jointCol) {
+    const jx = x + Math.sin(a1) * l1, jy = y + Math.cos(a1) * l1;
+    const hx = jx + Math.sin(a1 + a2) * l2, hy = jy + Math.cos(a1 + a2) * l2;
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = c1; c.lineWidth = w1; c.beginPath(); c.moveTo(x, y); c.lineTo(jx, jy); c.stroke();
+    if (jointCol) { c.fillStyle = jointCol; c.beginPath(); c.arc(jx, jy, w1 * 0.44, 0, Math.PI * 2); c.fill(); }
+    c.strokeStyle = c2; c.lineWidth = w2; c.beginPath(); c.moveTo(jx, jy); c.lineTo(hx, hy); c.stroke();
+    c.restore();
+    return { jx, jy, hx, hy };
+  }
+
+  function drawDetailedDrillCone78(c, x, y, ang, len, rad, spin) {
+    c.save(); c.translate(x, y); c.rotate(ang);
+    const g = c.createLinearGradient(0, -rad, 0, rad);
+    g.addColorStop(0, '#e7e5e4');
+    g.addColorStop(0.42, '#a8a29e');
+    g.addColorStop(0.75, '#57534e');
+    g.addColorStop(1, '#1c1917');
+    c.fillStyle = g; c.strokeStyle = '#09090b'; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(0, -rad); c.lineTo(len, 0); c.lineTo(0, rad); c.closePath(); c.fill(); c.stroke();
+    const off = (spin * 14) % 4.5;
+    for (let sx = 1.5 + off; sx < len - 2; sx += 4.5) {
+      const rAt = rad * (1 - sx / len);
+      c.strokeStyle = '#18181b'; c.lineWidth = 1.45;
+      c.beginPath(); c.moveTo(sx, -rAt); c.lineTo(sx + 2.2, rAt); c.stroke();
+    }
+    c.restore();
+  }
+
+  function drawTitanDrillDomStudioV78(c, nowSec = 0, recoil = 0, towerObj = null) {
+    const t = nowSec || (performance.now() * 0.001);
+    const rec = Math.max(0, Math.min(1, recoil || 0));
+    const atkP = rec > 0.02 ? Math.sin(rec * Math.PI) : 0;
+    const bob = Math.sin(t * 3.8) * 1.6;
+    const digging = !!(towerObj && (towerObj._drillDigAnim || 0) > 0);
+    const barrageAnim = !!(towerObj && (towerObj._drillBarrageAnim || 0) > 0);
+    const chainOut = !!(towerObj && (towerObj._drillChainAnim || 0) > 0);
+    const corePose = !!(towerObj && (towerObj._drillCoreAnim || 0) > 0);
+    const quakePose = !!(towerObj && (towerObj._drillQuakeAnim || 0) > 0);
+    const nukeCs = (towerObj && towerObj._drillNukeCs) ? towerObj._drillNukeCs : null;
+    const sc = towerObj ? 1.40 : 1.15;
+
+    c.save();
+    c.scale(sc, sc);
+
+    // Cień na ziemi
+    c.fillStyle = 'rgba(0,0,0,0.52)';
+    c.beginPath(); c.ellipse(0, 30, 21, 5.6, 0, 0, Math.PI * 2); c.fill();
+
+    // Efekt odłamków ziemi podczas wiercenia (Passive / Earthquake)
+    if (digging || quakePose) {
+      c.fillStyle = '#78350f';
+      c.beginPath(); c.ellipse(0, 27, 24, 7.5, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#f97316'; c.lineWidth = 1.8;
+      c.beginPath(); c.arc(0, 25, 22 + Math.sin(t * 18) * 3, 0, Math.PI * 2); c.stroke();
+    }
+
+    if (digging) c.translate(0, 10 + Math.sin(t * 34) * 2.5);
+    if (quakePose) c.translate(0, 7 + Math.sin(t * 42) * 2.2);
+
+    // 1. Masywne pomarańczowo-bursztynowe nogi z pałąkami na kolanach (DOM Studio 1:1)
+    const legW = Math.sin(t * 2.1) * 0.06;
+    drawLimb78(c, -6.5, 9 + bob * 0.3, 10.5, -0.14 + legW, 9.8, 0.16, '#ea580c', '#9a3412', 7.6, 6.6, '#fb923c');
+    drawLimb78(c,  6.5, 9 + bob * 0.3, 10.5,  0.14 - legW, 9.8, -0.16, '#ea580c', '#9a3412', 7.6, 6.6, '#fb923c');
+    c.strokeStyle = '#fbbf24'; c.lineWidth = 1.5;
+    c.strokeRect(-10.4, 12 + bob * 0.25, 5.4, 5.5);
+    c.strokeRect(5.0, 12 + bob * 0.25, 5.4, 5.5);
+
+    c.translate(0, bob);
+
+    // 2. Tylny zbiornik parowy / turbina z antenką na plecach
+    c.save(); c.translate(-7.5, -18.5);
+    c.fillStyle = '#57534e'; c.strokeStyle = '#18181b'; c.lineWidth = 1.1;
+    c.beginPath(); c.roundRect(-3.8, -4, 7.6, 10, 2); c.fill(); c.stroke();
+    c.fillStyle = '#d6d3d1'; c.beginPath(); c.ellipse(0, -5.5, 3.4, 5.2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.strokeStyle = '#27272a'; c.lineWidth = 1.0; c.beginPath(); c.moveTo(0, -10.5); c.lineTo(0, -14.5); c.stroke();
+    c.restore();
+
+    // 3. Pomarańczowo-złoty opancerzony korpus + masywne naramienniki DOM Studio
+    const bodyG = c.createLinearGradient(-14, -12, 14, 14);
+    bodyG.addColorStop(0, '#fbbf24');
+    bodyG.addColorStop(0.45, '#ea580c');
+    bodyG.addColorStop(1, '#9a3412');
+    c.fillStyle = bodyG; c.strokeStyle = '#431407'; c.lineWidth = 1.45;
+    c.beginPath(); c.roundRect(-13.8, -11.5, 27.6, 21.5, 4.5); c.fill(); c.stroke();
+    for (const side of [-1, 1]) {
+      c.save(); c.translate(side * 15.8, -9.0); c.rotate(side * 0.25);
+      c.fillStyle = '#18181b'; c.beginPath(); c.arc(0, 3.5, 4.3, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#f97316'; c.strokeStyle = '#7c2d12'; c.lineWidth = 1.3;
+      c.beginPath(); c.arc(0, 0, 7.4, Math.PI, 0); c.lineTo(6.8, 2.6); c.lineTo(-6.8, 2.6); c.closePath(); c.fill(); c.stroke();
+      c.restore();
+    }
+
+    // 4. Rdzeń turbinowy na klatce (rozjaśnia się na ognistą czerwień/pomarańcz przy Laser Core!)
+    c.fillStyle = '#c2410c'; c.strokeStyle = '#fde047'; c.lineWidth = 1.7;
+    c.beginPath(); c.arc(0, -1.5, 8.4, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = (corePose || atkP > 0.2) ? '#f43f5e' : '#18181b';
+    c.strokeStyle = '#52525b'; c.lineWidth = 1.1;
+    c.beginPath(); c.arc(0, -1.5, 5.8, 0, Math.PI * 2); c.fill(); c.stroke();
+    if (corePose) {
+      c.fillStyle = '#fef08a';
+      c.beginPath(); c.arc(0, -1.5, 3.2 + Math.sin(t * 25) * 0.8, 0, Math.PI * 2); c.fill();
+    }
+
+    // 5. RĘCE Z WIERTŁAMI — DYNAMICZNE POZY DLA WSZYSTKICH MOCY!
+    let aL, aR;
+    if (barrageAnim) {
+      // MOC 1 (Drill Barrage): składa obie ręce-wiertła obok siebie z przodu i tnie!
+      const sw = Math.sin(t * 28) * 0.25;
+      aL = drawLimb78(c, -15, -5.5, 9,  0.35 + sw, 7,  0.2, '#ea580c', '#18181b', 6.2, 5.2, '#f97316');
+      aR = drawLimb78(c,  15, -5.5, 9, -0.35 + sw, 7, -0.2, '#ea580c', '#18181b', 6.2, 5.2, '#f97316');
+    } else if (quakePose) {
+      // MOC 4 (Drill Earthquake): schyla się i wwierca obie ręce-wiertła w ziemię!
+      aL = drawLimb78(c, -15, -3, 10, -0.12, 9,  0.12, '#ea580c', '#18181b', 6.2, 5.2, '#f97316');
+      aR = drawLimb78(c,  15, -3, 10,  0.12, 9, -0.12, '#ea580c', '#18181b', 6.2, 5.2, '#f97316');
+    } else if (corePose) {
+      // MOC 3 (Laser Core): zgina ręce na boki w pozie do strzału z rdzenia!
+      aL = drawLimb78(c, -16, -5.5, 9, -1.15, 7,  1.35, '#ea580c', '#18181b', 6.2, 5.2, '#f97316');
+      aR = drawLimb78(c,  16, -5.5, 9,  1.15, 7, -1.35, '#ea580c', '#18181b', 6.2, 5.2, '#f97316');
+    } else {
+      aL = drawLimb78(c, -16, -5.5, 9.5, -0.52 - atkP * 0.35, 6.5,  0.2, '#ea580c', '#18181b', 6.2, 5.2, '#f97316');
+      aR = drawLimb78(c,  16, -5.5, 9.5,  0.48 + atkP * 0.35, 6.5, -0.2, '#ea580c', '#18181b', 6.2, 5.2, '#f97316');
+    }
+
+    // Jeśli Moc 2 (Drill Chain) trwa — prawa ręka odleciała na łańcuchu!
+    const armsToDraw = chainOut
+      ? [[aL, barrageAnim ? Math.PI * 0.5 : Math.PI * 0.72]]
+      : [
+          [aL, quakePose ? Math.PI * 0.5 : barrageAnim ? Math.PI * 0.48 : corePose ? Math.PI * 0.95 : Math.PI * 0.72 - atkP * 0.28],
+          [aR, quakePose ? Math.PI * 0.5 : barrageAnim ? Math.PI * 0.52 : corePose ? Math.PI * 0.05 : Math.PI * 0.28 + atkP * 0.28]
+        ];
+    for (const [arm, ang] of armsToDraw) {
+      c.save(); c.translate(arm.hx, arm.hy); c.rotate(ang);
+      c.fillStyle = '#27272a'; c.strokeStyle = '#09090b'; c.lineWidth = 1.1;
+      c.beginPath(); c.roundRect(-3.5, -6.2, 5.5, 12.4, 2); c.fill(); c.stroke();
+      c.fillStyle = '#ea580c'; c.strokeStyle = '#431407'; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(1.5, -5.8); c.lineTo(14.5, -4.0); c.lineTo(14.5, 4.0); c.lineTo(1.5, 5.8); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#18181b'; c.fillRect(4.5, -2.5, 7.5, 5.0);
+      drawDetailedDrillCone78(c, 14.5, 0, 0, 17.5, 4.8, t * (barrageAnim || quakePose ? 14 : 5));
+      c.restore();
+    }
+
+    // 6. GŁOWA-WIERTŁO DOM STUDIO (podczas Cutsceny NUKE: wiertło odpada na ziemię, a głowa odlatuje w niebo!)
+    if (!nukeCs) {
+      c.save(); c.translate(0, -17.5);
+      c.fillStyle = '#475569'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.2;
+      c.beginPath(); c.roundRect(-8.5, -5.8, 12.5, 11.2, 2.5); c.fill(); c.stroke();
+      c.fillStyle = '#fb923c'; c.fillRect(-5.5, -4.2, 5.5, 8.0);
+      drawDetailedDrillCone78(c, 1.5, -0.5, -0.06, 25.0, 6.8, t * 6);
+      c.restore();
+    } else {
+      const p = nukeCs.t;
+      const fallY = Math.min(26, -17.5 + p * 65);
+      drawDetailedDrillCone78(c, 8, fallY, Math.min(0.6, p * 1.2), 22.0, 6.2, 0);
+      const headY = -17.5 - p * 95;
+      if (headY > -190) {
+        c.save(); c.translate(0, headY);
+        c.fillStyle = '#475569'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.2;
+        c.beginPath(); c.roundRect(-8.5, -5.8, 12.5, 11.2, 2.5); c.fill(); c.stroke();
+        c.fillStyle = '#f97316'; c.beginPath(); c.arc(-2, 7, 3.8, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
+    }
+
+    c.restore();
+  }
+
+  // Routing modelu 2D i portretu dla Titan Drill Mana 1.0
+  const _origShould78 = window.shouldUseFullCustomModel;
+  window.shouldUseFullCustomModel = function (heroId) {
+    if (DRILL_IDS.has(heroId)) return true;
+    return typeof _origShould78 === 'function' ? _origShould78(heroId) : false;
+  };
+  if (typeof window.drawV33CustomFullModel === 'function') {
+    const _origDraw78 = window.drawV33CustomFullModel;
+    window.drawV33CustomFullModel = function (c, type, nowSec = 0, recoil = 0, towerObj = null) {
+      if (DRILL_IDS.has(type)) {
+        drawTitanDrillDomStudioV78(c, nowSec, recoil, towerObj);
+        return;
+      }
+      return _origDraw78.apply(this, arguments);
+    };
+  }
+  if (typeof drawHeroPortrait === 'function') {
+    const _origPort78 = drawHeroPortrait;
+    drawHeroPortrait = function (c, type, level, withRing) {
+      if (DRILL_IDS.has(type)) {
+        const ring = withRing === undefined ? true : withRing;
+        c.save();
+        if (ring) {
+          c.fillStyle = '#1c1003'; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = '#f97316'; c.lineWidth = 2.4; c.stroke();
+        }
+        c.beginPath(); c.arc(0, 0, 19.5, 0, Math.PI * 2); c.clip();
+        c.translate(0, 9.5); c.scale(0.60, 0.60);
+        drawTitanDrillDomStudioV78(c, (typeof state !== 'undefined' && state.time) ? state.time : (performance.now() * 0.001), 0, null);
+        c.restore();
+        return;
+      }
+      return _origPort78.apply(this, arguments);
+    };
+  }
+
+  // =========================================================================
+  // 3) 5 AKTYWNYCH MOCY + PASSIVE (6 ZDOLNOŚCI Z PEŁNYMI ANIMACJAMI!)
+  // =========================================================================
+  if (typeof activateHeroSkill === 'function') {
+    const _origAct78 = activateHeroSkill;
+    activateHeroSkill = function (tower, slot) {
+      if (tower && DRILL_IDS.has(tower.type)) {
+        if (tower._drillNukeCs) return;
+        const h = HEROES[tower.type] || HEROES.le_titan_drill_1;
+        const sk = h && h['skill' + slot];
+        const cdKey = 'skill' + slot + 'Cd';
+        if (!sk || (tower.level || 1) < (sk.unlockLvl || 1) || (tower[cdKey] || 0) > 0) return;
+
+        const foes = (state.enemies || []).filter(e => e && e.hp > 0);
+        if (slot !== 5 && !foes.length) return;
+        const dmg = typeof getEffectiveDamage === 'function' ? getEffectiveDamage(tower) : (tower.damage || 2600);
+        const rng = typeof getEffectiveRange === 'function' ? getEffectiveRange(tower) : (tower.range || 290);
+        const tgt = foes[0];
+
+        if (slot === 1) {
+          // MOC 1: Drill Barrage — składa obie ręce-wiertła z przodu!
+          tower._drillBarrageAnim = 0.85;
+          for (const e of foes) if (Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 165) {
+            damageEnemy(e, Math.round(dmg * 7.5), tower, { pierce: 1, critText: '🔩 DRILL BARRAGE!', critColor: '#facc15' });
+          }
+          getV78Fx().push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 165, col: '#f97316', t: 0, dur: 0.45 });
+        } else if (slot === 2) {
+          // MOC 2: Drill Chain — ręka-wiertło leci na łańcuchu, przyciąga, wierci i oddaje na drogę!
+          tower._drillChainAnim = 1.15;
+          for (const e of foes.slice(0, 5)) {
+            const ox = e._drillPullState ? e._drillPullState.ox : e.x;
+            const oy = e._drillPullState ? e._drillPullState.oy : e.y;
+            const tx = ox + (tower.x - ox) * 0.55;
+            const ty = oy + (tower.y - oy) * 0.55;
+            e._drillPullState = { ox, oy, tx, ty, t: 0, dur: 1.15 };
+            e.stunTimer = Math.max(e.stunTimer || 0, 1.35);
+            damageEnemy(e, Math.round(dmg * 6.5), tower, { pierce: 1, critText: '⛓️ DRILL CHAIN!', critColor: '#fbbf24' });
+            getV78Fx().push({ kind: 'drill_hand_chain', x1: tower.x + 14, y1: tower.y - 4, x2: ox, y2: oy, t: 0, dur: 0.85 });
+          }
+        } else if (slot === 3) {
+          // MOC 3: Laser Core — poza strzału z rdzenia + czerwono-pomarańczowy laser!
+          tower._drillCoreAnim = 0.95;
+          for (const e of foes) if (Math.hypot(e.x - tower.x, e.y - tower.y) <= rng + 180) {
+            damageEnemy(e, Math.round(dmg * 9.0), tower, { pierce: 1, critText: '💥 LASER CORE!', critColor: '#f43f5e' });
+          }
+          getV78Fx().push({ kind: 'beam', x1: tower.x, y1: tower.y - 4, x2: tgt.x, y2: tgt.y, col: '#f43f5e', w: 22, t: 0, dur: 0.65 });
+        } else if (slot === 4) {
+          // MOC 4: Drill Earthquake — wwierca obie ręce w ziemię i wysyła 5 fal na CAŁĄ MAPĘ!
+          tower._drillQuakeAnim = 2.1;
+          tower._drillQuakeWaves = { left: 5, tick: 0, dmg: Math.round(dmg * 6.5) };
+          if (typeof spawnFloatingText === 'function') {
+            spawnFloatingText(tower.x, tower.y - 52, '🌋 DRILL EARTHQUAKE (5 FAL NA CAŁĄ MAPĘ)!', '#f97316', 1.5);
+          }
+        } else if (slot === 5) {
+          // MOC 5: NUKE (TYLKO ręczne kliknięcie #btn-skill-5!)
+          if (performance.now() - (window.__v78ManualSkill5Ts || 0) > 350) return;
+          window.__v78ManualSkill5Ts = 0;
+          tower._drillNukeCs = { t: 0, launched: false, exploded: false };
+          if (typeof showBanner === 'function') {
+            showBanner('☢️ TITAN DRILL MAN 1.0: GŁOWA ODLATUJE — CIAŁO WYSTRZELIWUJE 2x NUKE W NIEBO!');
+          }
+          return;
+        }
+
+        tower[cdKey] = sk.cd;
+        try { sfx.playDomain(); } catch (_) {}
+        if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+        return;
+      }
+      return _origAct78.apply(this, arguments);
+    };
+  }
+
+  // Aktualizacja animacji, 5 fal trzęsienia, przyciągania Drill Chain, pasywki kopania i cutsceny 2x Nuke!
+  if (typeof updateStep === 'function') {
+    const _origUpd78 = updateStep;
+    updateStep = function (dt) {
+      const cdt = Math.min(dt || 0.016, 0.25);
+      const r = _origUpd78.apply(this, arguments);
+      if (typeof state !== 'object' || !state || !state.running) return r;
+
+      // 1) Płynne przyciąganie i powrót na ścieżkę po Drill Chain
+      for (const e of (state.enemies || [])) {
+        if (!e || e.hp <= 0 || !e._drillPullState) continue;
+        const ps = e._drillPullState;
+        ps.t += cdt;
+        if (ps.t < 0.28) {
+          const k = ps.t / 0.28;
+          e.x = ps.ox + (ps.tx - ps.ox) * k;
+          e.y = ps.oy + (ps.ty - ps.oy) * k;
+        } else if (ps.t < 0.72) {
+          e.x = ps.tx + Math.sin(ps.t * 48) * 2.5;
+          e.y = ps.ty + Math.cos(ps.t * 48) * 2.5;
+        } else if (ps.t < ps.dur) {
+          const k = (ps.t - 0.72) / (ps.dur - 0.72);
+          e.x = ps.tx + (ps.ox - ps.tx) * k;
+          e.y = ps.ty + (ps.oy - ps.ty) * k;
+        } else {
+          e.x = ps.ox; e.y = ps.oy;
+          e._drillPullState = null;
+        }
+      }
+
+      // 2) Animacje wszystkich 6 mocy na wieżach Titan Drill Mana
+      const towers = state.towers || [];
+      for (let ti = towers.length - 1; ti >= 0; ti--) {
+        const t = towers[ti];
+        if (!t || !DRILL_IDS.has(t.type)) continue;
+
+        if ((t._drillDigAnim || 0) > 0) t._drillDigAnim = Math.max(0, t._drillDigAnim - cdt);
+        if ((t._drillBarrageAnim || 0) > 0) t._drillBarrageAnim = Math.max(0, t._drillBarrageAnim - cdt);
+        if ((t._drillChainAnim || 0) > 0) t._drillChainAnim = Math.max(0, t._drillChainAnim - cdt);
+        if ((t._drillCoreAnim || 0) > 0) t._drillCoreAnim = Math.max(0, t._drillCoreAnim - cdt);
+        if ((t._drillQuakeAnim || 0) > 0) t._drillQuakeAnim = Math.max(0, t._drillQuakeAnim - cdt);
+
+        // Synchronizuj starą zmienną _drillBurrowAnim z v66.17 z nowym _drillDigAnim
+        if ((t._drillBurrowAnim || 0) > 0) {
+          t._drillDigAnim = Math.max(t._drillDigAnim || 0, t._drillBurrowAnim);
+          t._drillBurrowAnim = 0;
+        }
+
+        // 5 fal Earthquake na całą mapę
+        if (t._drillQuakeWaves) {
+          t._drillQuakeWaves.tick -= cdt;
+          if (t._drillQuakeWaves.tick <= 0 && t._drillQuakeWaves.left > 0) {
+            t._drillQuakeWaves.tick = 0.38;
+            t._drillQuakeWaves.left--;
+            state.shake = Math.max(state.shake || 0, 15);
+            for (const e of (state.enemies || [])) {
+              if (e && e.hp > 0) {
+                damageEnemy(e, t._drillQuakeWaves.dmg, t, { pierce: 1, critText: '🌋 QUAKE!', critColor: '#f97316' });
+                e.stunTimer = Math.max(e.stunTimer || 0, 1.4);
+              }
+            }
+            getV78Fx().push({ kind: 'ring', x: t.x, y: t.y, r: 980, col: '#f97316', t: 0, dur: 0.75 });
+            if (t._drillQuakeWaves.left <= 0) t._drillQuakeWaves = null;
+          }
+        }
+
+        // Cutscena NUKE (0.8s: 2 rakiety Nuke w niebo -> 2.3s: wracają i wybuchają 2.5M DMG + 2 grzyby!)
+        if (t._drillNukeCs) {
+          t._drillNukeCs.t += cdt;
+          if (t._drillNukeCs.t >= 0.8 && !t._drillNukeCs.launched) {
+            t._drillNukeCs.launched = true;
+            getV78Fx().push({ kind: 'nuke_missile', x: t.x - 18, y: t.y, t: 0, dur: 1.5 });
+            getV78Fx().push({ kind: 'nuke_missile', x: t.x + 18, y: t.y, t: 0, dur: 1.5 });
+          }
+          if (t._drillNukeCs.t >= 2.3 && !t._drillNukeCs.exploded) {
+            t._drillNukeCs.exploded = true;
+            state.shake = 28;
+            for (const e of (state.enemies || [])) {
+              if (e && e.hp > 0) {
+                damageEnemy(e, 2500000, t, { pierce: 1, critText: '☢️ 2x NUKE 2.5M!', critColor: '#fde047' });
+                e.stunTimer = Math.max(e.stunTimer || 0, 4.0);
+              }
+            }
+            getV78Fx().push({ kind: 'nuke_mushroom', x: t.x - 55, y: t.y, t: 0, dur: 2.0 });
+            getV78Fx().push({ kind: 'nuke_mushroom', x: t.x + 55, y: t.y, t: 0, dur: 2.0 });
+            towers.splice(ti, 1);
+            if (state.selectedTower === t) state.selectedTower = null;
+            if (typeof updateInspector === 'function') updateInspector();
+            continue;
+          }
+        }
+      }
+
+      // 3) Aktualizacja efektów VFX v78
+      const fx = getV78Fx();
+      for (let i = fx.length - 1; i >= 0; i--) {
+        fx[i].t += cdt;
+        if (fx[i].t >= fx[i].dur) fx.splice(i, 1);
+      }
+
+      return r;
+    };
+  }
+
+  // Rysowanie efektów Drill Chain, Laser Core, Earthquake rings, 2x Nuke Missiles i 2x Nuke Mushroom!
+  if (typeof drawEffects === 'function') {
+    const _origDrawFx78 = drawEffects;
+    drawEffects = function () {
+      const r = _origDrawFx78.apply(this, arguments);
+      if (typeof ctx === 'undefined' || typeof state !== 'object' || !state) return r;
+      const fx = getV78Fx();
+      if (!fx.length) return r;
+      const nowT = state.time || (performance.now() * 0.001);
+      const mw = typeof MAP_W === 'number' ? MAP_W : 960;
+      const mh = typeof MAP_H === 'number' ? MAP_H : 540;
+
+      ctx.save();
+      for (const f of fx) {
+        const p = Math.min(1, f.t / Math.max(0.01, f.dur));
+        if (f.kind === 'ring') {
+          ctx.globalAlpha = 1 - p; ctx.strokeStyle = f.col; ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.arc(f.x, f.y, 14 + p * f.r, 0, Math.PI * 2); ctx.stroke();
+        } else if (f.kind === 'beam') {
+          ctx.globalAlpha = 1 - p; ctx.strokeStyle = f.col; ctx.lineWidth = f.w || 18; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+          ctx.strokeStyle = '#fef08a'; ctx.lineWidth = Math.max(4, (f.w || 18) * 0.35);
+          ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+        } else if (f.kind === 'drill_hand_chain') {
+          const prog = p < 0.5 ? (p * 2) : (2 - p * 2);
+          const hx = f.x1 + (f.x2 - f.x1) * prog, hy = f.y1 + (f.y2 - f.y1) * prog;
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3.2; ctx.setLineDash([6, 4]);
+          ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(hx, hy); ctx.stroke(); ctx.setLineDash([]);
+          drawDetailedDrillCone78(ctx, hx, hy, Math.atan2(f.y2 - f.y1, f.x2 - f.x1), 22, 6, nowT * 12);
+        } else if (f.kind === 'nuke_missile') {
+          const goingUp = p < 0.5;
+          const my = goingUp ? (f.y - (p * 2) * (f.y + 40)) : (-40 + ((p - 0.5) * 2) * (f.y + 40));
+          ctx.save(); ctx.translate(f.x, my); ctx.rotate(goingUp ? -Math.PI / 2 : Math.PI / 2);
+          ctx.fillStyle = '#f97316'; ctx.strokeStyle = '#09090b'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(-12, -5, 24, 10, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(10, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        } else if (f.kind === 'nuke_mushroom') {
+          ctx.globalAlpha = Math.max(0, 1 - p * 0.85);
+          ctx.fillStyle = 'rgba(254,240,138,' + (0.45 * (1 - p)) + ')'; ctx.fillRect(0, 0, mw, mh);
+          ctx.fillStyle = '#f97316'; ctx.fillRect(f.x - 20, f.y - 125 * p, 40, 125 * p);
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.ellipse(f.x, f.y - 130 * p, 92 * p + 20, 40 * p + 12, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+      return r;
+    };
+  }
+
+  console.log('%c🔩🔥 DELTA PATCH v78: Titan Drill Man 1.0 zastąpiony wersją 1:1 DOM Studio (pomarańczowo-złoty + animacje wszystkich 6 mocy)!', 'color:#f97316;font-weight:bold;');
+})();
+</script>
+<!-- TITAN_DRILL_DOM_STUDIO_V78_END -->
+
+<!-- DOORS_V79_DREAD_EYES_CRATES_EXEC_START -->
+<style id="v79-center-open-css">
+  #v79-center-open-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    background: rgba(3, 5, 14, 0.84);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #v79-center-open-overlay.hidden { display: none !important; }
+  .v79-open-box {
+    width: min(560px, 95vw);
+    background: linear-gradient(165deg, rgba(15, 23, 42, 0.98), rgba(7, 9, 22, 0.99));
+    border: 2px solid rgba(251, 191, 36, 0.85);
+    border-radius: 22px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.92), 0 0 42px rgba(245, 158, 11, 0.32);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .v79-drop-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+    gap: 8px;
+    max-height: 250px;
+    overflow-y: auto;
+  }
+  .v79-drop-pill {
+    background: rgba(15, 23, 42, 0.95);
+    border: 1.5px solid rgba(148, 163, 184, 0.45);
+    border-radius: 12px;
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+</style>
+<script id="doors-v79-dread-eyes-crates-exec">
+(function () {
+  'use strict';
+  if (window.__v79MegaApplied) return;
+  window.__v79MegaApplied = true;
+
+  // =========================================================================
+  // 1) NAPRAWA MUZYKI PRZY KOŃCU / WYJŚCIU Z RUNDY DOORS -> LOBBY / LOBBYEVENT
+  // =========================================================================
+  function playCorrectLobbyMusicV79() {
+    try {
+      if (typeof sfx === 'object' && sfx) {
+        if (typeof sfx.stopMapMusic === 'function') sfx.stopMapMusic();
+        if (typeof sfx.startLobbyMusic === 'function') sfx.startLobbyMusic();
+      }
+    } catch (_) {}
+  }
+
+  if (typeof endGame === 'function') {
+    const _origEnd79 = endGame;
+    endGame = function () {
+      const r = _origEnd79.apply(this, arguments);
+      playCorrectLobbyMusicV79();
+      return r;
+    };
+  }
+  document.getElementById('btn-menu')?.addEventListener('click', () => {
+    setTimeout(playCorrectLobbyMusicV79, 40);
+  });
+
+  // =========================================================================
+  // 2) PRZYWRÓCENIE EXECUTOR SPEAKERA + FIX ZATRZYMYWANIA GRY PRZY STAWIANIU!
+  // =========================================================================
+  function ensureExecutorSpeakerRestoredV79() {
+    if (typeof HEROES !== 'object' || !HEROES) return;
+    if (!HEROES.st_executor_speaker) {
+      HEROES.st_executor_speaker = {
+        id: 'st_executor_speaker', universe: 'st', rarity: 'Legendary', limited: true,
+        name: 'Executor Speakerman', cost: 1850, maxLevel: 5, maxPlace: 1,
+        color: '#ef4444', accent: '#facc15',
+        damage: 1650, cooldown: 0.25, range: 255, armorPierce: 1.0,
+        technique: 'EXECUTOR SPEAKERMAN (LIMITED • ODPORNY NA STUN) • 1. Scythe Throw, 2. Sonic Cross, 3. Red Ring Blast!',
+        desc: 'Przywrócony Executor Speakerman z poprawionym stawianiem (zero zamrażania gry)!',
+        skill1: { name: '1. Scythe Throw', cd: 12, unlockLvl: 1, desc: 'Rzuca czerwoną kosą przebijającą wrogów!' },
+        skill2: { name: '2. Sonic Cross', cd: 16, unlockLvl: 2, desc: 'Krzyżowe cięcie dźwiękowe AoE + stun!' },
+        skill3: { name: '3. Red Ring Blast', cd: 22, unlockLvl: 3, desc: 'Potężny wybuch czerwonego pierścienia energii!' },
+        upgrades: [
+          { cost: 1800, dmg: 2200, cd: 0.24, rng: 270, text: 'LVL 2: 9 167 DPS' },
+          { cost: 2600, dmg: 2900, cd: 0.23, rng: 285, text: 'LVL 3: 12 609 DPS' },
+          { cost: 3600, dmg: 3800, cd: 0.22, rng: 305, text: 'LVL 4: 17 273 DPS' },
+          { cost: 4800, dmg: 4900, cd: 0.20, rng: 330, text: 'LVL 5 MAX: 24 500 DPS' }
+        ]
+      };
+    }
+    const h = HEROES.st_executor_speaker;
+    if (!isFinite(h.damage) || h.damage <= 0) h.damage = 1650;
+    if (!isFinite(h.cooldown) || h.cooldown <= 0) h.cooldown = 0.25;
+    if (!isFinite(h.range) || h.range <= 0) h.range = 255;
+    if (!Array.isArray(h.upgrades) || h.upgrades.length === 0) {
+      h.upgrades = [
+        { cost: 1800, dmg: 2200, cd: 0.24, rng: 270, text: 'LVL 2' },
+        { cost: 2600, dmg: 2900, cd: 0.23, rng: 285, text: 'LVL 3' },
+        { cost: 3600, dmg: 3800, cd: 0.22, rng: 305, text: 'LVL 4' },
+        { cost: 4800, dmg: 4900, cd: 0.20, rng: 330, text: 'LVL 5 MAX' }
+      ];
+    }
+  }
+  ensureExecutorSpeakerRestoredV79();
+
+  // Bezpieczny wrapper na placeTower — eliminuje freeze gry przy stawianiu Executor Speakera!
+  if (typeof placeTower === 'function') {
+    const _origPlace79 = placeTower;
+    placeTower = function (type, x, y, owner, fromSync) {
+      if (type === 'st_executor_speaker') ensureExecutorSpeakerRestoredV79();
+      try {
+        const res = _origPlace79.apply(this, arguments);
+        if (type === 'st_executor_speaker' && typeof state === 'object' && Array.isArray(state.towers)) {
+          for (const tw of state.towers) {
+            if (tw && tw.type === 'st_executor_speaker') {
+              if (!isFinite(tw.damage) || tw.damage <= 0) tw.damage = 1650;
+              if (!isFinite(tw.cooldown) || tw.cooldown <= 0) tw.cooldown = 0.25;
+              if (!isFinite(tw.cooldownTimer)) tw.cooldownTimer = 0.2;
+              if (!isFinite(tw.range) || tw.range <= 0) tw.range = 255;
+              if (!isFinite(tw.level) || tw.level < 1) tw.level = 1;
+              if (tw._execTier === undefined) tw._execTier = 1;
+            }
+          }
+        }
+        return res;
+      } catch (err) {
+        console.warn('Executor safe place recovery:', err);
+        if (typeof state === 'object' && state) state.placingType = null;
+        document.getElementById('placement-hint')?.classList.add('hidden');
+        return false;
+      }
+    };
+  }
+
+  // =========================================================================
+  // 3) NOWA UKRYTA POSTAĆ FORBIDDEN DOORS: DREAD (ZDJ 6)
+  //    + PRZEROBIONE MOCE EYES (Passive 1000/0.1s, Teleport, EYES EYES 2x, Hipnotize 5)
+  // =========================================================================
+  if (typeof HEROES === 'object' && HEROES) {
+    HEROES.doors_dread = {
+      id: 'doors_dread', universe: 'doors', rarity: 'Forbidden', forbiddenHidden: true,
+      name: 'Dread', cost: 1200, maxLevel: 5, maxPlace: 2,
+      color: '#e2e8f0', accent: '#09090b',
+      damage: 3000, cooldown: 0.25, range: 260, armorPierce: 1.0,
+      technique: 'DOORS FORBIDDEN (1 200 CE • 12 000 DPS • Limit 2) • Passive (30s): Time Out → 30% Slow (15s) + 10% Debuff każdemu!',
+      desc: 'UKRYTY FORBIDDEN DOORS (1:1 ze zdj 6): 1. Appear (5 klonów Dreada na 30s, -25% DMG, 70s CD), 2. RUN RUN RUN (biały ekran 15s → +10% ALL wszystkim, 80s CD), 3. The Final Touch (10x DMG, 500s CD)!',
+      skill1: { name: '1. Appear (5 Dreadów • 30s)', cd: 70, unlockLvl: 1, desc: 'Pojawia się 5 Dreadów blisko wrogów (każdy bije 75% DMG Dreada) na 30s!' },
+      skill2: { name: '2. RUN RUN RUN (+10% ALL • 15s)', cd: 80, unlockLvl: 2, desc: 'Ekran robi się coraz bielszy przez 15s i daje każdemu unitowi +10% wszystkiego!' },
+      skill3: { name: '3. The Final Touch (10x DMG)', cd: 500, unlockLvl: 3, desc: 'Absolutne uderzenie zadające 10x DMG!' },
+      upgrades: [
+        { cost: 1400, dmg: 3000, cd: 0.25, rng: 275, text: 'LVL 2: Odblokowuje RUN RUN RUN!' },
+        { cost: 2200, dmg: 3000, cd: 0.25, rng: 295, text: 'LVL 3: Odblokowuje The Final Touch!' },
+        { cost: 3400, dmg: 3000, cd: 0.25, rng: 315, text: 'LVL 4: Większy zasięg!' },
+        { cost: 4800, dmg: 3000, cd: 0.25, rng: 340, text: 'LVL 5 MAX: 12 000 DPS Dread!' }
+      ]
+    };
+
+    // ZMIANA MOCY EYES:
+    if (HEROES.doors_eyes) {
+      HEROES.doors_eyes.technique = 'DOORS QUEST EXCLUSIVE (1 250 CE) • Passive: Bliskim wrogom zadaje ciągłe 1 000 HP co 0.1s! • 3 Moce: Teleport, EYES EYES (2x), Eyes Hipnotize (5 wrogów)!';
+      HEROES.doors_eyes.desc = 'Eyes (Rework Mocy): Passive: 1 000 HP / 0.1s bliskim wrogom. 1. Teleport (bliżej enemies, 30s CD), 2. EYES EYES (2x DMG, 50s CD), 3. Eyes Hipnotize (zaczarowuje 5 enemies oprócz bossów, biją innych enemies)!';
+      HEROES.doors_eyes.skill1 = { name: '1. Teleport (Bliżej Enemies)', cd: 30, unlockLvl: 1, desc: 'Teleportuje Eyes w nowe miejsce na mapie bliżej przeciwników!' };
+      HEROES.doors_eyes.skill2 = { name: '2. EYES EYES (2x DMG)', cd: 50, unlockLvl: 2, desc: 'Potężny fioletowy atak oczu zadający 2x DMG!' };
+      HEROES.doors_eyes.skill3 = { name: '3. Eyes Hipnotize (5 Enemies)', cd: 40, unlockLvl: 3, desc: 'Zaczarowuje 5 wrogów (oprócz bossów), którzy atakują innych przeciwników!' };
+      HEROES.doors_eyes.upgrades = [
+        { cost: 1100, dmg: 1850, cd: 0.25, rng: 270, text: 'LVL 2: Odblokowuje EYES EYES (2x DMG)!' },
+        { cost: 1750, dmg: 2250, cd: 0.25, rng: 290, text: 'LVL 3: Odblokowuje Eyes Hipnotize (5 Enemies)!' },
+        { cost: 2600, dmg: 2600, cd: 0.25, rng: 310, text: 'LVL 4: Większy zasięg spojrzenia!' },
+        { cost: 3600, dmg: 3000, cd: 0.25, rng: 335, text: 'LVL 5 MAX: 12 000 DPS + 10k DPS Passive!' }
+      ];
+    }
+  }
+
+  // Model 1:1 DREAD (zdj 6: biała dziurawa zjawa pełna czarnych otworów, szeroka czarna paszcza, czarno-białe smugi płomieni)
+  function drawDreadModelV79(c, nowSec, recoil, towerObj) {
+    const t = nowSec || (performance.now() * 0.001);
+    const bob = Math.sin(t * 3.4) * 3.0 - 2;
+    const sc = towerObj ? 1.34 : 1.12;
+    c.save();
+    c.scale(sc, sc);
+    c.translate(0, bob);
+
+    // Czarno-białe smugi / płomienie wokół Dreada (zdj 6)
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + Math.sin(t * 2.5 + i) * 0.14;
+      const r1 = 15, r2 = 24 + (i % 2) * 5;
+      c.strokeStyle = 'rgba(15,23,42,0.55)'; c.lineWidth = 2.6; c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(Math.cos(a) * r1, Math.sin(a) * r1 * 1.25);
+      c.quadraticCurveTo(Math.cos(a + 0.15) * (r1 + 5), Math.sin(a + 0.15) * (r1 + 5) * 1.25, Math.cos(a) * r2, Math.sin(a) * r2 * 1.25);
+      c.stroke();
+    }
+
+    // Biało-błękitna podłużna sylwetka (zdj 6)
+    const dg = c.createRadialGradient(0, -2, 3, 0, 0, 22);
+    dg.addColorStop(0, '#ffffff');
+    dg.addColorStop(0.65, '#e0f2fe');
+    dg.addColorStop(1, '#94a3b8');
+    c.fillStyle = dg; c.strokeStyle = '#475569'; c.lineWidth = 1.4;
+    c.beginPath(); c.roundRect(-14, -20, 28, 39, 10); c.fill(); c.stroke();
+
+    // Mnóstwo nieregularnych czarnych dziur/oczu (trypofobiczny styl zdj 6!)
+    const holes = [
+      [-8, -14, 2.2], [-3, -15, 1.8], [4, -13, 3.6], [10, -11, 1.9],
+      [-7, -7, 3.0], [0, -6, 2.8], [7, -4, 3.2], [-10, -1, 2.4],
+      [-9, 6, 2.6], [8, 7, 2.2], [-7, 13, 2.8], [6, 13, 2.6]
+    ];
+    c.fillStyle = '#050507';
+    for (const [hx, hy, hr] of holes) {
+      c.beginPath(); c.arc(hx, hy, hr, 0, Math.PI * 2); c.fill();
+    }
+    // Drobne czarne kropki na całej twarzy
+    for (let i = 0; i < 16; i++) {
+      const px = Math.sin(i * 4.3) * 11;
+      const py = Math.cos(i * 2.9) * 15;
+      c.beginPath(); c.arc(px, py, 0.9, 0, Math.PI * 2); c.fill();
+    }
+    // Szeroka, groźna czarna paszcza z niebieskawymi zębami (zdj 6!)
+    c.fillStyle = '#050507';
+    c.beginPath(); c.moveTo(-8, 8); c.quadraticCurveTo(0, 1, 8, 8); c.lineTo(7, 12); c.lineTo(-7, 12); c.closePath(); c.fill();
+    c.fillStyle = '#bfdbfe';
+    for (let tx = -5.5; tx <= 4.5; tx += 2.2) {
+      c.fillRect(tx, 9.5, 1.3, 2.0);
+    }
+    c.restore();
+  }
+
+  const _origShould79 = window.shouldUseFullCustomModel;
+  window.shouldUseFullCustomModel = function (heroId) {
+    if (heroId === 'doors_dread') return true;
+    return typeof _origShould79 === 'function' ? _origShould79(heroId) : false;
+  };
+  if (typeof window.drawV33CustomFullModel === 'function') {
+    const _origDraw79 = window.drawV33CustomFullModel;
+    window.drawV33CustomFullModel = function (c, type, nowSec = 0, recoil = 0, towerObj = null) {
+      if (type === 'doors_dread') { drawDreadModelV79(c, nowSec, recoil, towerObj); return; }
+      return _origDraw79.apply(this, arguments);
+    };
+  }
+  if (typeof drawHeroPortrait === 'function') {
+    const _origPort79 = drawHeroPortrait;
+    drawHeroPortrait = function (c, type, level, withRing) {
+      if (type === 'doors_dread') {
+        const ring = withRing === undefined ? true : withRing;
+        c.save();
+        if (ring) {
+          c.fillStyle = '#09090f'; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = '#e2e8f0'; c.lineWidth = 2.2; c.stroke();
+        }
+        c.beginPath(); c.arc(0, 0, 19.5, 0, Math.PI * 2); c.clip();
+        c.translate(0, 2); c.scale(0.62, 0.62);
+        drawDreadModelV79(c, performance.now() * 0.001, 0, null);
+        c.restore();
+        return;
+      }
+      return _origPort79.apply(this, arguments);
+    };
+  }
+
+  // Ukryj Dreada w Indexie dopóki gracz go nie dropnie!
+  function hideLockedDreadInIndex() {
+    const unlocked = !!(typeof multiverseSave === 'object' && multiverseSave && multiverseSave.unlocked && multiverseSave.unlocked.doors_dread);
+    if (unlocked) return;
+    const grid = document.getElementById('index-grid');
+    if (!grid) return;
+    grid.querySelectorAll('button, div').forEach(el => {
+      if (el.parentElement !== grid) return;
+      if ((el.textContent || '').toLowerCase().includes('dread')) el.style.display = 'none';
+    });
+  }
+
+  // Buff +10% ALL z Dread RUN RUN RUN + debuff +10% DMG taken z Dread Time Out
+  if (typeof getEffectiveDamage === 'function') {
+    const _origGed79 = getEffectiveDamage;
+    getEffectiveDamage = function (t) {
+      let v = _origGed79.apply(this, arguments);
+      if (typeof state === 'object' && state && (state._dreadRunBuffT || 0) > 0) v = Math.round(v * 1.10);
+      return v;
+    };
+  }
+  if (typeof getEffectiveCooldown === 'function') {
+    const _origGec79 = getEffectiveCooldown;
+    getEffectiveCooldown = function (t) {
+      let v = _origGec79.apply(this, arguments);
+      if (typeof state === 'object' && state && (state._dreadRunBuffT || 0) > 0) v *= 0.90;
+      return Math.max(0.04, v);
+    };
+  }
+  if (typeof getEffectiveRange === 'function') {
+    const _origGer79 = getEffectiveRange;
+    getEffectiveRange = function (t) {
+      let v = _origGer79.apply(this, arguments);
+      if (typeof state === 'object' && state && (state._dreadRunBuffT || 0) > 0) v = Math.round(v * 1.10);
+      return v;
+    };
+  }
+  if (typeof damageEnemy === 'function') {
+    const _origDmg79 = damageEnemy;
+    damageEnemy = function (enemy, amount, sourceTower, opts) {
+      if (enemy && (enemy._dreadDebuffT || 0) > 0 && amount > 0) {
+        amount = Math.round(amount * 1.10);
+      }
+      return _origDmg79.call(this, enemy, amount, sourceTower, opts);
+    };
+  }
+
+  // Moce DREADA oraz NOWE MOCE EYES!
+  if (typeof activateHeroSkill === 'function') {
+    const _origAct79 = activateHeroSkill;
+    activateHeroSkill = function (tower, slot) {
+      if (!tower) return _origAct79.apply(this, arguments);
+
+      // --- DREAD (3 MOCE) ---
+      if (tower.type === 'doors_dread') {
+        const h = HEROES.doors_dread;
+        const sk = h && h['skill' + slot];
+        const cdKey = 'skill' + slot + 'Cd';
+        if (!sk || (tower.level || 1) < (sk.unlockLvl || 1) || (tower[cdKey] || 0) > 0) return;
+        const foes = (state.enemies || []).filter(e => e && e.hp > 0);
+        const dmg = typeof getEffectiveDamage === 'function' ? getEffectiveDamage(tower) : 3000;
+
+        if (slot === 1) {
+          // Moc 1: Appear — 5 Dreadów w różnych miejscach blisko wrogów (75% DMG, 30s)
+          const clones = state._dreadClones || (state._dreadClones = []);
+          for (let i = 0; i < 5; i++) {
+            const ref = foes.length ? foes[i % foes.length] : { x: tower.x, y: tower.y };
+            const ang = (i / 5) * Math.PI * 2 + Math.random() * 0.6;
+            const cx = Math.max(40, Math.min(920, ref.x + Math.cos(ang) * (52 + Math.random() * 35)));
+            const cy = Math.max(40, Math.min(500, ref.y + Math.sin(ang) * (52 + Math.random() * 35)));
+            clones.push({ x: cx, y: cy, dmg: Math.round(dmg * 0.75), cd: 0.25, t: 30.0, owner: tower });
+          }
+          if (typeof showBanner === 'function') showBanner('👻 DREAD: APPEAR! Pojawiło się 5 klonów Dreada (75% DMG • 30s)!');
+        } else if (slot === 2) {
+          // Moc 2: RUN RUN RUN — ekran coraz bielszy przez 15s + +10% ALL każdemu unitowi!
+          state._dreadRunBuffT = 15.0;
+          state._dreadRunMaxT = 15.0;
+          if (typeof showBanner === 'function') showBanner('⚪ DREAD: RUN RUN RUN! +10% WSZYSTKIEGO dla wszystkich unitów (15s)!');
+        } else if (slot === 3) {
+          // Moc 3: The Final Touch — 10x damage!
+          if (!foes.length) return;
+          const tgt = foes[0];
+          for (const e of foes) {
+            if (Math.hypot(e.x - tgt.x, e.y - tgt.y) <= 220) {
+              damageEnemy(e, Math.round(dmg * 10), tower, { pierce: 1, critText: '💀 FINAL TOUCH 10x!', critColor: '#f8fafc' });
+            }
+          }
+          if (state.v66Fx) state.v66Fx.push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 220, col: '#ffffff', t: 0, dur: 0.85 });
+        }
+
+        tower[cdKey] = sk.cd;
+        try { sfx.playDomain(); } catch (_) {}
+        if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+        return;
+      }
+
+      // --- EYES (3 NOWE MOCE) ---
+      if (tower.type === 'doors_eyes') {
+        const h = HEROES.doors_eyes;
+        const sk = h && h['skill' + slot];
+        const cdKey = 'skill' + slot + 'Cd';
+        if (!sk || (tower.level || 1) < (sk.unlockLvl || 1) || (tower[cdKey] || 0) > 0) return;
+        const foes = (state.enemies || []).filter(e => e && e.hp > 0 && !e._eyesHypnotized);
+        const dmg = typeof getEffectiveDamage === 'function' ? getEffectiveDamage(tower) : 1400;
+        const rng = typeof getEffectiveRange === 'function' ? getEffectiveRange(tower) : 260;
+
+        if (slot === 1) {
+          // Moc 1: Teleport — zmienia miejsce na mapie bliżej enemies!
+          if (!foes.length) return;
+          const tgt = foes[0];
+          const ang = Math.random() * Math.PI * 2;
+          let nx = Math.max(45, Math.min(915, tgt.x + Math.cos(ang) * 62));
+          let ny = Math.max(45, Math.min(495, tgt.y + Math.sin(ang) * 62));
+          if (typeof isValidPlacement === 'function') {
+            for (let tries = 0; tries < 10; tries++) {
+              const a = (tries / 10) * Math.PI * 2;
+              const cx = Math.max(45, Math.min(915, tgt.x + Math.cos(a) * 65));
+              const cy = Math.max(45, Math.min(495, tgt.y + Math.sin(a) * 65));
+              if (isValidPlacement(cx, cy)) { nx = cx; ny = cy; break; }
+            }
+          }
+          if (state.v66Fx) state.v66Fx.push({ kind: 'ring', x: tower.x, y: tower.y, r: 55, col: '#a855f7', t: 0, dur: 0.45 });
+          tower.x = nx; tower.y = ny;
+          if (state.v66Fx) state.v66Fx.push({ kind: 'ring', x: nx, y: ny, r: 65, col: '#e879f9', t: 0, dur: 0.55 });
+          if (typeof spawnFloatingText === 'function') spawnFloatingText(nx, ny - 34, '👁️ TELEPORT!', '#c084fc', 1.25);
+        } else if (slot === 2) {
+          // Moc 2: EYES EYES — mocny atak oczu 2x damage!
+          if (!foes.length) return;
+          for (const e of foes) {
+            if (Math.hypot(e.x - tower.x, e.y - tower.y) <= rng + 60) {
+              damageEnemy(e, Math.round(dmg * 2), tower, { pierce: 1, critText: '👁️ EYES EYES 2x!', critColor: '#e879f9' });
+            }
+          }
+          if (state.v66Fx) state.v66Fx.push({ kind: 'ring', x: tower.x, y: tower.y, r: rng + 50, col: '#a855f7', t: 0, dur: 0.65 });
+        } else if (slot === 3) {
+          // Moc 3: Eyes Hipnotize — zaczarowuje 5 enemies (oprócz bossów) -> pomagają i atakują innych enemies!
+          const candidates = foes.filter(e => !e.isBoss).slice(0, 5);
+          if (!candidates.length) return;
+          for (const e of candidates) {
+            e._eyesHypnotized = { t: 16.0, atkCd: 0.45, dmg: Math.max(450, Math.round((e.maxHp || e.hp) * 0.22)), owner: tower };
+            e.stunTimer = Math.max(e.stunTimer || 0, 16.0);
+            if (typeof spawnFloatingText === 'function') spawnFloatingText(e.x, e.y - 26, '👁️ HIPNOTIZED!', '#e879f9', 1.25);
+          }
+          if (typeof showBanner === 'function') showBanner('👁️ EYES HIPNOTIZE! Zaczarowano ' + candidates.length + ' wrogów — atakują innych enemies!');
+        }
+
+        tower[cdKey] = sk.cd;
+        try { sfx.playDomain(); } catch (_) {}
+        if (typeof updateInspectorCooldowns === 'function') updateInspectorCooldowns();
+        return;
+      }
+
+      return _origAct79.apply(this, arguments);
+    };
+  }
+
+  // Pętla pasywek Dreada (Time Out co 30s + 5 klonów Appear + RUN RUN RUN), Eyes (1000 HP / 0.1s + Hipnotize)
+  if (typeof updateStep === 'function') {
+    const _origUpd79 = updateStep;
+    updateStep = function (dt) {
+      const cdt = Math.min(dt || 0.016, 0.25);
+      const r = _origUpd79.apply(this, arguments);
+      if (typeof state !== 'object' || !state || !state.running) return r;
+
+      const enemies = state.enemies || [];
+      const towers = state.towers || [];
+
+      if ((state._dreadRunBuffT || 0) > 0) state._dreadRunBuffT = Math.max(0, state._dreadRunBuffT - cdt);
+
+      for (const e of enemies) {
+        if (!e || e.hp <= 0) continue;
+        if ((e._dreadDebuffT || 0) > 0) e._dreadDebuffT = Math.max(0, e._dreadDebuffT - cdt);
+
+        // Eyes Hipnotize: zaczarowani wrogowie atakują innych przeciwników!
+        if (e._eyesHypnotized) {
+          const hy = e._eyesHypnotized;
+          hy.t -= cdt;
+          hy.atkCd -= cdt;
+          if (hy.atkCd <= 0) {
+            hy.atkCd = 0.55;
+            const other = enemies.find(o => o && o !== e && o.hp > 0 && !o._eyesHypnotized && Math.hypot(o.x - e.x, o.y - e.y) <= 200);
+            if (other) {
+              damageEnemy(other, hy.dmg, hy.owner || null, { pierce: 1, critText: '👁️ ALLY HIT!', critColor: '#c084fc' });
+              if (state.v66Fx) state.v66Fx.push({ kind: 'beam', x1: e.x, y1: e.y, x2: other.x, y2: other.y, col: '#c084fc', w: 5, t: 0, dur: 0.2 });
+            }
+          }
+          if (hy.t <= 0) e._eyesHypnotized = null;
+        }
+      }
+
+      // 5 klonów Dreada z Mocy 1 (Appear)
+      const clones = state._dreadClones || [];
+      for (let i = clones.length - 1; i >= 0; i--) {
+        const cl = clones[i];
+        cl.t -= cdt;
+        cl.cd -= cdt;
+        if (cl.cd <= 0) {
+          cl.cd = 0.25;
+          const tgt = enemies.find(e => e && e.hp > 0 && !e._eyesHypnotized && Math.hypot(e.x - cl.x, e.y - cl.y) <= 240);
+          if (tgt) {
+            damageEnemy(tgt, cl.dmg, cl.owner || null, { pierce: 1 });
+          }
+        }
+        if (cl.t <= 0) clones.splice(i, 1);
+      }
+
+      for (const tw of towers) {
+        if (!tw) continue;
+        // DREAD PASSIVE: co 30s Time Out -> 30% slow 15s + 10% debuff każdemu enemy!
+        if (tw.type === 'doors_dread') {
+          tw._dreadTimeOutCd = (tw._dreadTimeOutCd === undefined ? 10.0 : tw._dreadTimeOutCd) - cdt;
+          if (tw._dreadTimeOutCd <= 0) {
+            tw._dreadTimeOutCd = 30.0;
+            for (const e of enemies) {
+              if (e && e.hp > 0) {
+                e.slowTimer = Math.max(e.slowTimer || 0, 15.0);
+                e.slowFactor = Math.max(e.slowFactor || 0, 0.30);
+                e._dreadDebuffT = Math.max(e._dreadDebuffT || 0, 15.0);
+              }
+            }
+            if (typeof showBanner === 'function') showBanner('⏳ DREAD PASSIVE: TIME OUT! 30% Slow + 10% Debuff (15s)!');
+          }
+        }
+        // EYES PASSIVE: każdy enemy blisko (<=145px) dostaje 1000 HP co 0.1s!
+        if (tw.type === 'doors_eyes') {
+          tw._eyesAuraTick = (tw._eyesAuraTick === undefined ? 0.1 : tw._eyesAuraTick) - cdt;
+          if (tw._eyesAuraTick <= 0) {
+            tw._eyesAuraTick = 0.1;
+            for (const e of enemies) {
+              if (e && e.hp > 0 && !e._eyesHypnotized && Math.hypot(e.x - tw.x, e.y - tw.y) <= 145) {
+                damageEnemy(e, 1000, tw, { pierce: 1 });
+              }
+            }
+          }
+        }
+      }
+      return r;
+    };
+  }
+
+  // Rysowanie: 5 klonów Dreada, biały efekt ekranu RUN RUN RUN, fioletowe obwódki Eyes Hipnotize!
+  if (typeof drawEffects === 'function') {
+    const _origDrawFx79 = drawEffects;
+    drawEffects = function () {
+      const r = _origDrawFx79.apply(this, arguments);
+      if (typeof ctx === 'undefined' || typeof state !== 'object' || !state) return r;
+      const t = state.time || (performance.now() * 0.001);
+
+      ctx.save();
+      // 1) 5 klonów Dreada
+      for (const cl of (state._dreadClones || [])) {
+        ctx.save();
+        ctx.translate(cl.x, cl.y);
+        ctx.globalAlpha = 0.82;
+        drawDreadModelV79(ctx, t, 0, null);
+        ctx.restore();
+      }
+      // 2) Zaczarowani przez Eyes wrogowie (fioletowy pierścień sojusznika)
+      for (const e of (state.enemies || [])) {
+        if (e && e.hp > 0 && e._eyesHypnotized) {
+          ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(e.x, e.y, (e.radius || 18) + 6, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+      // 3) Dread RUN RUN RUN — ekran robi się coraz bielszy przez 15s!
+      if ((state._dreadRunBuffT || 0) > 0) {
+        const maxT = state._dreadRunMaxT || 15.0;
+        const elapsed = Math.max(0, maxT - state._dreadRunBuffT);
+        const alpha = Math.min(0.45, (elapsed / maxT) * 0.45);
+        ctx.fillStyle = 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
+        ctx.fillRect(0, 0, ctx.canvas.width || 960, ctx.canvas.height || 540);
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 13px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('RUN RUN RUN (+10% ALL • ' + Math.ceil(state._dreadRunBuffT) + 's)', (ctx.canvas.width || 960) / 2, 24);
+      }
+      ctx.restore();
+      return r;
+    };
+  }
+
+  // =========================================================================
+  // 4) NOWE SZANSE DOORS SUMMON (Secret 0.1%, Mythic 1%, Legendary 3%) + UKRYTY DREAD
+  //    + CENTRALNA ANIMACJA OTWIERANIA ZALEŻNA OD GRY (ZDJ 1–5) + GRUPOWANIE (np. 10x) + ZNIKA PO 3s!
+  // =========================================================================
+  let _v79CloseTimer = null;
+  let _v79AnimRaf = null;
+
+  function drawCrateAnimObjectV79(c, theme, t, openP) {
+    const W = c.canvas.width, H = c.canvas.height;
+    c.clearRect(0, 0, W, H);
+    c.save();
+    c.translate(W / 2, H / 2);
+
+    const shake = openP < 0.7 ? Math.sin(t * 48) * (4 + openP * 8) : 0;
+    c.translate(shake, 0);
+
+    // Rozbłysk przy otwarciu
+    if (openP > 0.65) {
+      const glowP = (openP - 0.65) / 0.35;
+      const g = c.createRadialGradient(0, 0, 6, 0, 0, 95 * glowP);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(0.5, 'rgba(251,191,36,0.55)');
+      g.addColorStop(1, 'rgba(251,191,36,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, 95 * glowP, 0, Math.PI * 2); c.fill();
+    }
+
+    if (theme === 'jjk') {
+      // ZDJ 1: JJK PRISON REALM (czerwona kostka z białymi oczami otwierająca się!)
+      const spread = openP > 0.65 ? ((openP - 0.65) / 0.35) * 26 : 0;
+      c.fillStyle = '#b91c1c'; c.strokeStyle = '#450a0a'; c.lineWidth = 3;
+      c.beginPath(); c.roundRect(-42 - spread * 0.4, -42 - spread * 0.4, 84 + spread * 0.8, 84 + spread * 0.8, 8); c.fill(); c.stroke();
+      for (const [ex, ey] of [[-22, -20], [22, -20], [0, 0], [-22, 20], [22, 20]]) {
+        c.fillStyle = '#ffffff'; c.strokeStyle = '#1e1b4b'; c.lineWidth = 1.6;
+        c.beginPath(); c.ellipse(ex, ey, 12, 7.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#dc2626'; c.beginPath(); c.arc(ex, ey, 4.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#09090b'; c.beginPath(); c.arc(ex, ey, 2.0, 0, Math.PI * 2); c.fill();
+      }
+    } else if (theme === 'fnaf') {
+      // ZDJ 2: FNAF PUPPET BOX (niebieska skrzynka z fioletową wstążką i kręcącą się korbką!)
+      const lidLift = openP > 0.65 ? ((openP - 0.65) / 0.35) * 32 : 0;
+      c.fillStyle = '#3b82f6'; c.strokeStyle = '#1e3a8a'; c.lineWidth = 3;
+      c.beginPath(); c.roundRect(-44, -22, 88, 66, 6); c.fill(); c.stroke();
+      c.fillStyle = '#c084fc'; c.fillRect(-11, -22, 22, 66);
+      // Wieko pudełka (unosi się przy otwarciu!)
+      c.save(); c.translate(0, -lidLift);
+      c.fillStyle = '#60a5fa'; c.strokeStyle = '#1e3a8a'; c.lineWidth = 2.6;
+      c.beginPath(); c.roundRect(-48, -42, 96, 22, 6); c.fill(); c.stroke();
+      c.fillStyle = '#d8b4fe'; c.fillRect(-11, -42, 22, 22);
+      c.restore();
+      // Korbka na środku
+      c.save(); c.translate(0, 12); c.rotate(t * 10);
+      c.fillStyle = '#18181b'; c.beginPath(); c.arc(0, 0, 8, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#94a3b8'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(14, 0); c.stroke();
+      c.restore();
+    } else if (theme === 'gd') {
+      // ZDJ 3: GEOMETRY DASH CHEST (niebieska skrzynia ze złotą ramą i wielkim złotym zamkiem!)
+      const lidLift = openP > 0.65 ? ((openP - 0.65) / 0.35) * 28 : 0;
+      c.fillStyle = '#2563eb'; c.strokeStyle = '#09090b'; c.lineWidth = 3.5;
+      c.beginPath(); c.roundRect(-48, -12, 96, 54, 8); c.fill(); c.stroke();
+      c.strokeStyle = '#facc15'; c.lineWidth = 6; c.strokeRect(-45, -9, 90, 48);
+      // Wieko skrzyni
+      c.save(); c.translate(0, -lidLift);
+      c.fillStyle = '#3b82f6'; c.strokeStyle = '#09090b'; c.lineWidth = 3.5;
+      c.beginPath(); c.roundRect(-50, -44, 100, 34, 14); c.fill(); c.stroke();
+      c.strokeStyle = '#facc15'; c.lineWidth = 5; c.strokeRect(-46, -40, 92, 26);
+      c.restore();
+      // Wielki złoty zamek na środku
+      c.fillStyle = '#facc15'; c.strokeStyle = '#09090b'; c.lineWidth = 2.8;
+      c.beginPath(); c.roundRect(-16, -24 - lidLift * 0.4, 32, 28, 6); c.fill(); c.stroke();
+      c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, -13 - lidLift * 0.4, 4.5, 0, Math.PI * 2); c.fill();
+      c.fillRect(-2.2, -11 - lidLift * 0.4, 4.4, 9);
+    } else if (theme === 'st') {
+      // ZDJ 4: SKIBIDI TOILET (biała toaleta ze zbiornikiem i otwierającą się klapą!)
+      const lidAng = openP > 0.6 ? -((openP - 0.6) / 0.4) * 1.15 : -0.15;
+      // Zbiornik z tyłu
+      c.fillStyle = '#e2e8f0'; c.strokeStyle = '#475569'; c.lineWidth = 2.5;
+      c.beginPath(); c.roundRect(-30, -52, 60, 44, 6); c.fill(); c.stroke();
+      // Podstawa i muszla
+      c.fillStyle = '#f8fafc';
+      c.beginPath(); c.roundRect(-24, 12, 48, 36, 8); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(0, 6, 38, 22, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#38bdf8'; c.beginPath(); c.ellipse(0, 6, 25, 13, 0, 0, Math.PI * 2); c.fill();
+      // Klapa toalety otwierająca się
+      c.save(); c.translate(0, -10); c.scale(1, Math.cos(lidAng));
+      c.fillStyle = '#ffffff'; c.strokeStyle = '#64748b'; c.lineWidth = 2.4;
+      c.beginPath(); c.ellipse(0, -18, 34, 26, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.restore();
+    } else {
+      // ZDJ 5: DOORS DRZWI (drewniane drzwi hotelowe z tabliczką 0001 i klamką otwierające się ze złotym światłem!)
+      const openScale = openP > 0.6 ? Math.max(0.18, 1 - ((openP - 0.6) / 0.4) * 0.82) : 1;
+      // Złote światło zza drzwi
+      c.fillStyle = 'rgba(254,240,138,0.85)';
+      c.fillRect(-34, -56, 68, 112);
+      // Framuga
+      c.strokeStyle = '#451a03'; c.lineWidth = 6;
+      c.strokeRect(-37, -59, 74, 118);
+      // Skrzydło drzwi uchylające się w prawo
+      c.save();
+      c.translate(34, 0);
+      c.scale(openScale, 1);
+      c.fillStyle = '#785a40'; c.strokeStyle = '#3e2716'; c.lineWidth = 2.6;
+      c.fillRect(-68, -56, 68, 112); c.strokeRect(-68, -56, 68, 112);
+      c.strokeRect(-58, -46, 48, 38); c.strokeRect(-58, 8, 48, 38);
+      // Tabliczka 0001
+      c.fillStyle = '#b49473'; c.strokeStyle = '#451a03'; c.lineWidth = 1.6;
+      c.beginPath(); c.roundRect(-52, -36, 36, 18, 6); c.fill(); c.stroke();
+      c.fillStyle = '#3e2716'; c.font = '900 11px monospace'; c.textAlign = 'center';
+      c.fillText('0001', -34, -23);
+      // Klamka po lewej stronie drzwi
+      c.fillStyle = '#a8a29e'; c.fillRect(-62, 0, 14, 5);
+      c.restore();
+    }
+    c.restore();
+  }
+
+  function showCenterOpenOverlayV79(theme, title, groupedCounts) {
+    if (_v79CloseTimer) { clearTimeout(_v79CloseTimer); _v79CloseTimer = null; }
+    if (_v79AnimRaf) { cancelAnimationFrame(_v79AnimRaf); _v79AnimRaf = null; }
+
+    let ov = document.getElementById('v79-center-open-overlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'v79-center-open-overlay';
+      ov.className = 'hidden';
+      ov.innerHTML =
+        '<div class="v79-open-box">' +
+          '<div id="v79-open-title" class="font-jjk text-base sm:text-lg font-black text-amber-300 uppercase tracking-wider">OTWIERANIE...</div>' +
+          '<canvas id="v79-open-cv" width="240" height="170" class="w-[220px] h-[156px] rounded-xl bg-slate-950/90 border border-amber-400/40"></canvas>' +
+          '<div id="v79-open-results" class="v79-drop-grid hidden"></div>' +
+          '<div id="v79-open-hint" class="text-[10px] font-bold text-slate-400">Kliknij gdziekolwiek aby zamknąć (auto-zamknięcie po 3s)</div>' +
+        '</div>';
+      ov.addEventListener('click', () => {
+        ov.classList.add('hidden');
+        if (_v79CloseTimer) clearTimeout(_v79CloseTimer);
+        if (_v79AnimRaf) cancelAnimationFrame(_v79AnimRaf);
+      });
+      document.body.appendChild(ov);
+    }
+
+    const titleEl = document.getElementById('v79-open-title');
+    const cv = document.getElementById('v79-open-cv');
+    const resEl = document.getElementById('v79-open-results');
+    if (titleEl) titleEl.textContent = title || 'OTWIERANIE...';
+    if (resEl) { resEl.innerHTML = ''; resEl.classList.add('hidden'); }
+    ov.classList.remove('hidden');
+
+    const startMs = performance.now();
+    const animDur = 950;
+
+    function step(now) {
+      const p = Math.min(1, (now - startMs) / animDur);
+      if (cv) {
+        const c2 = cv.getContext('2d');
+        if (c2) drawCrateAnimObjectV79(c2, theme, now * 0.001, p);
+      }
+      if (p < 1) {
+        _v79AnimRaf = requestAnimationFrame(step);
+      } else {
+        // Pokaż zgrupowane wyniki (np. Timothy 10x!)
+        if (resEl) {
+          const entries = Object.entries(groupedCounts || {});
+          resEl.innerHTML = entries.map(([name, info]) => {
+            const cnt = typeof info === 'number' ? info : (info.count || 1);
+            const rar = (typeof info === 'object' && info.rarity) ? info.rarity : '';
+            const col = (typeof info === 'object' && info.color) ? info.color : '#fbbf24';
+            return '<div class="v79-drop-pill" style="border-color:' + col + '">' +
+              '<div class="text-xs font-black text-white truncate w-full">' + name + '</div>' +
+              '<div class="text-sm font-black" style="color:' + col + '">' + cnt + 'x</div>' +
+              (rar ? '<div class="text-[9px] font-extrabold uppercase text-slate-300">' + rar + '</div>' : '') +
+            '</div>';
+          }).join('');
+          resEl.classList.remove('hidden');
+        }
+        // Auto-zamknięcie po 3 sekundach!
+        _v79CloseTimer = setTimeout(() => {
+          ov.classList.add('hidden');
+        }, 3000);
+      }
+    }
+    _v79AnimRaf = requestAnimationFrame(step);
+  }
+
+  // Zaktualizuj szanse DOORS Summon (Secret 0.1%, Mythic 1%, Legendary 3% + ukryty Forbidden Dread!)
+  const V79_DOORS_SUMMON_POOL = [
+    { id: 'doors_timothy', name: 'Timothy', rarity: 'COMMON',    color: '#cbd5e1', weight: 40.0  },
+    { id: 'doors_screech', name: 'Screech', rarity: 'UNCOMMON',  color: '#34d399', weight: 27.9  },
+    { id: 'doors_rush',    name: 'Rush',    rarity: 'RARE',      color: '#38bdf8', weight: 18.0  },
+    { id: 'doors_ambush',  name: 'Ambush',  rarity: 'EPIC',      color: '#c084fc', weight: 10.0  },
+    { id: 'doors_halt',    name: 'Halt',    rarity: 'LEGENDARY', color: '#fbbf24', weight: 3.0   },
+    { id: 'doors_dupe',    name: 'Dupe',    rarity: 'MYTHIC',    color: '#fb7185', weight: 1.0   },
+    { id: 'doors_figure',  name: 'Figure',  rarity: 'SECRET',    color: '#22d3ee', weight: 0.1   }
+  ];
+  const V79_BACKDOOR_POOL = [
+    { id: 'doors_void',      name: 'Void',      rarity: 'RARE',      color: '#38bdf8', weight: 45.0 },
+    { id: 'doors_lookman',   name: 'Lookman',   rarity: 'EPIC',      color: '#c084fc', weight: 30.0 },
+    { id: 'doors_blitz',     name: 'Blitz',     rarity: 'LEGENDARY', color: '#fbbf24', weight: 17.0 },
+    { id: 'doors_haste',     name: 'Haste',     rarity: 'MYTHIC',    color: '#fb7185', weight: 6.5  },
+    { id: 'doors_starlight', name: 'Starlight', rarity: 'SECRET',    color: '#fde047', weight: 1.5  }
+  ];
+
+  function rollDoorsWithCenterAnimV79(isBackdoor, countMode) {
+    if (typeof multiverseSave !== 'object' || !multiverseSave) return;
+    const currencyKey = isBackdoor ? 'gems' : 'doorsKnobs';
+    const singleCost = isBackdoor ? 30 : 150;
+    const bulkUnitCost = isBackdoor ? 27 : 135;
+    const have = multiverseSave[currencyKey] || 0;
+    const cnt = countMode === 'max' ? Math.max(1, Math.floor(have / singleCost)) : countMode;
+    const unitCost = cnt >= 10 ? bulkUnitCost : singleCost;
+    const totalCost = unitCost * cnt;
+    if (have < totalCost) {
+      if (typeof showBanner === 'function') showBanner('❌ Za mało ' + (isBackdoor ? 'Gemów 💎' : 'Knobs 🔑') + '! Potrzebujesz ' + totalCost.toLocaleString('pl-PL') + '.');
+      return;
+    }
+    multiverseSave[currencyKey] = have - totalCost;
+    const pool = isBackdoor ? V79_BACKDOOR_POOL : V79_DOORS_SUMMON_POOL;
+    const totalW = pool.reduce((s, x) => s + x.weight, 0);
+    const grouped = {};
+    const luckMult = (multiverseSave.goldUpgrades && multiverseSave.goldUpgrades.luck2x) ? 2 : 1;
+
+    for (let i = 0; i < cnt; i++) {
+      // Ukryty Forbidden Dread (0.08% w DOORS Summon!)
+      let pick = null;
+      if (!isBackdoor && Math.random() < 0.0008 * luckMult) {
+        pick = { id: 'doors_dread', name: 'Dread', rarity: 'FORBIDDEN', color: '#f8fafc' };
+      } else {
+        let r = Math.random() * totalW;
+        pick = pool[0];
+        for (const it of pool) { r -= it.weight; if (r <= 0) { pick = it; break; } }
+      }
+      multiverseSave.unlocked[pick.id] = true;
+      multiverseSave.stars[pick.id] = Math.min(5, (multiverseSave.stars[pick.id] || 0) + 1);
+      if (!grouped[pick.name]) grouped[pick.name] = { count: 0, rarity: pick.rarity, color: pick.color };
+      grouped[pick.name].count++;
+    }
+
+    if (typeof saveMultiverseData === 'function') saveMultiverseData();
+    if (typeof updateMultiverseUI === 'function') updateMultiverseUI();
+    if (typeof buildIndexGrid === 'function') buildIndexGrid();
+    if (typeof buildShop === 'function') buildShop();
+    try { sfx.playUpgrade(); } catch (_) {}
+
+    showCenterOpenOverlayV79('doors', (isBackdoor ? '🚪⭐ BACKDOOR CRATE' : '🚪 DOORS SUMMON') + ' (' + cnt + 'x)', grouped);
+  }
+
+  // Zaktualizuj etykiety szans na karcie DOORS Summon i podepnij przyciski pod nową centralną animację!
+  function syncDoorsCardV79() {
+    const sCard = document.getElementById('v66-summon-coming-soon');
+    if (sCard && !sCard.dataset.v79Rebound) {
+      const b1 = document.getElementById('v69-ds-1');
+      if (b1) {
+        sCard.dataset.v79Rebound = '1';
+        // Zaktualizuj tekst procentów na karcie (Secret 0.1%, Mythic 1%, Legendary 3%)
+        sCard.innerHTML = sCard.innerHTML
+          .replace('>38%<', '>40%<')
+          .replace('>26%<', '>27.9%<')
+          .replace('>5.5%<', '>3%<')
+          .replace('>2%<', '>1%<')
+          .replace('>0.5%<', '>0.1%<');
+        document.getElementById('v69-ds-1')?.addEventListener('click', () => rollDoorsWithCenterAnimV79(false, 1));
+        document.getElementById('v69-ds-10')?.addEventListener('click', () => rollDoorsWithCenterAnimV79(false, 10));
+        document.getElementById('v69-ds-100')?.addEventListener('click', () => rollDoorsWithCenterAnimV79(false, 100));
+        document.getElementById('v69-ds-max')?.addEventListener('click', () => rollDoorsWithCenterAnimV79(false, 'max'));
+      }
+    }
+    const cCard = document.getElementById('v66-crate-coming-soon');
+    if (cCard && !cCard.dataset.v79Rebound) {
+      const b1 = document.getElementById('v69-bc-1');
+      if (b1) {
+        cCard.dataset.v79Rebound = '1';
+        for (const [id, n] of [['v69-bc-1', 1], ['v69-bc-10', 10], ['v69-bc-100', 100], ['v69-bc-max', 'max']]) {
+          const oldBtn = document.getElementById(id);
+          if (oldBtn) {
+            const clone = oldBtn.cloneNode(true);
+            oldBtn.replaceWith(clone);
+            clone.addEventListener('click', () => rollDoorsWithCenterAnimV79(true, n));
+          }
+        }
+      }
+    }
+  }
+  setInterval(syncDoorsCardV79, 900);
+  syncDoorsCardV79();
+
+  // Podepnij centralną animację (JJK Prison Realm, FNAF Puppet Box, GD Chest, ST Toaleta) pod openCrate!
+  function getCrateThemeV79(crateKind) {
+    const k = String(crateKind || '').toLowerCase();
+    if (k.includes('fnaf') || k.includes('withered') || k.includes('purple')) return 'fnaf';
+    if (k.includes('gd')) return 'gd';
+    if (k.includes('st_') || k.includes('skibidi')) return 'st';
+    if (k.includes('doors') || k.includes('backdoor')) return 'doors';
+    return 'jjk';
+  }
+
+  if (typeof openCrate === 'function') {
+    const _origOpenCrate79 = openCrate;
+    openCrate = function (crateKind, count = 1) {
+      const prevStars = (typeof multiverseSave === 'object' && multiverseSave && multiverseSave.stars)
+        ? { ...multiverseSave.stars } : {};
+      const res = _origOpenCrate79.apply(this, arguments);
+      // Ukryj stary inline box i pokaż czysty zgrupowany overlay na środku ekranu!
+      setTimeout(() => {
+        try {
+          const animBox = document.getElementById('crate-animation-box');
+          if (animBox) animBox.classList.add('hidden');
+          const grouped = {};
+          const multiGrid = document.getElementById('multi-drop-grid');
+          if (multiGrid && multiGrid.children.length > 0) {
+            Array.from(multiGrid.children).forEach(card => {
+              const nm = (card.querySelector('.font-extrabold, .font-black, div')?.textContent || '').trim();
+              if (nm) {
+                if (!grouped[nm]) grouped[nm] = { count: 0, rarity: '', color: '#fbbf24' };
+                grouped[nm].count++;
+              }
+            });
+          } else {
+            const nm = (document.getElementById('crate-result-name')?.textContent || '').trim();
+            const rar = (document.getElementById('crate-result-rarity')?.textContent || '').trim();
+            if (nm && nm !== '???') grouped[nm] = { count: 1, rarity: rar, color: '#fbbf24' };
+          }
+          if (Object.keys(grouped).length > 0) {
+            const theme = getCrateThemeV79(crateKind);
+            showCenterOpenOverlayV79(theme, String(crateKind || 'SUMMON').toUpperCase().replace(/_/g, ' '), grouped);
+          }
+        } catch (_) {}
+      }, 120);
+      return res;
+    };
+  }
+
+  // =========================================================================
+  // 5) FIX BUGA: INDEX NIE DAJE SIĘ KLIKAĆ DO RESTARTU GRY!
+  // =========================================================================
+  if (typeof openMultiverseModal === 'function') {
+    const _origOpenModal79 = openMultiverseModal;
+    openMultiverseModal = function (defaultTab = 'points') {
+      try { if (typeof isOpeningCrate !== 'undefined') isOpeningCrate = false; } catch (_) {}
+      try {
+        if (typeof inspectedIndexHeroId !== 'undefined' && (!HEROES || !HEROES[inspectedIndexHeroId])) {
+          inspectedIndexHeroId = 'yuji';
+        }
+      } catch (_) {}
+      try {
+        _origOpenModal79.call(this, defaultTab);
+      } catch (err) {
+        console.warn('Recovered openMultiverseModal:', err);
+        try { if (typeof switchShopTab === 'function') switchShopTab(defaultTab); } catch (_) {}
+        document.getElementById('multiverse-modal')?.classList.remove('hidden');
+      }
+      hideLockedDreadInIndex();
+    };
+  }
+
+  if (typeof buildIndexGrid === 'function') {
+    const _origBuildIdx79 = buildIndexGrid;
+    buildIndexGrid = function () {
+      try {
+        const r = _origBuildIdx79.apply(this, arguments);
+        hideLockedDreadInIndex();
+        return r;
+      } catch (err) {
+        console.warn('Recovered buildIndexGrid:', err);
+      }
+    };
+  }
+
+  // Zapasowy delegowany klik na przyciski Indexu (nawet gdyby coś nadpisało listener lub zablokowało modal!)
+  document.addEventListener('click', (ev) => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('#btn-open-index, #overlay-btn-index, #sidebar-btn-index, #tab-btn-index') : null;
+    if (!btn) return;
+    setTimeout(() => {
+      const modal = document.getElementById('multiverse-modal');
+      const tabIdx = document.getElementById('tab-content-index');
+      if (modal && modal.classList.contains('hidden')) {
+        modal.classList.remove('hidden');
+      }
+      if (tabIdx && tabIdx.classList.contains('hidden') && typeof switchShopTab === 'function') {
+        try { switchShopTab('index'); } catch (_) {}
+      }
+      hideLockedDreadInIndex();
+    }, 30);
+  }, false);
+
+  console.log('%c🚪👻 DELTA PATCH v79: Lobby Music Fix + Executor Fix + Center Crate Anim (5 gier) + Dread Forbidden + Eyes Rework + Index Click Fix!', 'color:#38bdf8;font-weight:bold;');
+})();
+</script>
+<!-- DOORS_V79_DREAD_EYES_CRATES_EXEC_END -->
+
+<!-- DOORS_V80_BACKDOOR_DREAD_FASTOPEN_ENCH_START -->
+<style id="v80-fast-open-and-ench-css">
+  /* 1) CAŁKOWITE USUNIĘCIE STAREGO OKNA OTWIERANIA SKRZYNEK */
+  #crate-animation-box {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    overflow: hidden !important;
+  }
+
+  /* 2) UKRYCIE LISTY TEKSTOWEJ WYBORU POSTACI W ENCHANTACH (ZOSTAJĄ TYLKO IKONY!) */
+  #higher-ups-control-bar > div:first-child {
+    display: none !important;
+  }
+  #higher-ups-control-bar > div:nth-child(2) {
+    grid-column: span 6 / span 6 !important;
+  }
+  #higher-ups-control-bar > div:nth-child(3) {
+    grid-column: span 6 / span 6 !important;
+  }
+
+  /* 3) NOWE, SZYBKIE OKNO OTWIERANIA NA ŚRODKU EKRANU Z IKONAMI POSTACI */
+  #v79-center-open-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99995;
+    background: rgba(3, 5, 14, 0.82);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  #v79-center-open-overlay.hidden { display: none !important; }
+  .v80-open-box {
+    width: min(600px, 95vw);
+    background: linear-gradient(165deg, rgba(15, 23, 42, 0.98), rgba(7, 9, 22, 0.99));
+    border: 2px solid rgba(251, 191, 36, 0.88);
+    border-radius: 22px;
+    padding: 18px;
+    text-align: center;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.92), 0 0 42px rgba(245, 158, 11, 0.34);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .v80-drop-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 8px;
+    max-height: 270px;
+    overflow-y: auto;
+    padding: 2px;
+  }
+  .v80-drop-pill {
+    background: rgba(15, 23, 42, 0.96);
+    border: 2px solid rgba(148, 163, 184, 0.45);
+    border-radius: 14px;
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+  }
+  .v80-drop-pill canvas {
+    width: 48px;
+    height: 48px;
+    border-radius: 9999px;
+    background: #060812;
+  }
+</style>
+<script id="doors-v80-backdoor-dread-fastopen-ench">
+(function () {
+  'use strict';
+  if (window.__v80MegaApplied) return;
+  window.__v80MegaApplied = true;
+
+  // =========================================================================
+  // 1) POMOCNIK: DOPASOWANIE ID POSTACI PO NAZWIE (DO RYSOWANIA IKON W DROPACH!)
+  // =========================================================================
+  function resolveHeroIdByNameV80(nameStr, knownId) {
+    if (knownId && typeof HEROES === 'object' && HEROES && HEROES[knownId]) return knownId;
+    if (!nameStr || typeof HEROES !== 'object' || !HEROES) return null;
+    const low = String(nameStr).toLowerCase().trim();
+    const cleaned = low.replace(/\s*\(.*?\)\s*/g, '').trim();
+    for (const [id, h] of Object.entries(HEROES)) {
+      if (!h || !h.name) continue;
+      const hn = h.name.toLowerCase().trim();
+      if (hn === low || hn === cleaned || id.toLowerCase() === low) return id;
+    }
+    for (const [id, h] of Object.entries(HEROES)) {
+      if (!h || !h.name) continue;
+      const hn = h.name.toLowerCase().trim();
+      if (hn.includes(cleaned) || cleaned.includes(hn)) return id;
+    }
+    return null;
+  }
+
+  // =========================================================================
+  // 2) SZYBKA CENTRALNA ANIMACJA OTWIERANIA (420ms) + IKONY POSTACI + AUTO-CLOSE 3s
+  // =========================================================================
+  let _v80CloseTimer = null;
+  let _v80AnimRaf = null;
+
+  function drawFastCrateObjV80(c, theme, t, openP) {
+    const W = c.canvas.width, H = c.canvas.height;
+    c.clearRect(0, 0, W, H);
+    c.save();
+    c.translate(W / 2, H / 2);
+
+    const shake = openP < 0.65 ? Math.sin(t * 62) * (5 + openP * 10) : 0;
+    c.translate(shake, 0);
+
+    if (openP > 0.6) {
+      const glowP = (openP - 0.6) / 0.4;
+      const g = c.createRadialGradient(0, 0, 5, 0, 0, 96 * glowP);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(0.5, 'rgba(251,191,36,0.55)');
+      g.addColorStop(1, 'rgba(251,191,36,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, 96 * glowP, 0, Math.PI * 2); c.fill();
+    }
+
+    if (theme === 'jjk') {
+      const spread = openP > 0.6 ? ((openP - 0.6) / 0.4) * 28 : 0;
+      c.fillStyle = '#b91c1c'; c.strokeStyle = '#450a0a'; c.lineWidth = 3;
+      c.beginPath(); c.roundRect(-40 - spread * 0.4, -40 - spread * 0.4, 80 + spread * 0.8, 80 + spread * 0.8, 8); c.fill(); c.stroke();
+      for (const [ex, ey] of [[-20, -18], [20, -18], [0, 0], [-20, 18], [20, 18]]) {
+        c.fillStyle = '#ffffff'; c.strokeStyle = '#1e1b4b'; c.lineWidth = 1.6;
+        c.beginPath(); c.ellipse(ex, ey, 11, 7, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#dc2626'; c.beginPath(); c.arc(ex, ey, 4.2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#09090b'; c.beginPath(); c.arc(ex, ey, 1.9, 0, Math.PI * 2); c.fill();
+      }
+    } else if (theme === 'fnaf') {
+      const lidLift = openP > 0.6 ? ((openP - 0.6) / 0.4) * 32 : 0;
+      c.fillStyle = '#3b82f6'; c.strokeStyle = '#1e3a8a'; c.lineWidth = 3;
+      c.beginPath(); c.roundRect(-42, -20, 84, 62, 6); c.fill(); c.stroke();
+      c.fillStyle = '#c084fc'; c.fillRect(-10, -20, 20, 62);
+      c.save(); c.translate(0, -lidLift);
+      c.fillStyle = '#60a5fa'; c.strokeStyle = '#1e3a8a'; c.lineWidth = 2.6;
+      c.beginPath(); c.roundRect(-46, -40, 92, 22, 6); c.fill(); c.stroke();
+      c.fillStyle = '#d8b4fe'; c.fillRect(-10, -40, 20, 22);
+      c.restore();
+      c.save(); c.translate(0, 12); c.rotate(t * 14);
+      c.fillStyle = '#18181b'; c.beginPath(); c.arc(0, 0, 8, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#94a3b8'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(14, 0); c.stroke();
+      c.restore();
+    } else if (theme === 'gd') {
+      const lidLift = openP > 0.6 ? ((openP - 0.6) / 0.4) * 28 : 0;
+      c.fillStyle = '#2563eb'; c.strokeStyle = '#09090b'; c.lineWidth = 3.5;
+      c.beginPath(); c.roundRect(-46, -12, 92, 52, 8); c.fill(); c.stroke();
+      c.strokeStyle = '#facc15'; c.lineWidth = 6; c.strokeRect(-43, -9, 86, 46);
+      c.save(); c.translate(0, -lidLift);
+      c.fillStyle = '#3b82f6'; c.strokeStyle = '#09090b'; c.lineWidth = 3.5;
+      c.beginPath(); c.roundRect(-48, -42, 96, 32, 14); c.fill(); c.stroke();
+      c.strokeStyle = '#facc15'; c.lineWidth = 5; c.strokeRect(-44, -38, 88, 24);
+      c.restore();
+      c.fillStyle = '#facc15'; c.strokeStyle = '#09090b'; c.lineWidth = 2.8;
+      c.beginPath(); c.roundRect(-15, -24 - lidLift * 0.4, 30, 26, 6); c.fill(); c.stroke();
+      c.fillStyle = '#09090b'; c.beginPath(); c.arc(0, -13 - lidLift * 0.4, 4.2, 0, Math.PI * 2); c.fill();
+      c.fillRect(-2.0, -11 - lidLift * 0.4, 4.0, 8);
+    } else if (theme === 'st') {
+      const lidAng = openP > 0.55 ? -((openP - 0.55) / 0.45) * 1.15 : -0.15;
+      c.fillStyle = '#e2e8f0'; c.strokeStyle = '#475569'; c.lineWidth = 2.5;
+      c.beginPath(); c.roundRect(-28, -50, 56, 42, 6); c.fill(); c.stroke();
+      c.fillStyle = '#f8fafc';
+      c.beginPath(); c.roundRect(-22, 12, 44, 34, 8); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(0, 6, 36, 20, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#38bdf8'; c.beginPath(); c.ellipse(0, 6, 23, 12, 0, 0, Math.PI * 2); c.fill();
+      c.save(); c.translate(0, -10); c.scale(1, Math.cos(lidAng));
+      c.fillStyle = '#ffffff'; c.strokeStyle = '#64748b'; c.lineWidth = 2.4;
+      c.beginPath(); c.ellipse(0, -18, 32, 24, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.restore();
+    } else {
+      const openScale = openP > 0.55 ? Math.max(0.16, 1 - ((openP - 0.55) / 0.45) * 0.84) : 1;
+      c.fillStyle = 'rgba(254,240,138,0.88)';
+      c.fillRect(-32, -54, 64, 108);
+      c.strokeStyle = '#451a03'; c.lineWidth = 6;
+      c.strokeRect(-35, -57, 70, 114);
+      c.save(); c.translate(32, 0); c.scale(openScale, 1);
+      c.fillStyle = '#785a40'; c.strokeStyle = '#3e2716'; c.lineWidth = 2.6;
+      c.fillRect(-64, -54, 64, 108); c.strokeRect(-64, -54, 64, 108);
+      c.strokeRect(-54, -44, 44, 36); c.strokeRect(-54, 8, 44, 36);
+      c.fillStyle = '#b49473'; c.strokeStyle = '#451a03'; c.lineWidth = 1.6;
+      c.beginPath(); c.roundRect(-48, -34, 34, 17, 6); c.fill(); c.stroke();
+      c.fillStyle = '#3e2716'; c.font = '900 10.5px monospace'; c.textAlign = 'center';
+      c.fillText('0001', -31, -22);
+      c.fillStyle = '#a8a29e'; c.fillRect(-58, 0, 13, 5);
+      c.restore();
+    }
+    c.restore();
+  }
+
+  function showFastCenterOpenV80(theme, title, groupedCounts) {
+    if (_v80CloseTimer) { clearTimeout(_v80CloseTimer); _v80CloseTimer = null; }
+    if (_v80AnimRaf) { cancelAnimationFrame(_v80AnimRaf); _v80AnimRaf = null; }
+
+    let ov = document.getElementById('v79-center-open-overlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'v79-center-open-overlay';
+      ov.className = 'hidden';
+      document.body.appendChild(ov);
+    }
+    ov.innerHTML =
+      '<div class="v80-open-box">' +
+        '<div id="v80-open-title" class="font-jjk text-base sm:text-lg font-black text-amber-300 uppercase tracking-wider"></div>' +
+        '<canvas id="v80-open-cv" width="220" height="150" class="w-[190px] h-[130px] rounded-xl bg-slate-950/90 border border-amber-400/40"></canvas>' +
+        '<div id="v80-open-results" class="v80-drop-grid hidden"></div>' +
+        '<div class="text-[10px] font-bold text-slate-400">Kliknij aby zamknąć (auto-zamknięcie po 3s)</div>' +
+      '</div>';
+
+    ov.onclick = () => {
+      ov.classList.add('hidden');
+      if (_v80CloseTimer) clearTimeout(_v80CloseTimer);
+      if (_v80AnimRaf) cancelAnimationFrame(_v80AnimRaf);
+    };
+
+    const titleEl = document.getElementById('v80-open-title');
+    const cv = document.getElementById('v80-open-cv');
+    const resEl = document.getElementById('v80-open-results');
+    if (titleEl) titleEl.textContent = title || 'OTWIERANIE...';
+    ov.classList.remove('hidden');
+
+    const startMs = performance.now();
+    const animDur = 420; // Szybka animacja 0.42s!
+
+    function step(now) {
+      const p = Math.min(1, (now - startMs) / animDur);
+      if (cv) {
+        const c2 = cv.getContext('2d');
+        if (c2) drawFastCrateObjV80(c2, theme, now * 0.001, p);
+      }
+      if (p < 1) {
+        _v80AnimRaf = requestAnimationFrame(step);
+      } else {
+        if (resEl) {
+          resEl.innerHTML = '';
+          const entries = Object.entries(groupedCounts || {});
+          entries.forEach(([name, info]) => {
+            const cnt = typeof info === 'number' ? info : (info.count || 1);
+            const rar = (typeof info === 'object' && info.rarity) ? info.rarity : '';
+            const col = (typeof info === 'object' && info.color) ? info.color : '#fbbf24';
+            const hid = resolveHeroIdByNameV80(name, typeof info === 'object' ? info.id : null);
+
+            const pill = document.createElement('div');
+            pill.className = 'v80-drop-pill';
+            pill.style.borderColor = col;
+
+            const icv = document.createElement('canvas');
+            icv.width = 48; icv.height = 48;
+            pill.appendChild(icv);
+
+            const nmDiv = document.createElement('div');
+            nmDiv.className = 'text-[11px] font-black text-white truncate w-full leading-tight';
+            nmDiv.textContent = name;
+            pill.appendChild(nmDiv);
+
+            const cntDiv = document.createElement('div');
+            cntDiv.className = 'text-sm font-black leading-none';
+            cntDiv.style.color = col;
+            cntDiv.textContent = cnt + 'x';
+            pill.appendChild(cntDiv);
+
+            if (rar) {
+              const rDiv = document.createElement('div');
+              rDiv.className = 'text-[8.5px] font-extrabold uppercase text-slate-300';
+              rDiv.textContent = rar;
+              pill.appendChild(rDiv);
+            }
+
+            resEl.appendChild(pill);
+
+            if (hid && typeof drawHeroPortrait === 'function') {
+              const ic2 = icv.getContext('2d');
+              if (ic2) {
+                ic2.save();
+                ic2.translate(24, 24);
+                ic2.scale(1.06, 1.06);
+                try { drawHeroPortrait(ic2, hid, 1, true); } catch (_) {}
+                ic2.restore();
+              }
+            }
+          });
+          resEl.classList.remove('hidden');
+        }
+        _v80CloseTimer = setTimeout(() => {
+          ov.classList.add('hidden');
+        }, 3000);
+      }
+    }
+    _v80AnimRaf = requestAnimationFrame(step);
+  }
+
+  // =========================================================================
+  // 3) NOWE SZANSE BACKDOOR CRATE (Starlight 0.01%, Haste Mythic 1%, Blitz Legendary 9%)
+  //    + DOORS SUMMON (Secret 0.1%, Mythic 1%, Legendary 3%) Z IKONAMI I SZYBKĄ ANIMACJĄ!
+  // =========================================================================
+  const V80_DOORS_SUMMON_POOL = [
+    { id: 'doors_timothy', name: 'Timothy', rarity: 'COMMON',    color: '#cbd5e1', weight: 40.0  },
+    { id: 'doors_screech', name: 'Screech', rarity: 'UNCOMMON',  color: '#34d399', weight: 27.9  },
+    { id: 'doors_rush',    name: 'Rush',    rarity: 'RARE',      color: '#38bdf8', weight: 18.0  },
+    { id: 'doors_ambush',  name: 'Ambush',  rarity: 'EPIC',      color: '#c084fc', weight: 10.0  },
+    { id: 'doors_halt',    name: 'Halt',    rarity: 'LEGENDARY', color: '#fbbf24', weight: 3.0   },
+    { id: 'doors_dupe',    name: 'Dupe',    rarity: 'MYTHIC',    color: '#fb7185', weight: 1.0   },
+    { id: 'doors_figure',  name: 'Figure',  rarity: 'SECRET',    color: '#22d3ee', weight: 0.1   }
+  ];
+
+  // NOWE SZANSE CRATE DOORS (BACKDOOR CRATE):
+  // Starlight (Secret) 0.01% | Haste (Mythic) 1% | Blitz (Legendary) 9% | Lookman (Epic) 35% | Void (Rare) 54.99%
+  const V80_BACKDOOR_POOL = [
+    { id: 'doors_void',      name: 'Void',      rarity: 'RARE',      color: '#38bdf8', weight: 54.99 },
+    { id: 'doors_lookman',   name: 'Lookman',   rarity: 'EPIC',      color: '#c084fc', weight: 35.00 },
+    { id: 'doors_blitz',     name: 'Blitz',     rarity: 'LEGENDARY', color: '#fbbf24', weight: 9.00  },
+    { id: 'doors_haste',     name: 'Haste',     rarity: 'MYTHIC',    color: '#fb7185', weight: 1.00  },
+    { id: 'doors_starlight', name: 'Starlight', rarity: 'SECRET',    color: '#fde047', weight: 0.01  }
+  ];
+
+  function rollDoorsV80(isBackdoor, countMode) {
+    if (typeof multiverseSave !== 'object' || !multiverseSave) return;
+    const currencyKey = isBackdoor ? 'gems' : 'doorsKnobs';
+    const singleCost = isBackdoor ? 30 : 150;
+    const bulkUnitCost = isBackdoor ? 27 : 135;
+    const have = multiverseSave[currencyKey] || 0;
+    const cnt = countMode === 'max' ? Math.max(1, Math.floor(have / singleCost)) : countMode;
+    const unitCost = cnt >= 10 ? bulkUnitCost : singleCost;
+    const totalCost = unitCost * cnt;
+    if (have < totalCost) {
+      if (typeof showBanner === 'function') showBanner('❌ Za mało ' + (isBackdoor ? 'Gemów 💎' : 'Knobs 🔑') + '! Potrzebujesz ' + totalCost.toLocaleString('pl-PL') + '.');
+      return;
+    }
+    multiverseSave[currencyKey] = have - totalCost;
+    const pool = isBackdoor ? V80_BACKDOOR_POOL : V80_DOORS_SUMMON_POOL;
+    const totalW = pool.reduce((s, x) => s + x.weight, 0);
+    const grouped = {};
+    const luckMult = (multiverseSave.goldUpgrades && multiverseSave.goldUpgrades.luck2x) ? 2 : 1;
+
+    for (let i = 0; i < cnt; i++) {
+      let pick = null;
+      if (!isBackdoor && Math.random() < 0.0008 * luckMult) {
+        pick = { id: 'doors_dread', name: 'Dread', rarity: 'FORBIDDEN', color: '#f8fafc' };
+      } else {
+        let r = Math.random() * totalW;
+        pick = pool[0];
+        for (const it of pool) { r -= it.weight; if (r <= 0) { pick = it; break; } }
+      }
+      multiverseSave.unlocked[pick.id] = true;
+      multiverseSave.stars[pick.id] = Math.min(5, (multiverseSave.stars[pick.id] || 0) + 1);
+      if (!grouped[pick.name]) grouped[pick.name] = { id: pick.id, count: 0, rarity: pick.rarity, color: pick.color };
+      grouped[pick.name].count++;
+    }
+
+    if (typeof saveMultiverseData === 'function') saveMultiverseData();
+    if (typeof updateMultiverseUI === 'function') updateMultiverseUI();
+    if (typeof buildIndexGrid === 'function') buildIndexGrid();
+    if (typeof buildShop === 'function') buildShop();
+    try { sfx.playUpgrade(); } catch (_) {}
+
+    showFastCenterOpenV80('doors', (isBackdoor ? '🚪⭐ BACKDOOR CRATE' : '🚪 DOORS SUMMON') + ' (' + cnt + 'x)', grouped);
+  }
+
+  function bindDoorsCardsV80() {
+    const sCard = document.getElementById('v66-summon-coming-soon');
+    if (sCard && !sCard.dataset.v80Bound) {
+      const b1 = document.getElementById('v69-ds-1');
+      if (b1) {
+        sCard.dataset.v80Bound = '1';
+        for (const [id, n] of [['v69-ds-1', 1], ['v69-ds-10', 10], ['v69-ds-100', 100], ['v69-ds-max', 'max']]) {
+          const el = document.getElementById(id);
+          if (el) {
+            const cl = el.cloneNode(true);
+            el.replaceWith(cl);
+            cl.addEventListener('click', () => rollDoorsV80(false, n));
+          }
+        }
+      }
+    }
+    const cCard = document.getElementById('v66-crate-coming-soon');
+    if (cCard && !cCard.dataset.v80Bound) {
+      const b1 = document.getElementById('v69-bc-1');
+      if (b1) {
+        cCard.dataset.v80Bound = '1';
+        // Zaktualizuj etykiety szans na karcie Backdoor Crate (Starlight 0.01%, Haste 1%, Blitz 9%, Lookman 35%, Void 54.99%)!
+        cCard.innerHTML = cCard.innerHTML
+          .replace('>45%<', '>54.99%<')
+          .replace('>30%<', '>35%<')
+          .replace('>17%<', '>9%<')
+          .replace('>6.5%<', '>1%<')
+          .replace('>1.5%<', '>0.01%<');
+        for (const [id, n] of [['v69-bc-1', 1], ['v69-bc-10', 10], ['v69-bc-100', 100], ['v69-bc-max', 'max']]) {
+          const el = document.getElementById(id);
+          if (el) {
+            const cl = el.cloneNode(true);
+            el.replaceWith(cl);
+            cl.addEventListener('click', () => rollDoorsV80(true, n));
+          }
+        }
+      }
+    }
+  }
+  setInterval(bindDoorsCardsV80, 700);
+  bindDoorsCardsV80();
+
+  // Nadpisz openCrate żeby NATYCHMIAST pokazywało nowe szybkie okno z ikonami (bez starego okna i bez opóźnienia!)
+  function getCrateThemeV80(crateKind) {
+    const k = String(crateKind || '').toLowerCase();
+    if (k.includes('fnaf') || k.includes('withered') || k.includes('purple')) return 'fnaf';
+    if (k.includes('gd')) return 'gd';
+    if (k.includes('st_') || k.includes('skibidi')) return 'st';
+    if (k.includes('doors') || k.includes('backdoor')) return 'doors';
+    return 'jjk';
+  }
+
+  if (typeof openCrate === 'function') {
+    const _origOpenCrate80 = openCrate;
+    openCrate = function (crateKind, count = 1) {
+      const res = _origOpenCrate80.apply(this, arguments);
+      // Natychmiast odczytaj wyniki i wyświetl szybką animację z ikonami!
+      setTimeout(() => {
+        try {
+          const grouped = {};
+          const multiGrid = document.getElementById('multi-drop-grid');
+          if (multiGrid && multiGrid.children.length > 0) {
+            Array.from(multiGrid.children).forEach(card => {
+              const nm = (card.querySelector('.font-extrabold, .font-black, div')?.textContent || '').trim();
+              if (nm) {
+                const hid = resolveHeroIdByNameV80(nm, null);
+                const h = hid && HEROES && HEROES[hid];
+                const col = (h && typeof RARITY_STYLES === 'object' && RARITY_STYLES[h.rarity]?.hex) || '#fbbf24';
+                if (!grouped[nm]) grouped[nm] = { id: hid, count: 0, rarity: h ? h.rarity : '', color: col };
+                grouped[nm].count++;
+              }
+            });
+          } else {
+            const nm = (document.getElementById('crate-result-name')?.textContent || '').trim();
+            const rar = (document.getElementById('crate-result-rarity')?.textContent || '').trim();
+            if (nm && nm !== '???') {
+              const hid = resolveHeroIdByNameV80(nm, null);
+              const h = hid && HEROES && HEROES[hid];
+              const col = (h && typeof RARITY_STYLES === 'object' && RARITY_STYLES[h.rarity]?.hex) || '#fbbf24';
+              grouped[nm] = { id: hid, count: 1, rarity: rar || (h ? h.rarity : ''), color: col };
+            }
+          }
+          if (Object.keys(grouped).length > 0) {
+            showFastCenterOpenV80(getCrateThemeV80(crateKind), String(crateKind || 'SUMMON').toUpperCase().replace(/_/g, ' '), grouped);
+          }
+        } catch (_) {}
+      }, 15);
+      return res;
+    };
+  }
+
+  // =========================================================================
+  // 4) DROP DREADA (FORBIDDEN) Z ENDLESS (CO 5 FAL) I BOSS RUSH (CO 10 FAL) — 2.5% SZANSY!
+  // =========================================================================
+  if (typeof updateStep === 'function') {
+    const _origUpdDreadDrop80 = updateStep;
+    updateStep = function (dt) {
+      const prevWave = (typeof state === 'object' && state) ? (state.wave || 0) : 0;
+      const prevActive = (typeof state === 'object' && state) ? !!state.waveActive : false;
+      const r = _origUpdDreadDrop80.apply(this, arguments);
+      if (typeof state !== 'object' || !state || !state.running || !state.diff) return r;
+
+      const finW = (prevActive && !state.waveActive && prevWave > 0)
+        ? prevWave
+        : (state.wave > prevWave && prevWave > 0 ? prevWave : 0);
+
+      if (finW > 0 && state._v80LastDreadWave !== finW) {
+        state._v80LastDreadWave = finW;
+        const diffId = state.diff.id;
+        const eligible = (diffId === 'endless' && finW % 5 === 0) || (diffId === 'boss_rush' && finW % 10 === 0);
+        if (eligible && Math.random() < 0.025) {
+          if (typeof multiverseSave === 'object' && multiverseSave) {
+            if (!multiverseSave.unlocked) multiverseSave.unlocked = {};
+            if (!multiverseSave.stars) multiverseSave.stars = {};
+            multiverseSave.unlocked.doors_dread = true;
+            multiverseSave.stars.doors_dread = Math.min(5, (multiverseSave.stars.doors_dread || 0) + 1);
+            if (typeof saveMultiverseData === 'function') saveMultiverseData();
+            if (typeof updateMultiverseUI === 'function') updateMultiverseUI();
+            if (typeof buildIndexGrid === 'function') buildIndexGrid();
+            if (typeof buildShop === 'function') buildShop();
+            try { sfx.playDomain(); } catch (_) {}
+            if (typeof showBanner === 'function') {
+              showBanner('👻⚫ FORBIDDEN DROP (2.5%)! ZDOBYTO UKRYTEGO DREADA (DOORS)!');
+            }
+          }
+        }
+      }
+      return r;
+    };
+  }
+
+  console.log('%c🚪⚡ DELTA PATCH v80: Backdoor Crate (Starlight 0.01% / Mythic 1% / Leg 9%) + Dread 2.5% Endless/BR + Szybkie Otwieranie z Ikonami + Tylko Ikony w Enchantach!', 'color:#fde047;font-weight:bold;');
+})();
+</script>
+<!-- DOORS_V80_BACKDOOR_DREAD_FASTOPEN_ENCH_END -->
+
+<!-- DOORS_V81_SUMMON_ICONS_AND_PREVIEW_FIX_START -->
+<script id="doors-v81-summon-icons-and-preview-fix">
+(function () {
+  'use strict';
+  if (window.__v81SummonIconsPreviewFixApplied) return;
+  window.__v81SummonIconsPreviewFixApplied = true;
+
+  const RARITY_WORDS = new Set([
+    'COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY', 'EXCLUSIVE',
+    'MYTHIC', 'SECRET', 'CALAMITY', 'MYSTERIOUS', 'FORBIDDEN', 'LOSOWANIE', '???'
+  ]);
+
+  function resolveHeroIdV81(nameStr, knownId) {
+    if (knownId && typeof HEROES === 'object' && HEROES && HEROES[knownId]) return knownId;
+    if (!nameStr || typeof HEROES !== 'object' || !HEROES) return null;
+    const raw = String(nameStr).trim();
+    if (RARITY_WORDS.has(raw.toUpperCase())) return null;
+    const low = raw.toLowerCase();
+    const cleaned = low.replace(/\s*\(.*?\)\s*/g, '').trim();
+    for (const [id, h] of Object.entries(HEROES)) {
+      if (!h || !h.name) continue;
+      const hn = h.name.toLowerCase().trim();
+      if (hn === low || hn === cleaned || id.toLowerCase() === low) return id;
+    }
+    for (const [id, h] of Object.entries(HEROES)) {
+      if (!h || !h.name) continue;
+      const hn = h.name.toLowerCase().trim();
+      if (cleaned.length >= 3 && (hn.includes(cleaned) || cleaned.includes(hn))) return id;
+    }
+    return null;
+  }
+
+  // =========================================================================
+  // 1) POPRAWKA GRUPOWANIA I IKON W SUMMON / CRATE:
+  //    Zamiast "10x UNCOMMON" pokazuje np. "10x Speakerman" z IKONĄ postaci!
+  // =========================================================================
+  function parseMultiDropGridV81() {
+    const grouped = {};
+    const multiGrid = document.getElementById('multi-drop-grid');
+    if (multiGrid && multiGrid.children.length > 0) {
+      Array.from(multiGrid.children).forEach(card => {
+        // W multi-drop-grid:
+        // child 0 = rarity + opcjonalne ×N
+        // child 1 = nazwa postaci (.font-extrabold / .text-white)
+        const divs = Array.from(card.children).filter(el => el.tagName === 'DIV');
+        let rarityTxt = '';
+        let qty = 1;
+        if (divs[0]) {
+          const spans = divs[0].querySelectorAll('span');
+          if (spans[0]) rarityTxt = spans[0].textContent.trim();
+          const mQty = (divs[0].textContent || '').match(/[×x]\s*(\d+)/i);
+          if (mQty) qty = Math.max(1, parseInt(mQty[1], 10) || 1);
+        }
+        let heroName = '';
+        const nameEl = card.querySelector('.text-white.truncate, .font-extrabold.text-white, .font-bold.text-white') || divs[1];
+        if (nameEl) heroName = nameEl.textContent.trim();
+        if (!heroName || RARITY_WORDS.has(heroName.toUpperCase())) {
+          // Zapasowo szukaj dowolnego dziecka niebędącego nazwą rzadkości
+          for (const d of divs) {
+            const tx = (d.textContent || '').trim();
+            if (tx && !RARITY_WORDS.has(tx.toUpperCase()) && !/^[+•×x\d\s]+$/.test(tx)) {
+              heroName = tx;
+              break;
+            }
+          }
+        }
+        if (!heroName) return;
+        const hid = resolveHeroIdV81(heroName, null);
+        const h = hid && typeof HEROES === 'object' && HEROES[hid];
+        const finalName = (h && h.name) ? h.name : heroName;
+        const finalRar = rarityTxt || (h ? h.rarity : '');
+        const col = (h && typeof RARITY_STYLES === 'object' && RARITY_STYLES[h.rarity]?.hex) || '#fbbf24';
+        if (!grouped[finalName]) {
+          grouped[finalName] = { id: hid, count: 0, rarity: finalRar, color: col };
+        }
+        grouped[finalName].count += qty;
+      });
+    } else {
+      const nm = (document.getElementById('crate-result-name')?.textContent || '').trim();
+      const rar = (document.getElementById('crate-result-rarity')?.textContent || '').trim();
+      if (nm && nm !== '???' && !RARITY_WORDS.has(nm.toUpperCase())) {
+        const hid = resolveHeroIdV81(nm, null);
+        const h = hid && typeof HEROES === 'object' && HEROES[hid];
+        const finalName = (h && h.name) ? h.name : nm;
+        const col = (h && typeof RARITY_STYLES === 'object' && RARITY_STYLES[h.rarity]?.hex) || '#fbbf24';
+        grouped[finalName] = { id: hid, count: 1, rarity: rar || (h ? h.rarity : ''), color: col };
+      }
+    }
+    return grouped;
+  }
+
+  function renderResultsWithIconsV81(grouped) {
+    const resEl = document.getElementById('v80-open-results') || document.getElementById('v79-open-results');
+    if (!resEl) return;
+    resEl.innerHTML = '';
+    const entries = Object.entries(grouped || {}).sort((a, b) => (b[1].count || 1) - (a[1].count || 1));
+    entries.forEach(([name, info]) => {
+      const cnt = typeof info === 'number' ? info : (info.count || 1);
+      const rar = (typeof info === 'object' && info.rarity) ? info.rarity : '';
+      const col = (typeof info === 'object' && info.color) ? info.color : '#fbbf24';
+      const hid = resolveHeroIdV81(name, typeof info === 'object' ? info.id : null);
+
+      const pill = document.createElement('div');
+      pill.className = 'v80-drop-pill';
+      pill.style.borderColor = col;
+
+      const icv = document.createElement('canvas');
+      icv.width = 50; icv.height = 50;
+      pill.appendChild(icv);
+
+      const nmDiv = document.createElement('div');
+      nmDiv.className = 'text-[11px] font-black text-white truncate w-full leading-tight';
+      nmDiv.textContent = name;
+      pill.appendChild(nmDiv);
+
+      const cntDiv = document.createElement('div');
+      cntDiv.className = 'text-sm font-black leading-none';
+      cntDiv.style.color = col;
+      cntDiv.textContent = cnt + 'x';
+      pill.appendChild(cntDiv);
+
+      if (rar) {
+        const rDiv = document.createElement('div');
+        rDiv.className = 'text-[8.5px] font-extrabold uppercase text-slate-300';
+        rDiv.textContent = rar;
+        pill.appendChild(rDiv);
+      }
+
+      resEl.appendChild(pill);
+
+      if (hid && typeof drawHeroPortrait === 'function') {
+        const ic2 = icv.getContext('2d');
+        if (ic2) {
+          ic2.save();
+          ic2.translate(25, 25);
+          ic2.scale(1.1, 1.1);
+          try { drawHeroPortrait(ic2, hid, 1, true); } catch (_) {}
+          ic2.restore();
+        }
+      }
+    });
+    resEl.classList.remove('hidden');
+  }
+
+  // Przechwyć openCrate i podmień wynik na poprawnie zgrupowane nazwy postaci + ikony!
+  if (typeof openCrate === 'function') {
+    const _origOpen81 = openCrate;
+    openCrate = function (crateKind, count = 1) {
+      const res = _origOpen81.apply(this, arguments);
+      // Po 440ms (tuż po zakończeniu 420ms szybkiej animacji z v80) nadpisz kafelki poprawnymi nazwami i ikonami!
+      const fixDrops = () => {
+        try {
+          const grouped = parseMultiDropGridV81();
+          if (Object.keys(grouped).length > 0) renderResultsWithIconsV81(grouped);
+        } catch (_) {}
+      };
+      setTimeout(fixDrops, 450);
+      setTimeout(fixDrops, 560);
+      return res;
+    };
+  }
+
+  // =========================================================================
+  // 2) NAPRAWA PODGLĄDU POSTACI DOORS (DOORS SUMMON & BACKDOOR CRATE)
+  //    v79/v80 podmieniało .innerHTML kart DOORS, przez co canvas podglądu był pusty!
+  //    Teraz żywa pętla rysuje aktualny canvas prosto w DOM obu kart DOORS!
+  // =========================================================================
+  const DOORS_PREVIEW_LISTS = {
+    'v66-summon-coming-soon': [
+      'doors_timothy', 'doors_screech', 'doors_rush', 'doors_ambush',
+      'doors_halt', 'doors_dupe', 'doors_figure'
+    ],
+    'v66-crate-coming-soon': [
+      'doors_void', 'doors_lookman', 'doors_blitz', 'doors_haste', 'doors_starlight'
+    ]
+  };
+  const doorsPreviewState = {
+    'v66-summon-coming-soon': { idx: 0, lastSwitch: 0 },
+    'v66-crate-coming-soon':  { idx: 0, lastSwitch: 0 }
+  };
+
+  function bindDoorsPreviewClicksV81() {
+    for (const [cardId, heroIds] of Object.entries(DOORS_PREVIEW_LISTS)) {
+      const card = document.getElementById(cardId);
+      if (!card) continue;
+      const cv = card.querySelector('canvas.crate-dance-canvas');
+      if (cv && !cv.dataset.v81PreviewBound) {
+        cv.dataset.v81PreviewBound = '1';
+        cv.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const st = doorsPreviewState[cardId];
+          st.idx = (st.idx + 1) % heroIds.length;
+          st.lastSwitch = performance.now();
+        });
+      }
+    }
+  }
+
+  function renderDoorsPreviewsLoopV81(nowMs) {
+    const modal = document.getElementById('multiverse-modal');
+    if (modal && !modal.classList.contains('hidden')) {
+      bindDoorsPreviewClicksV81();
+      const tSec = nowMs * 0.001;
+      for (const [cardId, heroIds] of Object.entries(DOORS_PREVIEW_LISTS)) {
+        const card = document.getElementById(cardId);
+        if (!card) continue;
+        const cv = card.querySelector('canvas.crate-dance-canvas');
+        if (!cv) continue;
+
+        const st = doorsPreviewState[cardId];
+        if (!st.lastSwitch) st.lastSwitch = nowMs;
+        if (nowMs - st.lastSwitch >= 2400) {
+          st.idx = (st.idx + 1) % heroIds.length;
+          st.lastSwitch = nowMs;
+        }
+        const hid = heroIds[st.idx];
+        const h = (typeof HEROES === 'object' && HEROES) ? HEROES[hid] : null;
+
+        // Zaktualizuj podpis i kropki obok canvasu
+        const side = cv.parentElement;
+        if (side) {
+          const divs = side.querySelectorAll('div');
+          if (divs.length >= 2 && h) {
+            divs[1].textContent = h.name;
+          }
+          if (divs.length >= 3 && h) {
+            divs[2].textContent = h.rarity || '';
+          }
+          const dots = side.querySelectorAll('.v69-preview-dot');
+          dots.forEach((d, di) => {
+            if (di === st.idx) d.classList.add('active');
+            else d.classList.remove('active');
+          });
+        }
+
+        // Narysuj żywy model 2D postaci DOORS na aktualnym canvasie w DOM!
+        const c2 = cv.getContext('2d');
+        if (c2) {
+          c2.clearRect(0, 0, cv.width, cv.height);
+          c2.save();
+          c2.translate(cv.width / 2, cv.height / 2 + 6);
+          c2.scale(0.95, 0.95);
+          if (typeof window.drawV33CustomFullModel === 'function') {
+            try { window.drawV33CustomFullModel(c2, hid, tSec, 0, null); } catch (_) {}
+          } else if (typeof drawHeroPortrait === 'function') {
+            try { drawHeroPortrait(c2, hid, 1, false); } catch (_) {}
+          }
+          c2.restore();
+        }
+      }
+    }
+    requestAnimationFrame(renderDoorsPreviewsLoopV81);
+  }
+  requestAnimationFrame(renderDoorsPreviewsLoopV81);
+
+  console.log('%c🚪🖼️ DELTA PATCH v81: Ikony i nazwy postaci w Summon (zamiast 10x UNCOMMON) + Naprawa Podglądu Postaci DOORS!', 'color:#38bdf8;font-weight:bold;');
+})();
+</script>
+<!-- DOORS_V81_SUMMON_ICONS_AND_PREVIEW_FIX_END -->
 </body>
 </html>
