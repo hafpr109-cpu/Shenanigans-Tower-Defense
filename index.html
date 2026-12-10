@@ -69315,11 +69315,11 @@ aside, #inspector-panel {
   ];
 
   const V69_BACKDOOR_CRATE_ITEMS = [
-    { id: 'doors_void',      name: 'Void',      rarity: 'RARE',      rCls: 'bg-sky-900 text-sky-300',       pct: '45%',  weight: 45.0 },
-    { id: 'doors_lookman',   name: 'Lookman',   rarity: 'EPIC',      rCls: 'bg-purple-900 text-purple-300', pct: '30%',  weight: 30.0 },
-    { id: 'doors_blitz',     name: 'Blitz',     rarity: 'LEGENDARY', rCls: 'bg-amber-900 text-amber-300',   pct: '17%',  weight: 17.0 },
-    { id: 'doors_haste',     name: 'Haste',     rarity: 'MYTHIC',    rCls: 'bg-rose-900 text-rose-300',     pct: '6.5%', weight: 6.5  },
-    { id: 'doors_starlight', name: 'Starlight', rarity: 'SECRET',    rCls: 'bg-yellow-950 text-yellow-300 border border-yellow-400', pct: '1.5%', weight: 1.5 }
+    { id: 'doors_void',      name: 'Void',      rarity: 'RARE',      rCls: 'bg-sky-900 text-sky-300',       pct: '54.99%', weight: 54.99 },
+    { id: 'doors_lookman',   name: 'Lookman',   rarity: 'EPIC',      rCls: 'bg-purple-900 text-purple-300', pct: '35%',   weight: 35.0 },
+    { id: 'doors_blitz',     name: 'Blitz',     rarity: 'LEGENDARY', rCls: 'bg-amber-900 text-amber-300',   pct: '9%',    weight: 9.0 },
+    { id: 'doors_haste',     name: 'Haste',     rarity: 'MYTHIC',    rCls: 'bg-rose-900 text-rose-300',     pct: '1%',    weight: 1.0  },
+    { id: 'doors_starlight', name: 'Starlight', rarity: 'SECRET',    rCls: 'bg-yellow-950 text-yellow-300 border border-yellow-400', pct: '0.01%', weight: 0.01 }
   ];
 
   function rollV69DoorsPool(items, currencyKey, costEach, count, title) {
@@ -74678,7 +74678,7 @@ aside, #inspector-panel {
     for (let i = 0; i < cnt; i++) {
       // Ukryty Forbidden Dread (0.08% w DOORS Summon!)
       let pick = null;
-      if (!isBackdoor && Math.random() < 0.0008 * luckMult) {
+      if (false /* Dread tylko z Endless i Boss Rush! */) {
         pick = { id: 'doors_dread', name: 'Dread', rarity: 'FORBIDDEN', color: '#f8fafc' };
       } else {
         let r = Math.random() * totalW;
@@ -75186,7 +75186,7 @@ aside, #inspector-panel {
 
     for (let i = 0; i < cnt; i++) {
       let pick = null;
-      if (!isBackdoor && Math.random() < 0.0008 * luckMult) {
+      if (false /* Dread tylko z Endless i Boss Rush! */) {
         pick = { id: 'doors_dread', name: 'Dread', rarity: 'FORBIDDEN', color: '#f8fafc' };
       } else {
         let r = Math.random() * totalW;
@@ -75603,5 +75603,125 @@ aside, #inspector-panel {
 })();
 </script>
 <!-- DOORS_V81_SUMMON_ICONS_AND_PREVIEW_FIX_END -->
+
+<!-- DOORS_V82_EXEC_SHOP_BACKDOOR_DREAD_FIX_START -->
+<script id="doors-v82-exec-shop-backdoor-dread-fix">
+(function () {
+  'use strict';
+  if (window.__v82ExecBackdoorDreadApplied) return;
+  window.__v82ExecBackdoorDreadApplied = true;
+
+  // =========================================================================
+  // 1) PRZYWRÓCENIE KARTY EXECUTOR SPEAKERMANA W SKLEPIE (Crates / Exclusive Shop)
+  //    Wcześniej karta wymagała obecności #v27-btn-buy-maki-s3 — jeśli go nie było,
+  //    Executor znikał ze sklepu! Teraz zawsze montuje się w #tab-content-exclusive!
+  // =========================================================================
+  function mountExecutorShopCardV82() {
+    const excTab = document.getElementById('tab-content-exclusive');
+    if (!excTab) return;
+    const grid = excTab.querySelector('.grid') || excTab;
+    let card = document.getElementById('v61-executor-shop-card');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'v61-executor-shop-card';
+      card.className = 'p-4 rounded-2xl bg-gradient-to-r from-red-950/90 via-slate-950 to-zinc-950 border-2 border-red-500/85 flex flex-col justify-between space-y-3 shadow-2xl rarity-mythic-card';
+      grid.prepend(card);
+    }
+
+    const owned = !!(typeof multiverseSave === 'object' && multiverseSave && multiverseSave.unlocked && multiverseSave.unlocked.st_executor_speaker);
+    if (!card.querySelector('#v61-btn-buy-exec') && !card.querySelector('#v61-btn-upg-exec') && !card.textContent.includes('EXECUTOR SPEAKER')) {
+      card.innerHTML =
+        '<div class="flex flex-col sm:flex-row gap-3 items-center">' +
+          '<div class="shrink-0 flex flex-col items-center bg-slate-950 border-2 border-red-500/70 rounded-xl p-1.5">' +
+            '<canvas id="v82-exec-shop-cv" width="110" height="115" class="w-[105px] h-[110px] rounded-lg bg-[#050507]"></canvas>' +
+            '<span class="text-[9px] font-black text-red-300 uppercase mt-1">' + (owned ? 'ODBLOKOWANO' : 'LEGENDARY → SECRET') + '</span>' +
+          '</div>' +
+          '<div class="flex-1 space-y-1.5 text-left min-w-0">' +
+            '<div class="flex items-center justify-between flex-wrap gap-1">' +
+              '<span class="px-2 py-0.5 rounded bg-red-950 text-red-200 border border-red-400/60 text-[10px] font-black uppercase">🔴 EXCLUSIVE SHOP • EXECUTOR SPEAKER</span>' +
+              '<span class="text-xs font-black text-fuchsia-300">2 500 💎</span>' +
+            '</div>' +
+            '<h4 class="font-jjk text-base font-black text-white">EXECUTOR SPEAKER (7k → 11k → 31k DPS)</h4>' +
+            '<div class="text-[10px] text-slate-200 space-y-0.5 leading-snug">' +
+              '<div>• <strong class="text-amber-300">Legendary (2 500 💎 • 7k DPS):</strong> Po 10 falach +10% DMG • Speaker Blast (brak stuna).</div>' +
+              '<div>• <strong class="text-rose-400">Mythic (XP • 11k DPS):</strong> Kosa + 2 Canony • Scream 5s • Scythe Slash.</div>' +
+              '<div>• <strong class="text-cyan-300">Secret (XP • 31k DPS):</strong> Red Ring • Speaker Armada 60s!</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        (owned
+          ? '<button type="button" disabled class="w-full py-2.5 px-3 rounded-xl bg-emerald-950 border border-emerald-400/60 text-emerald-300 font-black text-xs uppercase">✔ EXECUTOR SPEAKER POSIADANY (W EQ!)</button>'
+          : '<button id="v82-btn-buy-exec" type="button" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 hover:brightness-110 text-white font-black text-xs uppercase shadow-lg transition active:scale-95">💎 KUP EXECUTOR SPEAKER (2 500 💎)</button>');
+
+      const cv = document.getElementById('v82-exec-shop-cv');
+      if (cv && typeof drawHeroPortrait === 'function') {
+        const c2 = cv.getContext('2d');
+        if (c2) {
+          c2.clearRect(0, 0, cv.width, cv.height);
+          c2.save(); c2.translate(cv.width / 2, cv.height / 2); c2.scale(2.1, 2.1);
+          try { drawHeroPortrait(c2, 'st_executor_speaker', 1, false); } catch (_) {}
+          c2.restore();
+        }
+      }
+
+      document.getElementById('v82-btn-buy-exec')?.addEventListener('click', () => {
+        if ((multiverseSave.gems || 0) < 2500) {
+          if (typeof showBanner === 'function') showBanner('💎 Potrzebujesz 2 500 Gemów, aby kupić Executor Speakera!');
+          return;
+        }
+        multiverseSave.gems -= 2500;
+        multiverseSave.unlocked.st_executor_speaker = true;
+        multiverseSave.stars.st_executor_speaker = Math.max(1, multiverseSave.stars.st_executor_speaker || 1);
+        if (typeof saveMultiverseData === 'function') saveMultiverseData();
+        if (typeof updateMultiverseUI === 'function') updateMultiverseUI();
+        if (typeof buildIndexGrid === 'function') buildIndexGrid();
+        if (typeof buildShop === 'function') buildShop();
+        if (typeof showBanner === 'function') showBanner('🔴 KUPIONO EXECUTOR SPEAKERMANA (2 500 💎)!');
+        card.innerHTML = '';
+        mountExecutorShopCardV82();
+      });
+    }
+  }
+
+  // =========================================================================
+  // 2) PEWNA AKTUALIZACJA SZANS NA KARCIE BACKDOOR CRATE (BEZ NISZCZENIA CANVASU!)
+  //    Starlight: 0.01% | Haste (Mythic): 1% | Blitz (Legendary): 9% | Lookman: 35% | Void: 54.99%
+  // =========================================================================
+  const BACKDOOR_PCT_MAP = {
+    'void': '54.99%',
+    'lookman': '35%',
+    'blitz': '9%',
+    'haste': '1%',
+    'starlight': '0.01%'
+  };
+
+  function enforceBackdoorCardLabelsV82() {
+    const cCard = document.getElementById('v66-crate-coming-soon');
+    if (!cCard) return;
+    const rows = cCard.querySelectorAll('.v69-drop-list > div');
+    rows.forEach(row => {
+      const txt = (row.textContent || '').toLowerCase();
+      const spans = row.querySelectorAll(':scope > span');
+      const pctSpan = spans[spans.length - 1];
+      if (!pctSpan) return;
+      for (const [k, pct] of Object.entries(BACKDOOR_PCT_MAP)) {
+        if (txt.includes(k) && pctSpan.textContent.trim() !== pct) {
+          pctSpan.textContent = pct;
+        }
+      }
+    });
+  }
+
+  setInterval(() => {
+    mountExecutorShopCardV82();
+    enforceBackdoorCardLabelsV82();
+  }, 600);
+  mountExecutorShopCardV82();
+  enforceBackdoorCardLabelsV82();
+
+  console.log('%c🔴🚪 DELTA PATCH v82: Przywrócono Executor Speakera w Sklepie + Pewne Szanse Backdoor Crate (0.01%/1%/9%) + Dread TYLKO z Endless & Boss Rush!', 'color:#f43f5e;font-weight:bold;');
+})();
+</script>
+<!-- DOORS_V82_EXEC_SHOP_BACKDOOR_DREAD_FIX_END -->
 </body>
 </html>
