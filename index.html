@@ -46384,7 +46384,7 @@ aside, #inspector-panel {
     const baseWp = lane[lane.length - 1];
     // Limit aktywnych jednostek z Dropshipa na drodze (max 14 dla płynności!)
     const active = (state.shikigami || []).filter(s => s && s.kind === 'dropship_ally' && s.hp > 0);
-    if (active.length >= 14) active[0].hp = 0;
+    /* v83: usunięto limit 14 jednostek — zrespione postacie z Camera Dropshipa nie znikają! */
 
     state.shikigami.push({
       id: (state.nextEnemyId = (state.nextEnemyId || 1) + 1),
